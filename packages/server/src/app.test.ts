@@ -157,13 +157,13 @@ describe('app', () => {
 
   it('create → join → both receive the lobby', async () => {
     const [host2, guest2] = [await connect(), await connect()];
-    const created = (await host2.emit('room:create', { name: 'Sari' })) as JoinAck & { ok: true };
+    const created = (await host2.emit('room:create', { name: 'Rani' })) as JoinAck & { ok: true };
     expect(created).toMatchObject({ ok: true, code: expect.stringMatching(/^[A-Z2-9]{4}$/) });
     expect(
-      await guest2.emit('room:join', { code: created.code.toLowerCase(), name: 'Joko' }),
+      await guest2.emit('room:join', { code: created.code.toLowerCase(), name: 'Bimo' }),
     ).toMatchObject({ ok: true });
     const view = await host2.viewWhere((v) => v.players.length === 2);
-    expect(view.players.map((p) => p.name)).toEqual(['Sari', 'Joko']);
+    expect(view.players.map((p) => p.name)).toEqual(['Rani', 'Bimo']);
     expect(JSON.stringify(view)).not.toContain(created.secret);
     expect((await guest2.viewWhere((v) => v.players.length === 2)).you.isHost).toBe(false);
   });
@@ -179,7 +179,7 @@ describe('app', () => {
     });
     expect(await stranger.emit('host:start', {})).toEqual({ ok: false, reason: 'not-in-room' });
     expect(await guest.emit('host:start', {})).toEqual({ ok: false, reason: 'not-host' });
-    expect(await guest.emit('room:join', { code: 'ZZZZ', name: 'X' })).toEqual({
+    expect(await stranger.emit('room:join', { code: 'ZZZZ', name: 'X' })).toEqual({
       ok: false,
       reason: 'room-not-found',
     });
@@ -267,8 +267,49 @@ describe('app', () => {
     expect(guest.received('view')).toHaveLength(viewsBefore);
   });
 
+  it('refuses join from a seated socket without touching its seat', async () => {
+    expect(await guest.emit('room:join', { code: 'ZZZZ', name: 'X' })).toEqual({
+      ok: false,
+      reason: 'already-in-room',
+    });
+    expect(await guest.emit('room:join', { code, name: 'Bimo' })).toEqual({
+      ok: false,
+      reason: 'already-in-room',
+    });
+    const players = app.rooms.get(code)!.players;
+    expect(players.map((p) => [p.name, p.disconnectedAt])).toEqual([
+      ['Rani', null],
+      ['Bimo', null],
+    ]);
+  });
+
+  it('refuses create from a seated socket without adding a room', async () => {
+    const rooms = app.rooms.size;
+    expect(await host.emit('room:create', { name: 'Rani' })).toEqual({
+      ok: false,
+      reason: 'already-in-room',
+    });
+    expect([app.rooms.size, app.rooms.get(code)!.players[0]!.disconnectedAt]).toEqual([
+      rooms,
+      null,
+    ]);
+  });
+
+  it('resume is idempotent for the seated player and refused for another', async () => {
+    expect(
+      await guest.emit('room:resume', { code, playerId: guestId, secret: guestSecret }),
+    ).toEqual({ ok: true });
+    expect(await guest.emit('room:resume', { code, playerId: 'x', secret: 'y' })).toEqual({
+      ok: false,
+      reason: 'already-in-room',
+    });
+    expect(app.rooms.get(code)!.players.map((p) => p.disconnectedAt)).toEqual([null, null]);
+  });
+
   it('resuming a room that no longer exists says so', async () => {
-    expect(await host.emit('room:resume', { code: 'ZZZZ', playerId: 'x', secret: 'y' })).toEqual({
+    expect(
+      await stranger.emit('room:resume', { code: 'ZZZZ', playerId: 'x', secret: 'y' }),
+    ).toEqual({
       ok: false,
       reason: 'room-not-found',
     });

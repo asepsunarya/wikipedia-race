@@ -26,6 +26,10 @@ export class RoomStore {
 
   constructor(private readonly deps: RoomStoreDeps) {}
 
+  get size(): number {
+    return this.rooms.size;
+  }
+
   create(name: string): { code: string; playerId: PlayerId; secret: string } {
     const now = this.deps.now();
     const code = generateCode(this.deps.rng, (c) => this.rooms.has(c));

@@ -89,7 +89,12 @@ export const clientMessages = {
 export type ClientMessageName = keyof typeof clientMessages;
 
 export type AckReason =
-  RejectReason | 'invalid-message' | 'room-not-found' | 'not-in-room' | 'rate-limited';
+  | RejectReason
+  | 'invalid-message'
+  | 'room-not-found'
+  | 'not-in-room'
+  | 'already-in-room'
+  | 'rate-limited';
 export type Ack = { ok: true } | { ok: false; reason: AckReason };
 export type JoinAck =
   { ok: true; code: string; playerId: PlayerId; secret: string } | { ok: false; reason: AckReason };
