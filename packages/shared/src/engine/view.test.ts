@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import { defaultSettings } from './defaults';
+import { endRoundNow, startRound } from './round';
+import { addPlayer, updateSettings } from './session';
+import { NOW, PAIR, T0, link, lobby, ok, playing, seqRng } from './testkit';
+import type { SessionSettings } from './types';
+import { selectView } from './view';
+
+describe('selectView', () => {
+  it("Balapan never sends another player's article or route before the round ends", () => {
+    const s = link(link(playing(['A', 'B', 'C']), 'b', 'Beta'), 'b', 'Delta');
+    const v = selectView(s, 'a', NOW);
+    expect(v.round!.board.find((r) => r.playerId === 'b')).toEqual({
+      playerId: 'b',
+      steps: 2,
+      arrived: false,
+      dropped: false,
+      current: null,
+      route: null,
+    });
+    expect(JSON.stringify(v)).not.toContain('Delta');
+    expect(selectView(s, 'b', NOW).round!.me).toEqual({
+      route: ['Alfa', 'Beta', 'Delta'],
+      trail: ['Alfa', 'Beta', 'Delta'],
+      arrived: false,
+    });
+    expect(selectView(s, 'b', NOW).round!.board.find((r) => r.playerId === 'b')).toMatchObject({
+      current: 'Delta',
+      route: ['Alfa', 'Beta', 'Delta'],
+    });
+  });
+
+  it('an arrived opponent shows as arrived, still without a route', () => {
+    const v = selectView(link(playing(['A', 'B', 'C']), 'b', 'Epsilon'), 'a', NOW);
+    expect(v.round!.board.find((r) => r.playerId === 'b')).toMatchObject({
+      arrived: true,
+      steps: 1,
+      current: null,
+      route: null,
+    });
+  });
+
+  it('a late joiner sees what an opponent sees', () => {
+    const s = ok(
+      addPlayer(link(playing(['A', 'B']), 'b', 'Beta'), { id: 'c', name: 'C' }, NOW, seqRng()),
+    ).state;
+    const v = selectView(s, 'c', NOW);
+    expect(v.you.participating).toBe(false);
+    expect(v.round!.me).toBeNull();
+    expect(JSON.stringify(v)).not.toContain('Beta');
+  });
+
+  it('a custom pair stays hidden from non-hosts until the intro', () => {
+    const pair = { start: 'Rendang', target: 'Albert Einstein' };
+    const settings = {
+      ...defaultSettings(),
+      perRound: true,
+      rounds: [{ difficulty: 'hard', timerSec: null, pair }, ...defaultSettings().rounds.slice(1)],
+    } as SessionSettings;
+    const s = ok(updateSettings(lobby(['A', 'B']), 'a', settings, seqRng())).state;
+    expect(selectView(s, 'a', T0).settings.rounds[0]).toMatchObject({
+      pairKind: 'custom',
+      pair,
+      effectiveTimerSec: 240,
+      timerSec: null,
+    });
+    expect(selectView(s, 'b', T0).settings.rounds[0]).toMatchObject({
+      pairKind: 'custom',
+      pair: null,
+    });
+    expect(JSON.stringify(selectView(s, 'b', T0))).not.toContain('Rendang');
+    const intro = ok(startRound(s, 'a', pair, T0, seqRng())).state;
+    expect(selectView(intro, 'b', T0).round!.pair).toEqual(pair);
+  });
+
+  it('after the round every route is public', () => {
+    const s = ok(endRoundNow(link(playing(['A', 'B']), 'b', 'Beta'), 'a', NOW)).state;
+    const v = selectView(s, 'a', NOW);
+    expect(v.round).toBeNull();
+    expect(v.outcomes[0]!.routes.b).toEqual({ route: ['Alfa', 'Beta'], steps: 1, arrived: false });
+  });
+
+  it('carries server time, host flag and the reason the host cannot start', () => {
+    const v = selectView(lobby(['A', 'B']), 'a', T0 + 7);
+    expect(v).toMatchObject({
+      serverNow: T0 + 7,
+      you: { id: 'a', isHost: true, role: 'player' },
+      startBlocked: null,
+    });
+    expect(v.players[1]).toEqual({
+      id: 'b',
+      name: 'B',
+      role: 'player',
+      isHost: false,
+      connected: true,
+      watching: false,
+      team: null,
+    });
+    expect(selectView(lobby(['A']), 'b', T0).you).toMatchObject({ isHost: false });
+  });
+
+  it('exposes the Balapan standings and the active round settings', () => {
+    const v = selectView(playing(['A', 'B'], { pair: PAIR }), 'a', NOW);
+    expect(v.session).toEqual({ mode: 'balapan', standings: [] });
+    expect(v.round).toMatchObject({
+      index: 0,
+      pair: PAIR,
+      backAllowed: true,
+      timerSec: 180,
+      endsAt: T0 + 5_000 + 180_000,
+    });
+  });
+
+  it('does not throw for a mode whose session result is not defined yet', () => {
+    const s = lobby(['A', 'B'], { mode: 'estafet' });
+    expect(selectView(s, 'a', T0).session).toBeNull();
+  });
+});

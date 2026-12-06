@@ -18,7 +18,7 @@ Setiap tugas baru selesai kalau `npm test`, `npm run lint`, dan
 - [x] **Task 3: Mesin aturan — ronde Balapan, timer, skor**
   - Diterima bila: poin 4, 3, 2, 0 dan 8, 6, 4, 0 di ronde terakhir; Kembali dihitung langkah dan ditolak di Professional; masa tenggang 20 detik; host pindah; ronde berakhir tepat saat timer habis.
   - Bukti: `npm test -- packages/shared/src/engine`
-- [ ] **Task 4: `selectView` dan protokol pesan**
+- [x] **Task 4: `selectView` dan protokol pesan**
   - Diterima bila: di Balapan data untuk seorang pemain tidak memuat artikel atau rute pemain lain; pasangan buatan host tersembunyi sampai pembukaan; skema zod menolak nama, kode, timer, dan pasangan yang tidak sah.
   - Bukti: `npm test -- packages/shared`
 - [ ] **Task 5: Server — konfigurasi, ruang, daftar pasangan**

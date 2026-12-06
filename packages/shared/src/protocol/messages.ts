@@ -1,0 +1,101 @@
+import { z } from 'zod';
+import {
+  ROUND_COUNT_MAX,
+  TIMER_MAX_SEC,
+  TIMER_MIN_SEC,
+  TIMER_STEP_SEC,
+  TURN_SEC_OPTIONS,
+} from '../engine/defaults';
+import type { ClientView } from '../engine/view';
+import type { PlayerId, RejectReason } from '../engine/types';
+import { sameTitle } from '../titles/titles';
+
+export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+const NAME_MAX_CHARS = 16;
+const TITLE_MAX_CHARS = 255;
+const CONTROL_CHARACTER = /\p{Cc}/u;
+
+export const nameSchema = z
+  .string()
+  .trim()
+  .refine((name) => [...name].length >= 1, 'Name is empty')
+  .refine((name) => [...name].length <= NAME_MAX_CHARS, 'Name is too long')
+  .refine((name) => !CONTROL_CHARACTER.test(name), 'Name has control characters');
+
+export const codeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(new RegExp(`^[${ROOM_CODE_ALPHABET}]{4}$`), 'Invalid room code');
+
+export const titleSchema = z.string().trim().min(1).max(TITLE_MAX_CHARS);
+
+const idSchema = z.string().min(1).max(64);
+
+const pairSchema = z
+  .object({ start: titleSchema, target: titleSchema })
+  .refine((pair) => !sameTitle(pair.start, pair.target), 'Start and target are the same');
+
+const timerSchema = z
+  .number()
+  .int()
+  .min(TIMER_MIN_SEC)
+  .max(TIMER_MAX_SEC)
+  .refine((sec) => sec % TIMER_STEP_SEC === 0, 'Timer must be a multiple of 30 seconds');
+
+const roundConfigSchema = z.object({
+  difficulty: z.enum(['easy', 'medium', 'hard', 'professional']),
+  timerSec: timerSchema.nullable(),
+  pair: pairSchema.nullable(),
+});
+
+export const settingsSchema = z
+  .object({
+    mode: z.enum(['balapan', 'tim-lawan-waktu', 'estafet', 'tim-lawan-tim']),
+    roundCount: z.number().int().min(1).max(ROUND_COUNT_MAX),
+    perRound: z.boolean(),
+    rounds: z.array(roundConfigSchema).min(1).max(ROUND_COUNT_MAX),
+    turnSec: z.literal(TURN_SEC_OPTIONS),
+  })
+  .refine((settings) => settings.rounds.length === settings.roundCount, {
+    message: 'rounds must have one entry per round',
+    path: ['rounds'],
+  });
+
+export const moveSchema = z.discriminatedUnion('via', [
+  z.object({ via: z.literal('link'), toTitle: titleSchema }),
+  z.object({ via: z.literal('back') }),
+]);
+
+export const clientMessages = {
+  'room:create': z.object({ name: nameSchema }),
+  'room:join': z.object({ code: codeSchema, name: nameSchema }),
+  'room:resume': z.object({
+    code: codeSchema,
+    playerId: idSchema,
+    secret: z.string().min(1).max(128),
+  }),
+  'player:watch': z.object({ targetId: idSchema, watching: z.boolean() }),
+  'host:settings': z.object({ settings: settingsSchema }),
+  'host:start': z.object({}),
+  'host:next': z.object({}),
+  'host:endRound': z.object({}),
+  'host:finish': z.object({}),
+  'host:again': z.object({}),
+  move: moveSchema,
+} as const;
+
+export type ClientMessageName = keyof typeof clientMessages;
+
+export type AckReason =
+  RejectReason | 'invalid-message' | 'room-not-found' | 'not-in-room' | 'rate-limited';
+export type Ack = { ok: true } | { ok: false; reason: AckReason };
+export type JoinAck =
+  { ok: true; code: string; playerId: PlayerId; secret: string } | { ok: false; reason: AckReason };
+
+export type ServerEvents = {
+  hello: (payload: { apiContact: string }) => void;
+  view: (view: ClientView) => void;
+  replaced: () => void;
+};

@@ -1,0 +1,166 @@
+import { defaultTimerSec } from './defaults';
+import { startBlockedReason } from './round';
+import { sessionResult } from './scoring';
+import type { SessionResult } from './scoring';
+import type {
+  ArticlePair,
+  Difficulty,
+  Mode,
+  Phase,
+  PlayerId,
+  RejectReason,
+  RoundConfig,
+  RoundOutcome,
+  RoundState,
+  SessionState,
+  TeamId,
+  TurnSec,
+} from './types';
+
+export type PlayerView = {
+  id: PlayerId;
+  name: string;
+  role: 'player' | 'presenter';
+  isHost: boolean;
+  connected: boolean;
+  watching: boolean;
+  team: TeamId | null;
+};
+export type RoundConfigView = {
+  difficulty: Difficulty;
+  timerSec: number | null;
+  effectiveTimerSec: number;
+  pairKind: 'random' | 'custom';
+  pair: ArticlePair | null;
+};
+export type SettingsView = {
+  mode: Mode;
+  roundCount: number;
+  perRound: boolean;
+  rounds: RoundConfigView[];
+  turnSec: TurnSec;
+};
+export type BoardRow = {
+  playerId: PlayerId;
+  steps: number;
+  arrived: boolean;
+  dropped: boolean;
+  current: string | null;
+  route: string[] | null;
+};
+export type RelayView = {
+  current: string;
+  route: string[];
+  trail: string[];
+  steps: number;
+  turnOrder: PlayerId[];
+  turnPlayerId: PlayerId | null;
+  turnEndsAt: number;
+  suggestions: { playerId: PlayerId; title: string }[];
+};
+export type RoundView = {
+  index: number;
+  difficulty: Difficulty;
+  timerSec: number;
+  pair: ArticlePair;
+  backAllowed: boolean;
+  introEndsAt: number;
+  endsAt: number | null;
+  me: { route: string[]; trail: string[]; arrived: boolean } | null;
+  board: BoardRow[];
+  relay: RelayView | null;
+};
+export type ClientView = {
+  serverNow: number;
+  code: string;
+  phase: Phase;
+  you: {
+    id: PlayerId;
+    isHost: boolean;
+    role: 'player' | 'presenter';
+    participating: boolean;
+  };
+  players: PlayerView[];
+  settings: SettingsView;
+  startBlocked: RejectReason | null;
+  round: RoundView | null;
+  outcomes: RoundOutcome[];
+  // Null while the session result of the current mode is not defined by the engine.
+  session: SessionResult | null;
+};
+
+const ROUND_PHASES: readonly Phase[] = ['intro', 'playing'];
+
+export function selectView(state: SessionState, viewerId: PlayerId, now: number): ClientView {
+  const viewer = state.players.find((p) => p.id === viewerId);
+  const round = ROUND_PHASES.includes(state.phase) ? state.round : null;
+  const isHost = viewerId === state.hostId;
+  const role = viewer?.role ?? 'player';
+  const participating =
+    round !== null
+      ? round.participants.includes(viewerId)
+      : role === 'player' && viewer?.watching === false && viewer.disconnectedAt === null;
+  return {
+    serverNow: now,
+    code: state.code,
+    phase: state.phase,
+    you: { id: viewerId, isHost, role, participating },
+    players: state.players.map((p) => ({
+      id: p.id,
+      name: p.name,
+      role: p.role,
+      isHost: p.id === state.hostId,
+      connected: p.disconnectedAt === null,
+      watching: p.watching,
+      team: p.team,
+    })),
+    settings: settingsView(state, isHost),
+    startBlocked: startBlockedReason(state),
+    round: round === null ? null : roundView(round, viewerId),
+    outcomes: state.history,
+    session: state.settings.mode === 'balapan' ? sessionResult(state) : null,
+  };
+}
+
+function settingsView(state: SessionState, isHost: boolean): SettingsView {
+  const { mode, roundCount, perRound, rounds, turnSec } = state.settings;
+  const roundView = (config: RoundConfig): RoundConfigView => ({
+    difficulty: config.difficulty,
+    timerSec: config.timerSec,
+    effectiveTimerSec: config.timerSec ?? defaultTimerSec(mode, config.difficulty),
+    pairKind: config.pair === null ? 'random' : 'custom',
+    pair: isHost ? config.pair : null,
+  });
+  return { mode, roundCount, perRound, rounds: rounds.map(roundView), turnSec };
+}
+
+function roundView(round: RoundState, viewerId: PlayerId): RoundView {
+  const mine = round.travelers[viewerId];
+  return {
+    index: round.index,
+    difficulty: round.difficulty,
+    timerSec: round.timerSec,
+    pair: round.pair,
+    backAllowed: round.backAllowed,
+    introEndsAt: round.introEndsAt,
+    endsAt: round.endsAt,
+    me:
+      mine === undefined
+        ? null
+        : { route: mine.route, trail: mine.trail, arrived: mine.arrivedAt !== null },
+    board: round.participants.map((id): BoardRow => {
+      const traveler = round.travelers[id];
+      const route = traveler?.route ?? [];
+      const own = id === viewerId;
+      return {
+        playerId: id,
+        steps: Math.max(route.length - 1, 0),
+        arrived: traveler?.arrivedAt != null,
+        dropped: round.dropped.includes(id),
+        current: own ? (route[route.length - 1] ?? null) : null,
+        route: own ? route : null,
+      };
+    }),
+    relay: null,
+  };
+}
