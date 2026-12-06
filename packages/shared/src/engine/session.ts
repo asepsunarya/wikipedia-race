@@ -1,5 +1,13 @@
 import { MAX_PLAYERS, defaultSettings } from './defaults';
-import type { EngineResult, Phase, PlayerId, Rng, SessionSettings, SessionState } from './types';
+import type {
+  EngineResult,
+  Phase,
+  Player,
+  PlayerId,
+  Rng,
+  SessionSettings,
+  SessionState,
+} from './types';
 
 const WATCH_PHASES: readonly Phase[] = ['lobby', 'round-result', 'final'];
 const SETTINGS_PHASES: readonly Phase[] = ['lobby', 'round-result'];
