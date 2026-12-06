@@ -1,0 +1,719 @@
+# Spec: Wiki Sprint
+
+Status: disetujui pemilik produk, sedang dibangun. Rencana kerja:
+`tasks/plan.md`.
+
+Nama game: **Wiki Sprint**. Slug: `sprint-wiki`. Repo: `wikipedia-race`.
+
+## Objective
+
+Game web multipemain untuk dimainkan tim Booster sebagai pembuka sprint
+retrospective, dihosting di games.booster.id. Pemain berpindah dari satu
+artikel Wikipedia bahasa Indonesia ke artikel tujuan hanya dengan mengeklik
+tautan di dalam artikel.
+
+**Pemain:** 2 sampai 8 rekan kerja dalam satu ruangan (retro Booster
+berlangsung tatap muka), masing-masing di perangkatnya sendiri (ponsel atau
+laptop). Salah satunya menjadi host, yang bisa menjadikan perangkatnya layar
+bersama di proyektor atau TV lewat mode presenter.
+
+**Mengapa game ini:** arsip games.booster.id baru berisi satu game 15 menit
+yang bergiliran dan mengeliminasi pemain. Game ini mengisi yang belum ada:
+sesi sekitar 10 menit, semua orang bermain pada saat yang sama, tidak ada
+yang tersingkir, bisa kooperatif, dan masuk cukup lewat tautan.
+
+**Berhasil kalau:** sesi bawaan (3 ronde) selesai dalam sekitar 10 menit,
+pemain baru paham cara mainnya dalam satu menit, dan tidak ada pemain yang
+menganggur lebih dari satu ronde.
+
+### Yang diputuskan pemilik produk
+
+- Wikipedia bahasa Indonesia.
+- Repo dibangun di atas `project-starter`.
+- Ada permainan kooperatif; ketiga bentuk tim (Tim Lawan Waktu, Estafet, Tim
+  Lawan Tim) masuk spesifikasi.
+- Tingkat kesulitan: Easy, Medium, Hard, Professional.
+- Timer bisa diatur.
+- Ronde bisa dikustom.
+- Nama game Wiki Sprint, slug `sprint-wiki`.
+- Kontak pengelola untuk API Wikipedia: booster.id.
+- Retro berlangsung tatap muka, dan host harus punya mode presenter.
+- Proses Node tambahan di host games.booster.id bisa dijalankan; pemilik
+  produk yang memasangnya.
+- Gaya visual diputuskan pembangun, dengan syarat profesional dan tidak
+  terlihat buatan AI. Arahnya tertulis di `tasks/plan.md`, bagian "Arah
+  visual".
+- Rencana kerja disetujui; pengerjaan dimulai.
+
+### Yang diputuskan penulis spek (koreksi bila keliru)
+
+Semua hal lain di dokumen ini, terutama:
+
+1. Mode keempat, Balapan perorangan, tetap ada sebagai mode dasar.
+2. "Ronde bisa dikustom" berarti host mengatur jumlah ronde dan boleh
+   menentukan sendiri artikel awal dan tujuan sebuah ronde.
+3. Kesulitan diukur dari jumlah artikel lain yang menautkan ke artikel tujuan.
+4. Mode dipilih sekali untuk satu sesi, tidak berganti antar ronde.
+5. Tim Lawan Tim berisi tepat dua tim.
+6. Di mode tim, rute pemain yang sudah sampai terlihat oleh timnya.
+7. Isi artikel diambil langsung oleh browser pemain dari Wikipedia; server
+   game hanya mengurus ruang, giliran, waktu, dan skor.
+8. Teknologi mengikuti game yang sudah ada di arsip (TypeScript, React,
+   Fastify, Socket.IO).
+9. Game ini orisinal: nama, tampilan, dan teksnya dibuat sendiri, bukan
+   tiruan situs balapan wiki yang sudah ada.
+10. Dalam mode presenter, perangkat host menjadi layar bersama dan tidak ikut
+    bermain; host yang ingin ikut main masuk dari perangkat kedua.
+
+### Goals
+
+- Empat mode di atas satu mesin aturan yang sama.
+- Host bisa mengatur jumlah ronde, kesulitan, timer, dan pasangan artikel.
+- Masuk ruang lewat kode QR, tautan, atau kode, tanpa akun dan tanpa
+  instalasi.
+- Mode presenter: layar host bisa dipajang untuk seisi ruangan.
+- Nyaman di ponsel selebar 360 px maupun laptop.
+- Pemain yang halamannya termuat ulang kembali ke posisi terakhirnya.
+
+### Non-goals (versi pertama)
+
+- Akun, riwayat, atau papan peringkat antar sesi.
+- Bahasa Wikipedia selain Indonesia.
+- Pemeriksaan di server bahwa setiap klik benar-benar tautan yang sah. Rute
+  semua pemain dibuka di akhir ronde; itu satu-satunya pengawasan.
+- Menghitung atau menampilkan rute terpendek.
+- Obrolan teks di dalam game; komunikasi lewat panggilan suara yang sudah ada.
+- Lebih dari dua tim, atau mode yang berganti di tengah sesi.
+- Pendaftaran ke arsip games.booster.id dan konfigurasi server produksi;
+  spek ini hanya menyebut apa yang dibutuhkan (lihat Kontrak deployment).
+
+### Anti-goals (gagal walaupun secara teknis jalan)
+
+- Ada pemain yang tersingkir dan hanya menonton sampai sesi selesai.
+- Aturan yang butuh lebih dari satu menit untuk dijelaskan.
+- Ronde macet karena Wikipedia lambat atau gagal dimuat, tanpa jalan keluar.
+- Artikel awal atau tujuan yang canggung untuk suasana kantor.
+- Nama, logo, tampilan, atau teks yang meniru produk lain.
+
+## Pendekatan yang dipertimbangkan
+
+| Pendekatan | Isi | Untung-rugi |
+|---|---|---|
+| A. Browser mengambil artikel, server kecil untuk ruang (**dipilih**) | Tiap browser membaca artikel langsung dari API Wikipedia. Server Node menyimpan ruang, giliran, waktu, skor. | Balapan terasa langsung, server ringan. Butuh satu proses Node di host. |
+| B. Tanpa server | Tautan berisi pasangan artikel, tiap orang main sendiri, hasil dibandingkan manual. | Paling ringan, tetapi tidak ada papan langsung, giliran, atau mode tim. |
+| C. Server menyalurkan isi Wikipedia | Server mengambil dan memeriksa tiap artikel dan tiap klik. | Paling tahan curang, tetapi server jadi berat dan bergantung penuh pada jaringan keluar. |
+
+A dipilih karena mode tim dan estafet tidak mungkin tanpa server, sedangkan C
+menambah beban tanpa manfaat untuk permainan antar rekan kerja. Usul ini
+disampaikan ke pemilik produk dan tidak dikoreksi.
+
+## Aturan permainan
+
+### Istilah
+
+| Istilah | Arti |
+|---|---|
+| Ruang | Satu sesi permainan dengan kode 4 karakter. |
+| Host | Pemain yang membuat ruang dan mengatur permainan. |
+| Ronde | Satu perjalanan dari artikel awal ke artikel tujuan. |
+| Langkah | Satu perpindahan artikel, termasuk lewat tombol Kembali. |
+| Rute | Urutan artikel yang dilalui seorang pemain atau tim dalam satu ronde. |
+| Sampai | Artikel yang sedang terbuka adalah artikel tujuan. |
+| Pemain aktif | Pemain yang ikut ronde ini: tersambung dan tidak sedang menonton. |
+
+### Aturan inti (berlaku di semua mode)
+
+1. Pindah artikel hanya lewat tautan di dalam isi artikel yang mengarah ke
+   artikel lain.
+2. Yang **tidak** bisa diklik: tautan ke luar Wikipedia, tautan merah (artikel
+   belum ada), tautan ke halaman bukan artikel (Kategori, Berkas, Templat,
+   Wikipedia, Bantuan, Portal, Istimewa, halaman pembicaraan, dan sejenisnya),
+   catatan kaki, tautan sunting, dan kotak navigasi di kaki artikel.
+3. Tautan ke bagian lain di artikel yang sama hanya menggulir halaman dan
+   tidak dihitung sebagai langkah.
+4. Tombol **Kembali** membuka artikel sebelumnya di rute dan dihitung satu
+   langkah. Di kesulitan Professional tombol ini tidak ada.
+5. Pemain sampai ketika judul artikel yang terbuka sama dengan judul artikel
+   tujuan. Pengalihan (redirect) dihitung sebagai artikel yang dituju.
+6. Halaman disambiguasi boleh dilewati.
+7. Pencarian teks di halaman (Ctrl+F) boleh; game tidak mencoba mencegahnya.
+8. Tidak ada eliminasi. Pemain yang sudah sampai melihat papan sampai ronde
+   selesai.
+9. Waktu memuat artikel tetap dihitung oleh timer.
+
+### Empat mode
+
+| | Balapan | Tim Lawan Waktu | Estafet | Tim Lawan Tim |
+|---|---|---|---|---|
+| Sifat | Perorangan | Kooperatif | Kooperatif | Dua tim |
+| Siapa yang bergerak | Semua, sendiri-sendiri, serentak | Semua, sendiri-sendiri, serentak | Satu posisi bersama, pemain bergiliran | Semua, sendiri-sendiri, serentak |
+| Ronde berakhir | Timer habis atau semua pemain aktif sampai | Timer habis atau semua pemain aktif sampai | Timer habis atau tim sampai | Timer habis atau satu tim lengkap sampai |
+| Hasil ronde | Poin menurut urutan sampai | Berhasil bila semua sampai | Berhasil bila tim sampai | Tim yang lengkap sampai lebih dulu menang |
+| Hasil sesi | Klasemen poin | "Berhasil X dari N ronde" | "Berhasil X dari N ronde" | Tim dengan kemenangan ronde terbanyak |
+| Pemain minimal | 1 (latihan), idealnya 2+ | 1, idealnya 2+ | 1, idealnya 2+ | 2 (tiap tim minimal 1), idealnya 4+ |
+
+#### Balapan
+
+- Semua pemain aktif mulai dari artikel awal yang sama pada saat yang sama.
+- Poin ronde: dengan N pemain aktif di awal ronde, yang sampai pertama
+  mendapat N poin, kedua N−1, dan seterusnya. Yang tidak sampai mendapat 0.
+- Ronde terakhir bernilai dua kali lipat.
+- Urutan klasemen: total poin, lalu jumlah ronde yang diselesaikan, lalu total
+  langkah paling sedikit. Kalau masih sama, peringkat dibagi.
+
+#### Tim Lawan Waktu
+
+- Cara bergerak sama dengan Balapan.
+- Ronde berhasil hanya jika semua pemain aktif sampai sebelum timer habis.
+- Kerja sama terjadi lewat suara dan lewat papan: artikel yang sedang dibuka
+  tiap pemain terlihat oleh semua, dan rute pemain yang sudah sampai langsung
+  terlihat oleh semua.
+- Hasil sesi: jumlah ronde berhasil. Angka pendamping: total sisa waktu.
+
+#### Estafet
+
+- Tim berbagi satu posisi dan satu rute. Semua pemain melihat artikel yang
+  sama dan bebas menggulir sendiri-sendiri.
+- Urutan giliran diacak satu kali di awal sesi dan dipakai sampai sesi
+  selesai. Pemain yang membuka ronde bergeser satu orang tiap ronde. Pemain
+  yang masuk belakangan ditaruh di ujung urutan.
+- Pemain yang mendapat giliran memilih satu tautan (atau Kembali). Posisi tim
+  pindah, giliran berpindah ke pemain berikutnya.
+- Tiap giliran dibatasi waktu (lihat Pengaturan). Kalau habis tanpa pilihan,
+  giliran berpindah dan tidak ada langkah yang dihitung.
+- Pemain yang bukan gilirannya bisa mengeklik tautan untuk mengirim **saran**.
+  Saran tampil pada pemain yang sedang bergiliran sebagai daftar judul beserta
+  nama pengusulnya, dan bisa diklik untuk langsung dipilih. Tiap pemain punya
+  satu saran aktif; saran dihapus setiap kali posisi berpindah.
+- Giliran pemain yang tidak aktif atau terputus dilewati.
+- Ronde berhasil jika posisi tim mencapai artikel tujuan sebelum timer ronde
+  habis. Angka pendamping: total langkah.
+
+#### Tim Lawan Tim
+
+- Tepat dua tim. Di lobi pemain dibagi acak dan seimbang; pemain boleh pindah
+  tim sendiri di lobi, dan host boleh memindahkan pemain di lobi dan di antara
+  ronde. Permainan baru bisa dimulai kalau tiap tim punya minimal satu pemain
+  aktif.
+- Cara bergerak sama dengan Balapan.
+- Terhadap rekan setim berlaku aturan papan Tim Lawan Waktu (artikel yang
+  sedang dibuka terlihat, rute yang sudah sampai terlihat). Terhadap tim lawan
+  berlaku aturan papan Balapan.
+- Ronde langsung berakhir begitu semua pemain aktif satu tim sampai; tim itu
+  memenangkan ronde.
+- Kalau timer habis lebih dulu, pemenangnya tim dengan bagian anggota yang
+  sampai lebih besar (jumlah sampai dibagi jumlah pemain aktif). Kalau sama,
+  ronde seri.
+- Hasil sesi: tim dengan kemenangan ronde terbanyak. Kalau sama, sesi seri.
+  Tidak ada ronde bernilai ganda di mode ini.
+
+### Apa yang terlihat selama ronde berjalan
+
+| Informasi tentang pemain lain | Balapan | Tim Lawan Waktu | Estafet | Tim Lawan Tim |
+|---|---|---|---|---|
+| Jumlah langkah | Ya | Ya | Langkah tim | Ya, semua pemain |
+| Sudah sampai atau belum | Ya | Ya | Tidak berlaku | Ya, semua pemain |
+| Artikel yang sedang dibuka | Tidak | Ya | Posisi bersama | Hanya rekan setim |
+| Rute pemain yang sudah sampai | Tidak | Ya | Rute bersama | Hanya rekan setim |
+
+Di semua mode, rute lengkap setiap pemain dibuka untuk semua orang di layar
+hasil ronde. Server tidak boleh mengirim informasi yang bertanda "Tidak" ke
+perangkat pemain sebelum ronde berakhir.
+
+Orang yang tidak ikut ronde (penonton, yang masuk terlambat, dan yang kembali
+setelah melewati masa tenggang) hanya melihat, tidak bisa bergerak atau
+mengirim saran:
+
+| Mode | Yang dilihat orang yang tidak ikut ronde |
+|---|---|
+| Balapan | Jumlah langkah dan status sampai, seperti lawan |
+| Tim Lawan Waktu | Sama dengan pemain aktif (tidak ada rahasia) |
+| Estafet | Artikel bersama, rute, giliran, dan saran, seperti pemain aktif |
+| Tim Lawan Tim | Yang sudah punya tim melihat seperti rekan setimnya; penonton tanpa tim melihat kedua tim seperti lawan |
+
+Layar presenter selalu diperlakukan sebagai penonton tanpa tim.
+
+### Mode presenter
+
+Retro berlangsung tatap muka, jadi host bisa menjadikan perangkatnya layar
+bersama di proyektor atau TV.
+
+- Di lobi host memilih **Ikut main** (tampilan pemain biasa) atau **Layar
+  presenter**. Pilihan bisa diganti di lobi dan di antara ronde. Hanya host
+  yang bisa menjadi presenter, dan hanya ada satu layar presenter per ruang.
+- Dalam mode presenter, perangkat host tidak ikut bermain dan tidak dihitung
+  sebagai pemain: tidak masuk batas 8 pemain, syarat ronde, maupun skor. Host
+  yang ingin ikut main masuk sebagai pemain biasa dari perangkat kedua.
+- Semua kendali host tetap ada di layar presenter: pengaturan, Mulai, Akhiri
+  ronde, Ronde berikutnya, Akhiri sesi.
+- Layar presenter hanya menampilkan informasi yang boleh dilihat seisi
+  ruangan, sesuai tabel di atas. Di Balapan dan Tim Lawan Tim itu berarti
+  jumlah langkah dan status sampai; di Tim Lawan Waktu ditambah artikel yang
+  sedang dibuka tiap pemain; di Estafet artikel bersama itu sendiri.
+- Isi layar per tahap:
+
+| Tahap | Yang tampil di layar presenter |
+|---|---|
+| Lobi | Kode ruang berukuran besar, kode QR dan tautan undangan, daftar pemain yang sudah masuk, pengaturan |
+| Pembukaan ronde | Artikel awal dan tujuan, kesulitan, hitung mundur |
+| Bermain | Timer, artikel tujuan, papan semua pemain; di Estafet artikel bersama, siapa yang bergiliran, sisa waktu giliran, dan saran |
+| Hasil ronde | Hasil menurut mode, rute setiap pemain, klasemen atau skor tim |
+| Hasil akhir | Pemenang atau skor tim |
+
+- Dirancang untuk layar lebar (1280×720 ke atas) dan terbaca dari beberapa
+  meter: artikel tujuan, timer, dan nama pemain berukuran besar.
+- Kalau host presenter terputus melewati masa tenggang, peran host pindah
+  seperti biasa dan ruang berjalan tanpa layar presenter sampai host baru
+  memilihnya.
+
+### Keadaan tepi
+
+- Pemain yang sudah sampai tetap dihitung sampai walaupun kemudian terputus.
+- Syarat "semua pemain aktif sampai" hanya terpenuhi kalau minimal satu
+  pemain memang sudah sampai. Tim atau ruang yang semua pemainnya terputus
+  tidak pernah menang atau berhasil karenanya.
+- Kalau tidak ada lagi pemain aktif yang belum sampai dan belum ada yang
+  sampai, ronde berakhir seperti timer habis.
+- Saat timer habis di Tim Lawan Tim, pembagi tiap tim adalah pemain yang
+  aktif di awal ronde dikurangi yang terputus sebelum sampai.
+- Kalau di Tim Lawan Tim ada tim tanpa pemain aktif saat ronde berikutnya
+  akan dimulai, tombol "Ronde berikutnya" tidak bisa ditekan sampai host
+  memindahkan pemain atau mengakhiri sesi.
+
+### Pengaturan ronde
+
+Hanya host yang bisa mengubah pengaturan, di lobi dan di antara ronde (untuk
+ronde yang belum dimainkan).
+
+| Pengaturan | Pilihan | Bawaan |
+|---|---|---|
+| Mode | Balapan, Tim Lawan Waktu, Estafet, Tim Lawan Tim | Balapan |
+| Jumlah ronde | 1 sampai 10 | 3 |
+| Cara mengatur | Sama untuk semua ronde, atau atur per ronde | Sama untuk semua |
+| Kesulitan (per ronde) | Easy, Medium, Hard, Professional | Medium |
+| Timer ronde (per ronde) | 1:00 sampai 10:00, kelipatan 0:30 | Mengikuti kesulitan |
+| Artikel (per ronde) | Acak dari daftar kesulitan, atau pilihan host | Acak |
+| Waktu per giliran (Estafet) | 10, 15, 20, atau 30 detik | 20 detik |
+
+Timer bawaan:
+
+| Kesulitan | Balapan, Tim Lawan Waktu, Tim Lawan Tim | Estafet |
+|---|---|---|
+| Easy | 2:00 | 4:00 |
+| Medium | 3:00 | 5:00 |
+| Hard | 4:00 | 6:00 |
+| Professional | 5:00 | 7:00 |
+
+Mode hanya bisa diganti di lobi sebelum ronde pertama atau setelah sesi
+selesai.
+
+### Tingkat kesulitan
+
+Kesulitan ditentukan oleh **jumlah artikel lain yang menautkan ke artikel
+tujuan**: makin sedikit, makin sulit dicapai. Angka pembanding dari Wikipedia
+Indonesia (Desember 2026): Indonesia ±152.800, Jakarta ±15.400, Albert
+Einstein ±890, Nasi goreng ±660, Teorema Pythagoras ±120.
+
+| Kesulitan | Tautan masuk ke tujuan | Aturan tambahan |
+|---|---|---|
+| Easy | 2.000 atau lebih | |
+| Medium | 300 sampai 1.999 | |
+| Hard | 50 sampai 299 | |
+| Professional | 50 sampai 299 | Awal dan tujuan dari kelompok topik berbeda; tanpa tombol Kembali |
+
+Ambang ini titik awal dan boleh disetel setelah uji main.
+
+**Daftar pasangan.** Pasangan awal–tujuan untuk pilihan "acak" disiapkan
+sebelum rilis dan disimpan di repo, bukan diacak saat bermain.
+
+- Sumbernya daftar judul yang dikurasi tangan, masing-masing diberi kelompok
+  topik (misalnya geografi, tokoh, makanan, sains, sejarah, olahraga, budaya,
+  teknologi, alam). Hanya topik yang dikenal umum dan pantas untuk suasana
+  kantor.
+- Sebuah skrip memeriksa tiap pasangan lewat API Wikipedia: kedua artikel ada,
+  bukan halaman disambiguasi, judulnya sudah bentuk baku, jumlah tautan masuk
+  tujuan sesuai ambang, dan **artikel awal tidak menautkan langsung ke
+  tujuan** (supaya ronde tidak selesai dalam satu klik).
+- Minimal 30 pasangan lolos pemeriksaan untuk tiap kesulitan.
+- Dalam satu sesi, pasangan tidak diulang.
+
+Tidak ada jaminan matematis bahwa sebuah pasangan bisa diselesaikan dalam
+waktu yang diberikan; timer yang mengakhiri ronde.
+
+### Ronde buatan host
+
+- Host mengetik judul di kotak pencarian; saran judul datang dari pencarian
+  Wikipedia (hanya artikel).
+- Pasangan ditolak dengan pesan yang jelas jika salah satu artikel tidak ada
+  atau jika awal dan tujuan sama. Keberadaan artikel diperiksa di browser
+  host; server hanya memeriksa bentuk datanya.
+- Pemain lain tidak melihat pasangan buatan host sampai pembukaan ronde.
+- Kesulitan ronde tetap berlaku untuk aturannya (tombol Kembali) dan timer
+  bawaannya, walaupun pasangannya tidak diambil dari daftar.
+
+### Alur sesi
+
+```
+lobi → pembukaan ronde → bermain → hasil ronde → (ronde berikutnya) → hasil akhir → lobi
+```
+
+- **Lobi:** pemain masuk, host mengatur, host menekan Mulai.
+- **Pembukaan ronde (5 detik):** layar menampilkan artikel awal, artikel
+  tujuan, kesulitan, dan hitung mundur.
+- **Bermain:** sampai syarat akhir ronde terpenuhi. Host punya tombol "Akhiri
+  ronde" untuk keadaan darurat; ronde diperlakukan seperti timer habis.
+- **Hasil ronde:** hasil menurut mode, rute setiap pemain (tiap judul bertaut
+  ke artikel aslinya di Wikipedia), dan klasemen atau skor tim sementara. Host
+  menekan "Ronde berikutnya", atau "Akhiri sesi" untuk langsung ke hasil akhir
+  dengan skor yang sudah terkumpul.
+- **Hasil akhir:** pemenang atau skor tim. "Main lagi" membawa semua pemain ke
+  lobi dengan pengaturan yang sama dan skor kosong.
+
+### Pemain, ruang, dan koneksi
+
+- Tanpa akun. Pemain mengisi nama panggilan (1 sampai 16 karakter); nama
+  terakhir diingat di perangkat.
+- Ruang punya kode 4 karakter dari huruf dan angka yang tidak mudah tertukar,
+  dan tautan undangan yang memuat kode itu. Membuka tautan lalu mengisi nama
+  sudah cukup untuk masuk.
+- Lobi menampilkan kode QR dari tautan undangan, supaya pemain bisa masuk
+  dengan memindai dari ponsel.
+- Satu ruang paling banyak 8 orang, belum termasuk layar presenter. Orang
+  kesembilan mendapat pesan bahwa
+  ruang penuh.
+- **Menonton:** pemain boleh menandai dirinya menonton di lobi atau di antara
+  ronde; host juga boleh menandai pemain lain. Penonton tidak dihitung dalam
+  syarat ronde maupun skor.
+- **Masuk terlambat:** yang masuk saat ronde berjalan menonton sampai ronde
+  berikutnya. Di Tim Lawan Tim ia masuk ke tim yang lebih sedikit.
+- **Muat ulang halaman:** pemain kembali ke artikel, rute, dan sisa waktu
+  yang sama.
+- **Koneksi putus:** ada masa tenggang 20 detik. Kalau tersambung lagi dalam
+  masa itu, pemain lanjut seperti biasa. Kalau tidak, ia tidak aktif untuk
+  ronde itu (tidak menghalangi syarat tim) dan ikut lagi di ronde berikutnya.
+- **Host pergi:** setelah masa tenggang, peran host pindah ke pemain yang
+  paling lama berada di ruang.
+- Ruang hanya disimpan di memori server dan dihapus setelah 30 menit tanpa
+  kegiatan. Server yang dimulai ulang menghapus semua ruang.
+
+## Tampilan
+
+Semua teks antarmuka berbahasa Indonesia santai. Label kesulitan memakai kata
+yang dipilih pemilik produk: Easy, Medium, Hard, Professional.
+
+Lobi (tampilan host):
+
+```
+WIKI SPRINT                          Ruang: K7QM  [Salin tautan] [Kode QR]
+                                     Saya: (•) Ikut main  ( ) Layar presenter
+
+Pemain (5/8)                 Mode: [Balapan] [Tim Lawan Waktu] [Estafet] [Tim Lawan Tim]
+ ★ Rani (host)               Jumlah ronde: [3]
+   Bimo                      ( ) Sama untuk semua ronde   (•) Atur per ronde
+   Sari
+   Dodi (menonton)            Ronde  Kesulitan  Timer  Artikel
+   Yuli                       1      Easy       2:00   acak
+                              2      Medium     3:00   acak
+                              3      Hard       4:00   Rendang → Albert Einstein
+
+                                                        [ Mulai ]
+```
+
+Bermain (ponsel, mode Balapan):
+
+```
+Tujuan: Albert Einstein            02:14        Langkah: 4
+───────────────────────────────────────────────────────────
+[← Kembali]   Rendang › Sumatera Barat › Indonesia › Fisika
+
+ Fisika
+ Fisika adalah sains atau ilmu alam yang mempelajari materi
+ beserta gerak dan perilakunya dalam lingkup ruang dan waktu…
+
+───────────────────────────────────────────────────────────
+Papan ▴   Rani 3 ✓   Bimo 5   Sari 2   Yuli 6
+Sumber: Wikipedia bahasa Indonesia, lisensi CC BY-SA 4.0
+```
+
+Yang wajib selalu terlihat saat bermain: artikel tujuan, sisa waktu, jumlah
+langkah sendiri, dan papan pemain (boleh diringkas di ponsel). Di Estafet
+ditambah siapa yang sedang bergiliran, sisa waktu giliran, dan daftar saran.
+
+## Artikel Wikipedia: pengambilan dan tampilan
+
+- **Sumber:** API publik `https://id.wikipedia.org/w/api.php`, dipanggil
+  langsung dari browser pemain. Terverifikasi 6 Desember 2026: `action=parse`
+  dengan `origin=*` membalas `access-control-allow-origin: *` dan
+  mengembalikan judul baku serta HTML artikel.
+- **Identitas klien:** setiap permintaan menyertakan header `Api-User-Agent`
+  berisi nama aplikasi dan kontak pengelola, sesuai etiket API Wikimedia.
+- **Pembersihan:** HTML dari Wikipedia dibersihkan sebelum ditampilkan: skrip,
+  atribut event, dan gaya sebaris yang berbahaya dibuang. Tautan sunting,
+  daftar referensi, kotak navigasi, dan kategori disembunyikan.
+- **Penggolongan tautan:** mengikuti Aturan inti butir 2 dan 3. Daftar awalan
+  halaman bukan artikel diambil dari informasi situs Wikipedia saat daftar
+  pasangan dibuat dan disimpan sebagai data, bukan ditulis tangan.
+- **Gambar** dimuat langsung dari server Wikimedia.
+- **Gagal memuat:** tampil pesan dan tombol "Coba lagi". Percobaan ulang tidak
+  dihitung sebagai langkah. Permintaan yang ditolak karena terlalu sering
+  diulang otomatis dengan jeda yang makin panjang.
+- **Tembolok:** artikel yang sudah dibuka disimpan selama sesi, supaya Kembali
+  dan pemulihan setelah muat ulang terasa cepat.
+- **Atribusi:** tampilan artikel selalu memuat sumber dan lisensi (Wikipedia
+  bahasa Indonesia, CC BY-SA 4.0). Layar hasil menautkan tiap judul di rute ke
+  artikel aslinya.
+
+## Tech Stack
+
+Mengikuti pola game yang sudah ada di arsip, supaya cara menjalankan dan
+memeliharanya sama.
+
+- Bahasa: TypeScript, Node.js 22.
+- Struktur: satu repo dengan npm workspaces (`shared`, `server`, `client`).
+- Klien: React, Vite, Tailwind CSS, Zustand untuk state, DOMPurify untuk
+  pembersihan HTML, satu pustaka kecil pembuat kode QR.
+- Server: Fastify, Socket.IO, zod untuk memeriksa setiap pesan masuk.
+- Pengujian: Vitest (unit), Playwright (alur lengkap di browser).
+- Mutu kode: ESLint, Prettier, `tsc --noEmit`.
+
+Versi tiap pustaka: rilis stabil terbaru saat proyek dibuat, dikunci di
+lockfile. Daftar ini sekaligus permintaan izin atas dependensi baru yang
+diwajibkan `CLAUDE.md`.
+
+## Commands
+
+```
+Pasang:           npm install
+Dev (semua):      npm run dev
+Build:            npm run build
+Jalankan hasil:   npm start
+Uji unit:         npm test
+Uji satu berkas:  npm test -- packages/shared/src/engine/scoring.test.ts
+Uji alur:         npm run test:e2e -- --trace off
+Lint / format:    npm run lint  /  npm run format
+Cek tipe:         npm run typecheck
+Buat daftar:      npm run pools:build
+```
+
+## Project Structure
+
+```
+packages/
+  shared/src/
+    engine/       → aturan murni: ronde, giliran, skor, tampilan per pemain
+    protocol/     → skema pesan klien↔server (zod) dan tipe bersama
+    titles/       → normalisasi dan perbandingan judul artikel
+  server/
+    data/         → pools.json (hasil skrip, ikut di-commit)
+    src/rooms/    → siklus hidup ruang, koneksi, masa tenggang, host
+    src/transport/→ Socket.IO: terima pesan, kirim tampilan per pemain
+    src/pools/    → pemilihan pasangan artikel
+  client/src/
+    screens/      → lobi, pembukaan, bermain, hasil ronde, hasil akhir
+    presenter/    → tata letak layar presenter untuk tiap tahap
+    article/      → ambil, bersihkan, golongkan tautan, tampilkan;
+                    namespaces.json (hasil skrip, ikut di-commit)
+    state/        → store sesi dan koneksi
+    text/         → semua teks antarmuka berbahasa Indonesia
+scripts/
+  build-pools.ts  → memeriksa daftar kurasi dan menulis pools.json
+data/
+  seed-articles.json → daftar judul kurasi beserta kelompok topiknya
+e2e/              → uji Playwright dan contoh HTML Wikipedia untuk tiruan API
+docs/adr/         → catatan keputusan arsitektur
+SPEC.md           → dokumen ini
+```
+
+Berkas dari `project-starter` (`.claude/`, `CLAUDE.md`, `Makefile`, `service/`,
+`replica/`, `tests/replica`, `tests/watermarks`, dan lainnya) disalin apa
+adanya sebagai langkah pertama pengerjaan, lalu bagian `[kurung]` di
+`CLAUDE.md` diisi dari spek ini.
+
+## Code Style
+
+Aturan permainan ditulis sebagai fungsi murni di `shared/engine`, tanpa
+jaringan dan tanpa jam; waktu selalu masuk sebagai argumen. Server dan uji
+memakai fungsi yang sama.
+
+```ts
+export type Move = { via: 'link'; toTitle: string } | { via: 'back' };
+export type MoveResult =
+  | { ok: true; state: SessionState; arrived: boolean }
+  | { ok: false; reason: RejectReason };
+
+export function applyMove(
+  state: SessionState,
+  playerId: PlayerId,
+  move: Move,
+  now: number,
+): MoveResult {
+  if (state.phase !== 'playing' || !state.round) return { ok: false, reason: 'not-playing' };
+  if (move.via === 'back' && !state.round.backAllowed) {
+    return { ok: false, reason: 'back-disabled' };
+  }
+  // …
+}
+```
+
+- Ekspor bernama; tanpa ekspor default.
+- Setiap pesan dari klien diperiksa dengan zod di batas server; mesin aturan
+  hanya menerima data yang sudah sah.
+- Server adalah satu-satunya sumber kebenaran untuk waktu, giliran, dan skor.
+  Klien hanya menampilkan.
+- Apa yang boleh dilihat seorang pemain dihitung oleh satu fungsi
+  (`selectView`) di `shared/engine`, bukan disaring di klien.
+- Teks antarmuka hanya ada di `client/src/text`.
+- Tanpa kode mati, tanpa keluaran debug, tanpa blok yang dikomentari.
+
+## Testing Strategy
+
+| Tingkat | Alat | Yang diuji |
+|---|---|---|
+| Unit | Vitest | Mesin aturan tiap mode, skor, giliran Estafet, syarat akhir ronde, `selectView`, normalisasi judul, penggolongan tautan, pembersihan HTML |
+| Integrasi | Vitest + klien Socket.IO | Buat dan masuk ruang, masa tenggang, pindah host, masuk terlambat, penolakan pesan tidak sah |
+| Alur lengkap | Playwright, 2–3 konteks browser | Satu sesi penuh di tiap mode, pengaturan per ronde, ronde buatan host, muat ulang di tengah ronde, layar 360 px, satu sesi dengan host sebagai layar presenter |
+| Data | Skrip + Vitest | `pools.json` memenuhi ambang dan jumlah minimal |
+
+- Uji alur lengkap memakai API Wikipedia tiruan dari contoh HTML yang disimpan
+  di repo. Uji tidak pernah memanggil Wikipedia asli.
+- Hanya `npm run pools:build` yang memanggil Wikipedia asli, dan dijalankan
+  manual.
+- Setiap aturan di bagian "Aturan permainan" punya minimal satu uji unit yang
+  gagal bila aturannya dilanggar.
+
+## Kontrak deployment
+
+Konfigurasi server produksi di luar lingkup spek. Yang disediakan game:
+
+- Satu proses Node yang menyajikan klien statis dan koneksi realtime.
+- Jalur dasar bisa diatur lewat variabel lingkungan; nilai yang dituju
+  `/play/sprint-wiki/`. Jalur Socket.IO berada di bawah jalur dasar itu
+  (`/play/sprint-wiki/socket.io`), karena `/socket.io` di akar host sudah
+  dipakai game lain.
+- Variabel lingkungan: `PORT`, `BASE_PATH`, `API_CONTACT` (kontak untuk header
+  `Api-User-Agent`, bawaan `https://booster.id`), dan `POOLS_FILE` (opsional,
+  letak daftar pasangan; dipakai uji). Tidak ada rahasia.
+- Titik periksa `GET <BASE_PATH>health` membalas 200.
+- Log server mencatat ruang dibuat dan ditutup, ronde dimulai dan selesai,
+  serta galat, tanpa nama pemain.
+
+Usulan entri arsip games.booster.id: slug `sprint-wiki`, judul "Wiki Sprint",
+pemain 2–8, `durationMinutes` 10, tag `wikipedia`, `multiplayer`, `online`,
+`co-op`. Pemasangan di host dilakukan pemilik produk.
+
+## Boundaries
+
+**Always**
+- Jalankan uji, lint, dan cek tipe sebelum menyatakan sebuah tugas selesai.
+- Bersihkan HTML Wikipedia sebelum ditampilkan; tampilkan nama pemain sebagai
+  teks biasa.
+- Periksa setiap pesan klien di server.
+- Sertakan atribusi Wikipedia dan lisensinya di tampilan artikel.
+- Perbarui spek ini lebih dulu bila sebuah keputusan berubah.
+
+**Ask first**
+- Dependensi di luar daftar Tech Stack.
+- Mengubah aturan permainan, skor, atau tabel bawaan di spek ini.
+- Menambah penyimpanan data (basis data, berkas) atau akun.
+- Memanggil layanan luar selain API Wikipedia dan server gambar Wikimedia.
+- Menyunting berkas bawaan `project-starter` yang ditandai vendored.
+
+**Never**
+- Meniru nama, logo, tampilan, atau teks game balapan wiki lain.
+- Menyimpan atau mencatat data pribadi pemain di luar nama panggilan selama
+  sesi berjalan.
+- Memanggil Wikipedia asli dari uji otomatis.
+- Mematikan uji yang gagal, menurunkan ambang, atau menambah penekan galat
+  supaya lolos.
+- Meng-commit rahasia atau berkas `.env`.
+
+## Success Criteria
+
+1. Dua browser bisa membuat ruang dan masuk lewat tautan, lalu menyelesaikan
+   sesi 3 ronde di **tiap** mode dari lobi sampai hasil akhir (uji alur).
+2. Masuk dari tautan undangan sampai lobi butuh paling banyak dua tindakan:
+   buka tautan, isi nama.
+3. **Balapan:** dengan 4 pemain dan urutan sampai A, B, C (D tidak sampai),
+   poinnya 4, 3, 2, 0; di ronde terakhir 8, 6, 4, 0.
+4. **Tim Lawan Waktu:** ronde berhasil hanya jika semua pemain aktif sampai;
+   pemain yang putus melewati masa tenggang tidak menghalangi.
+5. **Estafet:** langkah dari pemain yang bukan gilirannya ditolak; giliran
+   yang habis waktunya berpindah tanpa menambah langkah; saran tampil pada
+   pemain yang bergiliran; mencapai tujuan mengakhiri ronde sebagai berhasil;
+   urutan giliran tetap sepanjang sesi dan pembuka ronde bergeser satu orang.
+6. **Tim Lawan Tim:** ronde berakhir saat satu tim lengkap sampai; saat timer
+   habis, pemenang ditentukan oleh bagian anggota yang sampai; sama berarti
+   seri. Tim yang semua pemainnya terputus tanpa ada yang sampai tidak menang.
+7. **Kerahasiaan:** di Balapan, dan terhadap tim lawan di Tim Lawan Tim, data
+   yang dikirim ke seorang pemain tidak pernah memuat artikel yang sedang
+   dibuka atau rute pemain lain sebelum ronde berakhir (uji pada `selectView`).
+8. **Kesulitan:** `pools.json` berisi minimal 30 pasangan per kesulitan yang
+   memenuhi ambang dan aturan "tidak bertaut langsung"; di Professional server
+   menolak langkah Kembali dan pasangannya berasal dari kelompok berbeda.
+9. **Timer:** host bisa menyetel 1:00 sampai 10:00 per ronde; server
+   mengakhiri ronde dalam selisih paling banyak 1 detik dari waktu yang
+   disetel.
+10. **Ronde kustom:** host bisa menyetel 1 sampai 10 ronde, mengatur tiap
+    ronde secara terpisah, dan memilih pasangan sendiri lewat pencarian judul;
+    pasangan tidak sah ditolak dengan pesan.
+11. **Tautan:** tautan luar, tautan merah, dan tautan bukan artikel tidak bisa
+    diklik; tautan dalam halaman tidak menambah langkah (uji dengan contoh
+    HTML).
+12. **Pembersihan:** tag skrip dan atribut event pada contoh HTML terbuang.
+13. **Muat ulang:** memuat ulang halaman di tengah ronde mengembalikan
+    artikel, rute, langkah, dan sisa waktu.
+14. **Ponsel:** pada lebar 360 px pemain bisa membaca artikel, mengeklik
+    tautan, dan melihat tujuan, timer, serta langkahnya tanpa menggulir ke
+    samping.
+15. **Atribusi** tampil di tampilan artikel dan di layar hasil.
+16. **Mode presenter:** host bisa beralih antara Ikut main dan Layar
+    presenter di lobi dan di antara ronde; layar presenter tidak dihitung
+    sebagai pemain dan tidak menghalangi syarat ronde; data yang dikirim ke
+    layar presenter sama dengan penonton tanpa tim; semua kendali host
+    berfungsi dari layar presenter; satu sesi penuh bisa dijalankan dengan
+    host sebagai presenter (uji alur pada 1280×720).
+17. **Kode QR** di lobi memuat tautan undangan ruang yang sama dengan tombol
+    Salin tautan.
+18. `npm test`, `npm run test:e2e`, `npm run lint`, dan `npm run typecheck`
+    semuanya lulus.
+
+## Urutan pengerjaan yang disarankan
+
+Tiap tahap bisa dimainkan dan diuji sebelum tahap berikutnya dimulai.
+
+1. Salin `project-starter`, isi `CLAUDE.md`, siapkan kerangka proyek.
+2. Ruang dan lobi, tampilan artikel, mode Balapan satu ronde.
+3. Beberapa ronde, pengaturan (jumlah ronde, timer, kesulitan, ronde buatan
+   host), daftar pasangan.
+4. Mode presenter dan kode QR.
+5. Tim Lawan Waktu.
+6. Tim Lawan Tim.
+7. Estafet.
+8. Ketahanan: muat ulang, masa tenggang, pindah host, layar ponsel.
+
+Game sudah layak dipakai di retro setelah tahap 4.
+
+## Diserahkan kepada pembangun
+
+- Rancangan visual (warna, huruf, animasi) dan susunan layar, selama yang
+  wajib terlihat tetap terlihat.
+- Kata-kata persis di antarmuka.
+- Isi `seed-articles.json`, untuk ditinjau pemilik produk sebelum rilis.
+- Versi pustaka, susunan state di klien, bentuk persis pesan Socket.IO.
+- Parameter `action=parse` yang dipakai, atau pindah ke endpoint HTML
+  Wikipedia lain bila terbukti lebih cocok.
+- Batas kecepatan pesan, jeda singkat sebelum timer giliran Estafet berjalan
+  setelah posisi pindah, dan penyetelan masa tenggang.
+- Apakah berkas statis disajikan proses Node atau server web di depannya.
+
+## Open Questions
+
+Lima pertanyaan awal sudah dijawab pemilik produk (nama, kontak, format retro,
+server produksi, slug) dan jawabannya sudah masuk ke dokumen ini. Yang
+tersisa tidak menghalangi pengerjaan:
+
+1. **Mode presenter.** Spek ini menganggap perangkat host dalam mode presenter
+   tidak ikut bermain, supaya artikel yang dibuka host tidak terlihat seisi
+   ruangan. Benarkah begitu yang dimaksud?
+2. **Nama.** "Wiki Sprint" belum diperiksa terhadap produk lain yang mungkin
+   memakai nama serupa.
