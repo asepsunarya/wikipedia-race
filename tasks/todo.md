@@ -15,7 +15,7 @@ Setiap tugas baru selesai kalau `npm test`, `npm run lint`, dan
 - [x] **Task 2: Mesin aturan — sesi, pemain, pengaturan**
   - Diterima bila: timer dan pengaturan bawaan sama dengan tabel spek; pemain kesembilan ditolak; hanya host yang mengubah pengaturan.
   - Bukti: `npm test -- packages/shared/src/engine`
-- [ ] **Task 3: Mesin aturan — ronde Balapan, timer, skor**
+- [x] **Task 3: Mesin aturan — ronde Balapan, timer, skor**
   - Diterima bila: poin 4, 3, 2, 0 dan 8, 6, 4, 0 di ronde terakhir; Kembali dihitung langkah dan ditolak di Professional; masa tenggang 20 detik; host pindah; ronde berakhir tepat saat timer habis.
   - Bukti: `npm test -- packages/shared/src/engine`
 - [ ] **Task 4: `selectView` dan protokol pesan**
