@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { SessionState } from './types';
 import { defaultSettings } from './defaults';
 import { addPlayer, createSession, setConnected, setWatching, updateSettings } from './session';
 import { T0, lobby, ok, seqRng } from './testkit';
-import type { SessionSettings } from './types';
+import type { SessionSettings, SessionState } from './types';
 
 describe('session', () => {
   it('createSession starts in the lobby with the host as the only player', () => {
@@ -32,6 +31,24 @@ describe('session', () => {
     const s = lobby(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']);
     expect(s.players).toHaveLength(8);
     expect(addPlayer(s, { id: 'i', name: 'I' }, T0, seqRng())).toEqual({
+      ok: false,
+      reason: 'room-full',
+    });
+  });
+
+  it('addPlayer counts only players toward the cap, not presenters', () => {
+    const seven = lobby(['A', 'B', 'C', 'D', 'E', 'F', 'G']);
+    const sevenPlusPresenter = {
+      ...seven,
+      players: [...seven.players, { ...seven.players[0]!, id: 'p', role: 'presenter' as const }],
+    };
+    expect(addPlayer(sevenPlusPresenter, { id: 'h', name: 'H' }, T0, seqRng()).ok).toBe(true);
+    const eight = lobby(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']);
+    const eightPlusPresenter = {
+      ...eight,
+      players: [...eight.players, { ...eight.players[0]!, id: 'p', role: 'presenter' as const }],
+    };
+    expect(addPlayer(eightPlusPresenter, { id: 'i', name: 'I' }, T0, seqRng())).toEqual({
       ok: false,
       reason: 'room-full',
     });

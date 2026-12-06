@@ -22,12 +22,12 @@ export function createSession(
   };
 }
 
-function newPlayer(player: { id: PlayerId; name: string }, now: number) {
+function newPlayer(player: { id: PlayerId; name: string }, now: number): Player {
   return {
     id: player.id,
     name: player.name,
     joinedAt: now,
-    role: 'player' as const,
+    role: 'player',
     watching: false,
     team: null,
     disconnectedAt: null,
@@ -38,10 +38,11 @@ export function addPlayer(
   state: SessionState,
   player: { id: PlayerId; name: string },
   now: number,
-  // Used from Task 15 on (team assignment); kept so callers need not change.
+  // Reserved for team assignment.
   _rng: Rng,
 ): EngineResult {
-  if (state.players.length >= MAX_PLAYERS) return { ok: false, reason: 'room-full' };
+  if (state.players.filter((p) => p.role === 'player').length >= MAX_PLAYERS)
+    return { ok: false, reason: 'room-full' };
   return { ok: true, state: { ...state, players: [...state.players, newPlayer(player, now)] } };
 }
 
@@ -82,7 +83,7 @@ export function updateSettings(
   state: SessionState,
   actorId: PlayerId,
   settings: SessionSettings,
-  // Used from Task 15 on (team re-assignment); kept so callers need not change.
+  // Reserved for team re-assignment.
   _rng: Rng,
 ): EngineResult {
   if (actorId !== state.hostId) return { ok: false, reason: 'not-host' };
