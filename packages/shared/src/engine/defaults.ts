@@ -1,0 +1,61 @@
+import { normalizeTitle } from '../titles/titles';
+import type {
+  ArticlePair,
+  Difficulty,
+  Mode,
+  ResolvedRoundConfig,
+  RoundConfig,
+  SessionSettings,
+} from './types';
+
+export const MAX_PLAYERS = 8;
+export const INTRO_MS = 5_000;
+export const GRACE_MS = 20_000;
+export const RELAY_LOAD_BUFFER_MS = 2_000;
+export const ROOM_IDLE_MS = 1_800_000;
+export const TIMER_MIN_SEC = 60;
+export const TIMER_MAX_SEC = 600;
+export const TIMER_STEP_SEC = 30;
+export const TURN_SEC_OPTIONS = [10, 15, 20, 30] as const;
+export const ROUND_COUNT_MAX = 10;
+
+const DEFAULT_TIMER_SEC: Record<Difficulty, number> = {
+  easy: 120,
+  medium: 180,
+  hard: 240,
+  professional: 300,
+};
+const RELAY_EXTRA_SEC = 120;
+
+export function defaultTimerSec(mode: Mode, difficulty: Difficulty): number {
+  const base = DEFAULT_TIMER_SEC[difficulty];
+  return mode === 'estafet' ? base + RELAY_EXTRA_SEC : base;
+}
+
+export function defaultSettings(): SessionSettings {
+  const round = (): RoundConfig => ({ difficulty: 'medium', timerSec: null, pair: null });
+  return {
+    mode: 'balapan',
+    roundCount: 3,
+    perRound: false,
+    rounds: [round(), round(), round()],
+    turnSec: 20,
+  };
+}
+
+export function effectiveRoundConfig(
+  settings: SessionSettings,
+  roundIndex: number,
+): ResolvedRoundConfig {
+  const config = settings.perRound ? settings.rounds[roundIndex] : settings.rounds[0];
+  if (config === undefined) throw new RangeError(`No round config for round ${roundIndex}`);
+  return {
+    difficulty: config.difficulty,
+    timerSec: config.timerSec ?? defaultTimerSec(settings.mode, config.difficulty),
+    pair: settings.perRound ? config.pair : null,
+  };
+}
+
+export function pairKey(pair: ArticlePair): string {
+  return `${normalizeTitle(pair.start)}→${normalizeTitle(pair.target)}`;
+}

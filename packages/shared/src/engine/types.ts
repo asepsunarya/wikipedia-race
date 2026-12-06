@@ -1,0 +1,104 @@
+export type PlayerId = string;
+export type Rng = () => number; // [0, 1)
+export type Mode = 'balapan' | 'tim-lawan-waktu' | 'estafet' | 'tim-lawan-tim';
+export type Difficulty = 'easy' | 'medium' | 'hard' | 'professional';
+export type TeamId = 'a' | 'b';
+export type Phase = 'lobby' | 'intro' | 'playing' | 'round-result' | 'final';
+export type TurnSec = 10 | 15 | 20 | 30;
+export type ArticlePair = { start: string; target: string };
+export type RoundConfig = {
+  difficulty: Difficulty;
+  timerSec: number | null;
+  pair: ArticlePair | null;
+};
+export type ResolvedRoundConfig = {
+  difficulty: Difficulty;
+  timerSec: number;
+  pair: ArticlePair | null;
+};
+export type SessionSettings = {
+  mode: Mode;
+  roundCount: number;
+  perRound: boolean;
+  rounds: RoundConfig[];
+  turnSec: TurnSec;
+};
+export type Player = {
+  id: PlayerId;
+  name: string;
+  joinedAt: number;
+  role: 'player' | 'presenter';
+  watching: boolean;
+  team: TeamId | null;
+  disconnectedAt: number | null;
+};
+export type Traveler = { route: string[]; trail: string[]; arrivedAt: number | null };
+export type RelayState = {
+  traveler: Traveler;
+  turnOrder: PlayerId[];
+  turnIndex: number;
+  turnEndsAt: number;
+  suggestions: Record<PlayerId, string>;
+};
+export type RoundState = {
+  index: number;
+  difficulty: Difficulty;
+  timerSec: number;
+  pair: ArticlePair;
+  backAllowed: boolean;
+  introEndsAt: number;
+  startedAt: number | null;
+  endsAt: number | null;
+  participants: PlayerId[];
+  dropped: PlayerId[];
+  arrivals: PlayerId[];
+  travelers: Record<PlayerId, Traveler>; // kosong di Estafet
+  relay: RelayState | null; // hanya Estafet
+};
+export type RouteRecord = { route: string[]; steps: number; arrived: boolean };
+export type RoundOutcome = {
+  index: number;
+  mode: Mode;
+  difficulty: Difficulty;
+  pair: ArticlePair;
+  endedBy: 'complete' | 'timeout' | 'host';
+  timeLeftMs: number;
+  participants: PlayerId[];
+  arrivals: PlayerId[];
+  routes: Record<PlayerId, RouteRecord>; // kosong di Estafet
+  relayRoute: RouteRecord | null; // hanya Estafet
+  points: Record<PlayerId, number>; // hanya Balapan
+  success: boolean | null; // Tim Lawan Waktu, Estafet
+  winner: TeamId | 'draw' | null; // Tim Lawan Tim
+  teams: Record<PlayerId, TeamId> | null; // Tim Lawan Tim
+};
+export type SessionState = {
+  code: string;
+  phase: Phase;
+  hostId: PlayerId;
+  players: Player[];
+  settings: SessionSettings;
+  round: RoundState | null;
+  history: RoundOutcome[];
+  relayOrder: PlayerId[];
+  usedPairs: string[];
+};
+export type RejectReason =
+  | 'not-host'
+  | 'wrong-phase'
+  | 'unknown-player'
+  | 'room-full'
+  | 'invalid-settings'
+  | 'no-players'
+  | 'team-empty'
+  | 'not-playing'
+  | 'inactive'
+  | 'already-arrived'
+  | 'not-your-turn'
+  | 'own-turn'
+  | 'back-disabled'
+  | 'nothing-to-go-back';
+export type EngineResult = { ok: true; state: SessionState } | { ok: false; reason: RejectReason };
+export type Move = { via: 'link'; toTitle: string } | { via: 'back' };
+export type MoveResult =
+  { ok: true; state: SessionState; arrived: boolean } | { ok: false; reason: RejectReason };

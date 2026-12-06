@@ -12,7 +12,7 @@ Setiap tugas baru selesai kalau `npm test`, `npm run lint`, dan
 - [x] **Task 1: Kerangka proyek dan normalisasi judul**
   - Diterima bila: isi `project-starter` tersalin dan `CLAUDE.md` terisi; workspace npm jalan; judul seperti `AC/DC`, `C++`, `Apa Itu?` bolak-balik dari href tanpa berubah.
   - Bukti: `npm test -- packages/shared/src/titles/titles.test.ts`
-- [ ] **Task 2: Mesin aturan — sesi, pemain, pengaturan**
+- [x] **Task 2: Mesin aturan — sesi, pemain, pengaturan**
   - Diterima bila: timer dan pengaturan bawaan sama dengan tabel spek; pemain kesembilan ditolak; hanya host yang mengubah pengaturan.
   - Bukti: `npm test -- packages/shared/src/engine`
 - [ ] **Task 3: Mesin aturan — ronde Balapan, timer, skor**
