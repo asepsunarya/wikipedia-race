@@ -295,6 +295,22 @@ describe('app', () => {
     ]);
   });
 
+  it('lets a socket start or join a room again after its room was swept', async () => {
+    const other = await connect();
+    clock.now += ROOM_IDLE_MS;
+    const live = (await other.emit('room:create', { name: 'Sari' })) as JoinAck & { ok: true };
+    app.sweep();
+    expect(app.rooms.get(code)).toBeUndefined();
+    expect(await host.emit('host:start', {})).toEqual({ ok: false, reason: 'room-not-found' });
+    expect(await guest.emit('room:join', { code: live.code, name: 'Bimo' })).toMatchObject({
+      ok: true,
+    });
+    expect(await host.emit('room:create', { name: 'Rani' })).toMatchObject({
+      ok: true,
+      code: expect.stringMatching(/^[A-Z2-9]{4}$/),
+    });
+  });
+
   it('resume is idempotent for the seated player and refused for another', async () => {
     expect(
       await guest.emit('room:resume', { code, playerId: guestId, secret: guestSecret }),

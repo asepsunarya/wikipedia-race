@@ -61,6 +61,7 @@ export function attachTransport(
 ): Transport {
   const { rooms, pools, now, rng, log } = deps;
   const bindings = new WeakMap<GameSocket, Binding>();
+  const closedRoom = new WeakSet<GameSocket>();
   const sockets = new Map<string, Map<PlayerId, GameSocket>>();
   const observed = new Map<
     string,
@@ -104,6 +105,7 @@ export function attachTransport(
     members.set(playerId, socket);
     sockets.set(code, members);
     bindings.set(socket, { code, playerId });
+    closedRoom.delete(socket);
   }
 
   function detach(socket: GameSocket): void {
@@ -117,8 +119,21 @@ export function attachTransport(
       broadcast(binding.code);
   }
 
+  function seated(socket: GameSocket): boolean {
+    const binding = bindings.get(socket);
+    if (binding === undefined) return false;
+    if (rooms.get(binding.code)?.players.some((p) => p.id === binding.playerId)) return true;
+    bindings.delete(socket);
+    sockets.get(binding.code)?.delete(binding.playerId);
+    return false;
+  }
+
   function closeRoom(code: string): void {
     const last = observed.get(code);
+    for (const socket of sockets.get(code)?.values() ?? []) {
+      bindings.delete(socket);
+      closedRoom.add(socket);
+    }
     sockets.delete(code);
     observed.delete(code);
     log.info({ code, mode: last?.mode, players: last?.players }, 'room.closed');
@@ -167,7 +182,8 @@ export function attachTransport(
 
   function handleRoomMessage(socket: GameSocket, name: RoomMessage, data: unknown): Ack {
     const binding = bindings.get(socket);
-    if (binding === undefined) return { ok: false, reason: 'not-in-room' };
+    if (binding === undefined)
+      return { ok: false, reason: closedRoom.has(socket) ? 'room-not-found' : 'not-in-room' };
     const state = rooms.get(binding.code);
     if (state === undefined) return { ok: false, reason: 'room-not-found' };
     if (!state.players.some((p) => p.id === binding.playerId))
@@ -180,7 +196,7 @@ export function attachTransport(
   }
 
   function handleCreate(socket: GameSocket, data: { name: string }): JoinAck {
-    if (bindings.has(socket)) return { ok: false, reason: 'already-in-room' };
+    if (seated(socket)) return { ok: false, reason: 'already-in-room' };
     const created = rooms.create(data.name);
     bind(socket, created.code, created.playerId);
     broadcast(created.code);
@@ -188,7 +204,7 @@ export function attachTransport(
   }
 
   function handleJoin(socket: GameSocket, data: { code: string; name: string }): JoinAck {
-    if (bindings.has(socket)) return { ok: false, reason: 'already-in-room' };
+    if (seated(socket)) return { ok: false, reason: 'already-in-room' };
     const joined = rooms.join(data.code, data.name);
     if (!joined.ok) return joined;
     bind(socket, joined.code, joined.playerId);
@@ -200,7 +216,7 @@ export function attachTransport(
     socket: GameSocket,
     data: { code: string; playerId: string; secret: string },
   ): Ack {
-    const bound = bindings.get(socket);
+    const bound = seated(socket) ? bindings.get(socket) : undefined;
     const same = bound?.code === data.code && bound.playerId === data.playerId;
     if (bound !== undefined && !same) return { ok: false, reason: 'already-in-room' };
     const state = rooms.get(data.code);
