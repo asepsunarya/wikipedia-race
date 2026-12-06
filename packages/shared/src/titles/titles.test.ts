@@ -38,6 +38,8 @@ describe('titleFromHref', () => {
     ['/wiki/Apa_Itu%3F', 'Apa Itu?'],
     ['/wiki/C%2B%2B#Sejarah', 'C++'],
     ['/wiki/100%25', '100%'],
+    ['/wiki/X?action=edit', 'X'],
+    ['/wiki/', null],
     ['/w/index.php?title=X&action=edit&redlink=1', null],
     ['https://example.com/wiki/X', null],
     ['/wiki/%E0%A4%A', null],

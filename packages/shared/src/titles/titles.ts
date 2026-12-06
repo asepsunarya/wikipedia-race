@@ -4,7 +4,8 @@ const ARTICLE_BASE_URL = 'https://id.wikipedia.org/wiki/';
 export function normalizeTitle(raw: string): string {
   const withoutFragment = raw.split('#')[0] ?? '';
   const tidy = withoutFragment.replaceAll('_', ' ').replace(/\s+/g, ' ').trim();
-  return tidy.charAt(0).toLocaleUpperCase('id') + tidy.slice(1);
+  const [first = '', ...rest] = tidy;
+  return first.toLocaleUpperCase('id') + rest.join('');
 }
 
 export function sameTitle(a: string, b: string): boolean {
@@ -13,7 +14,7 @@ export function sameTitle(a: string, b: string): boolean {
 
 export function titleFromHref(href: string): string | null {
   if (!href.startsWith(WIKI_PATH)) return null;
-  const encoded = href.slice(WIKI_PATH.length).split('#')[0] ?? '';
+  const encoded = href.slice(WIKI_PATH.length).split('#')[0]?.split('?')[0] ?? '';
   let decoded: string;
   try {
     decoded = decodeURIComponent(encoded);

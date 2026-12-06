@@ -71,6 +71,7 @@ data/
 e2e/              → Playwright tests and saved Wikipedia HTML for the API mock
 docs/adr/         → architecture decision records
 SPEC.md           → the product spec
+tests/
   replica/      → starter: unit tests for the Replica tools
   watermarks/   → starter: unit tests for the Watermarks service
 replica/        → Replica workspace: recon, features.csv, design tokens, launch
