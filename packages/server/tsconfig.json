@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@wiki-sprint/shared": ["../shared/src/index.ts"],
+      "@wiki-sprint/shared/testkit": ["../shared/src/engine/testkit.ts"]
+    }
+  },
+  "include": ["src"]
+}

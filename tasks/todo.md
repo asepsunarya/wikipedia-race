@@ -21,7 +21,7 @@ Setiap tugas baru selesai kalau `npm test`, `npm run lint`, dan
 - [x] **Task 4: `selectView` dan protokol pesan**
   - Diterima bila: di Balapan data untuk seorang pemain tidak memuat artikel atau rute pemain lain; pasangan buatan host tersembunyi sampai pembukaan; skema zod menolak nama, kode, timer, dan pasangan yang tidak sah.
   - Bukti: `npm test -- packages/shared`
-- [ ] **Task 5: Server — konfigurasi, ruang, daftar pasangan**
+- [x] **Task 5: Server — konfigurasi, ruang, daftar pasangan**
   - Diterima bila: kode ruang 4 karakter dari abjad aman; nama kembar diberi angka; ruang dihapus setelah 30 menit; pasangan tidak diulang dalam satu ruang.
   - Bukti: `npm test -- packages/server`
 - [ ] **Task 6: Server — Socket.IO dan aplikasi Fastify**

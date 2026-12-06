@@ -1,0 +1,38 @@
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { loadConfig } from './config';
+
+describe('loadConfig', () => {
+  it('applies defaults and normalises the base path', () => {
+    expect(loadConfig({})).toMatchObject({
+      port: 3001,
+      basePath: '/',
+      apiContact: 'https://booster.id',
+    });
+    expect(
+      loadConfig({ PORT: '8080', BASE_PATH: 'play/sprint-wiki', API_CONTACT: 'x@y.id' }),
+    ).toMatchObject({ port: 8080, basePath: '/play/sprint-wiki/', apiContact: 'x@y.id' });
+    expect(loadConfig({}).poolsFile).toMatch(/packages\/server\/data\/pools\.json$/);
+  });
+
+  it('lets POOLS_FILE override the pools path', () => {
+    expect(loadConfig({ POOLS_FILE: '/tmp/pools.json' }).poolsFile).toBe('/tmp/pools.json');
+  });
+
+  it('keeps a base path that already has both slashes', () => {
+    expect(loadConfig({ BASE_PATH: '/play/sprint-wiki/' }).basePath).toBe('/play/sprint-wiki/');
+  });
+
+  it('points clientDir at the built client only when it exists', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'client-'));
+    try {
+      expect(loadConfig({}, join(dir, 'dist')).clientDir).toBeNull();
+      mkdirSync(join(dir, 'dist'));
+      expect(loadConfig({}, join(dir, 'dist')).clientDir).toBe(join(dir, 'dist'));
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+});
