@@ -1,0 +1,357 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { AddressInfo } from 'node:net';
+import { io } from 'socket.io-client';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ROOM_IDLE_MS } from '@wiki-sprint/shared';
+import type { Ack, ClientView, JoinAck, SessionSettings } from '@wiki-sprint/shared';
+import { T0 } from '@wiki-sprint/shared/testkit';
+import { buildApp } from './app';
+import type { ServerConfig } from './config';
+import { loadPools } from './pools/pools';
+
+const BASE = '/play/sprint-wiki/';
+const POOLS = loadPools(
+  fileURLToPath(new URL('../../../e2e/fixtures/pools.e2e.json', import.meta.url)),
+);
+
+type Client = {
+  emit(name: string, payload: unknown): Promise<Ack | JoinAck>;
+  next(event: string): Promise<unknown>;
+  nextView(): Promise<ClientView>;
+  viewWhere(pred: (v: ClientView) => boolean): Promise<ClientView>;
+  received(event: string): unknown[];
+  disconnect(): void;
+};
+
+function lcgRng(): () => number {
+  let seed = 4242;
+  return () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+}
+
+function settingsWith(timerSec: number | null, roundCount = 3): SessionSettings {
+  return {
+    mode: 'balapan',
+    roundCount,
+    perRound: false,
+    rounds: Array.from({ length: roundCount }, () => ({
+      difficulty: 'medium' as const,
+      timerSec,
+      pair: null,
+    })),
+    turnSec: 20,
+  };
+}
+
+describe('app', () => {
+  const clock = { now: T0 };
+  const clients: Client[] = [];
+  const sockets: { disconnect(): void }[] = [];
+  let logLines: string[];
+  let app: Awaited<ReturnType<typeof buildApp>>;
+  let url: string;
+  let host: Client;
+  let guest: Client;
+  let stranger: Client;
+  let code: string;
+  let guestId: string;
+  let guestSecret: string;
+
+  function config(clientDir: string | null = null): ServerConfig {
+    return {
+      port: 0,
+      basePath: BASE,
+      apiContact: 'https://booster.id',
+      poolsFile: '',
+      clientDir,
+    };
+  }
+
+  async function start(clientDir: string | null = null): Promise<void> {
+    app = await buildApp({
+      config: config(clientDir),
+      pools: POOLS,
+      now: () => clock.now,
+      rng: lcgRng(),
+      logger: {
+        level: 'info',
+        stream: { write: (line: string) => void logLines.push(line) },
+      },
+    });
+    await app.listen();
+    url = `http://127.0.0.1:${(app.fastify.server.address() as AddressInfo).port}`;
+  }
+
+  async function connect(): Promise<Client> {
+    const socket = io(url, { path: `${BASE}socket.io`, transports: ['websocket'], forceNew: true });
+    sockets.push(socket);
+    const buffered = new Map<string, unknown[]>();
+    const waiting = new Map<string, ((value: unknown) => void)[]>();
+    socket.onAny((event: string, payload: unknown) => {
+      const waiter = waiting.get(event)?.shift();
+      if (waiter !== undefined) waiter(payload);
+      else buffered.set(event, [...(buffered.get(event) ?? []), payload]);
+    });
+    await new Promise<void>((resolve) => socket.once('connect', () => resolve()));
+    const next = (event: string): Promise<unknown> => {
+      const queue = buffered.get(event) ?? [];
+      if (queue.length > 0) return Promise.resolve(queue.shift());
+      return new Promise((resolve) => {
+        waiting.set(event, [...(waiting.get(event) ?? []), resolve]);
+      });
+    };
+    const nextView = (): Promise<ClientView> => next('view') as Promise<ClientView>;
+    const client: Client = {
+      emit: (name, payload) =>
+        new Promise((resolve) => socket.emit(name, payload, (ack: Ack | JoinAck) => resolve(ack))),
+      next,
+      nextView,
+      async viewWhere(pred) {
+        for (;;) {
+          const view = await nextView();
+          if (pred(view)) return view;
+        }
+      },
+      received: (event) => buffered.get(event) ?? [],
+      disconnect: () => socket.disconnect(),
+    };
+    clients.push(client);
+    return client;
+  }
+
+  beforeEach(async () => {
+    clock.now = T0;
+    logLines = [];
+    await start();
+    [host, guest, stranger] = [await connect(), await connect(), await connect()];
+    const created = (await host.emit('room:create', { name: 'Rani' })) as JoinAck & { ok: true };
+    code = created.code;
+    const joined = (await guest.emit('room:join', { code, name: 'Bimo' })) as JoinAck & {
+      ok: true;
+    };
+    guestId = joined.playerId;
+    guestSecret = joined.secret;
+    await host.viewWhere((v) => v.players.length === 2);
+  });
+
+  afterEach(async () => {
+    for (const socket of sockets) socket.disconnect();
+    sockets.length = 0;
+    clients.length = 0;
+    await app.close();
+  });
+
+  it('serves health under the base path', async () => {
+    const res = await app.fastify.inject({ method: 'GET', url: '/play/sprint-wiki/health' });
+    expect([res.statusCode, res.json()]).toEqual([200, { ok: true }]);
+  });
+
+  it('greets a new connection with the API contact', async () => {
+    expect(await (await connect()).next('hello')).toEqual({ apiContact: 'https://booster.id' });
+  });
+
+  it('create → join → both receive the lobby', async () => {
+    const [host2, guest2] = [await connect(), await connect()];
+    const created = (await host2.emit('room:create', { name: 'Sari' })) as JoinAck & { ok: true };
+    expect(created).toMatchObject({ ok: true, code: expect.stringMatching(/^[A-Z2-9]{4}$/) });
+    expect(
+      await guest2.emit('room:join', { code: created.code.toLowerCase(), name: 'Joko' }),
+    ).toMatchObject({ ok: true });
+    const view = await host2.viewWhere((v) => v.players.length === 2);
+    expect(view.players.map((p) => p.name)).toEqual(['Sari', 'Joko']);
+    expect(JSON.stringify(view)).not.toContain(created.secret);
+    expect((await guest2.viewWhere((v) => v.players.length === 2)).you.isHost).toBe(false);
+  });
+
+  it('rejects malformed and unauthorised messages', async () => {
+    expect(await host.emit('room:join', { code: '??', name: '' })).toEqual({
+      ok: false,
+      reason: 'invalid-message',
+    });
+    expect(await host.emit('host:start', undefined)).toEqual({
+      ok: false,
+      reason: 'invalid-message',
+    });
+    expect(await stranger.emit('host:start', {})).toEqual({ ok: false, reason: 'not-in-room' });
+    expect(await guest.emit('host:start', {})).toEqual({ ok: false, reason: 'not-host' });
+    expect(await guest.emit('room:join', { code: 'ZZZZ', name: 'X' })).toEqual({
+      ok: false,
+      reason: 'room-not-found',
+    });
+  });
+
+  it('plays a Balapan round over the wire without leaking positions', async () => {
+    await host.emit('host:start', {});
+    const intro = await guest.viewWhere((v) => v.phase === 'intro');
+    clock.now += 5_000;
+    app.tick();
+    await guest.viewWhere((v) => v.phase === 'playing');
+    expect(await guest.emit('move', { via: 'link', toTitle: 'Beta' })).toEqual({ ok: true });
+    const seen = await host.viewWhere((v) => v.round?.board.some((r) => r.steps === 1) ?? false);
+    expect(JSON.stringify(seen.round!.board)).not.toContain('Beta');
+    clock.now += intro.round!.timerSec * 1000;
+    app.tick();
+    expect((await host.viewWhere((v) => v.phase === 'round-result')).outcomes[0]!.endedBy).toBe(
+      'timeout',
+    );
+  });
+
+  it('host:next starts the next round with an unused pair, then finishes after the last', async () => {
+    const pairs: string[] = [];
+    await host.emit('host:start', {});
+    for (let round = 0; round < 3; round++) {
+      const intro = await host.viewWhere((v) => v.phase === 'intro');
+      pairs.push(`${intro.round!.pair.start}>${intro.round!.pair.target}`);
+      clock.now += 5_000;
+      app.tick();
+      await host.viewWhere((v) => v.phase === 'playing');
+      expect(await host.emit('host:endRound', {})).toEqual({ ok: true });
+      await host.viewWhere((v) => v.phase === 'round-result');
+      if (round < 2) expect(await host.emit('host:next', {})).toEqual({ ok: true });
+    }
+    expect(new Set(pairs).size).toBe(3);
+    expect(await host.emit('host:next', {})).toEqual({ ok: true });
+    const final = await host.viewWhere((v) => v.phase === 'final');
+    expect(final.outcomes).toHaveLength(3);
+  });
+
+  it('ends the round within 1 s of the configured timer', async () => {
+    expect(await host.emit('host:settings', { settings: settingsWith(60) })).toEqual({ ok: true });
+    await host.emit('host:start', {});
+    await host.viewWhere((v) => v.phase === 'intro');
+    const introAt = clock.now;
+    clock.now = introAt + 5_000;
+    app.tick();
+    await host.viewWhere((v) => v.phase === 'playing');
+    clock.now = introAt + 5_000 + 59_900;
+    app.tick();
+    expect(app.rooms.get(code)!.phase).toBe('playing');
+    clock.now = introAt + 5_000 + 60_250;
+    app.tick();
+    await host.viewWhere((v) => v.phase === 'round-result');
+  });
+
+  it('reconnect within the grace period resumes the same player', async () => {
+    guest.disconnect();
+    expect((await host.viewWhere((v) => v.players[1]!.connected === false)).players).toHaveLength(
+      2,
+    );
+    const back = await connect();
+    expect(
+      await back.emit('room:resume', { code, playerId: guestId, secret: guestSecret }),
+    ).toEqual({ ok: true });
+    expect((await back.nextView()).you.id).toBe(guestId);
+    expect(await back.emit('room:resume', { code, playerId: guestId, secret: 'salah' })).toEqual({
+      ok: false,
+      reason: 'unknown-player',
+    });
+  });
+
+  it('a second connection for the same player replaces the first', async () => {
+    const second = await connect();
+    expect(
+      await second.emit('room:resume', { code, playerId: guestId, secret: guestSecret }),
+    ).toEqual({ ok: true });
+    await guest.next('replaced');
+    const viewsBefore = guest.received('view').length;
+    expect(await second.emit('player:watch', { targetId: guestId, watching: true })).toEqual({
+      ok: true,
+    });
+    await second.viewWhere((v) => v.players[1]!.watching);
+    expect(await guest.emit('host:start', {})).toEqual({ ok: false, reason: 'not-in-room' });
+    expect(guest.received('view')).toHaveLength(viewsBefore);
+  });
+
+  it('resuming a room that no longer exists says so', async () => {
+    expect(await host.emit('room:resume', { code: 'ZZZZ', playerId: 'x', secret: 'y' })).toEqual({
+      ok: false,
+      reason: 'room-not-found',
+    });
+  });
+
+  it('answers room-not-found to a connection whose room expired', async () => {
+    clock.now += ROOM_IDLE_MS;
+    app.sweep();
+    expect(await guest.emit('player:watch', { targetId: guestId, watching: true })).toEqual({
+      ok: false,
+      reason: 'room-not-found',
+    });
+    const back = await connect();
+    expect(
+      await back.emit('room:resume', { code, playerId: guestId, secret: guestSecret }),
+    ).toEqual({ ok: false, reason: 'room-not-found' });
+  });
+
+  it('a player who joins mid-round watches until the next round', async () => {
+    await host.emit('host:start', {});
+    await host.viewWhere((v) => v.phase === 'intro');
+    clock.now += 5_000;
+    app.tick();
+    await host.viewWhere((v) => v.phase === 'playing');
+    const late = await connect();
+    expect(await late.emit('room:join', { code, name: 'Citra' })).toMatchObject({ ok: true });
+    const watching = await late.viewWhere((v) => v.phase === 'playing');
+    expect([watching.you.participating, watching.round!.me]).toEqual([false, null]);
+    await host.emit('host:endRound', {});
+    await host.viewWhere((v) => v.phase === 'round-result');
+    await host.emit('host:next', {});
+    const next = await late.viewWhere((v) => v.phase === 'intro');
+    expect(next.you.participating).toBe(true);
+    expect(next.round!.me).not.toBeNull();
+  });
+
+  it('moves the host after the grace period', async () => {
+    host.disconnect();
+    await guest.viewWhere((v) => v.players[0]!.connected === false);
+    clock.now += 20_000;
+    app.tick();
+    expect((await guest.viewWhere((v) => v.you.isHost)).you.id).toBe(guestId);
+  });
+
+  it('limits a connection to 20 messages per second', async () => {
+    clock.now += 1_000;
+    const acks = await Promise.all(
+      Array.from({ length: 25 }, () =>
+        guest.emit('player:watch', { targetId: guestId, watching: false }),
+      ),
+    );
+    expect(acks.filter((a) => !a.ok && a.reason === 'rate-limited')).toHaveLength(5);
+  });
+
+  it('logs room and round events without player names', async () => {
+    await host.emit('host:start', {});
+    await host.viewWhere((v) => v.phase === 'intro');
+    clock.now += 5_000;
+    app.tick();
+    await host.viewWhere((v) => v.phase === 'playing');
+    await host.emit('host:endRound', {});
+    await host.viewWhere((v) => v.phase === 'round-result');
+    clock.now += ROOM_IDLE_MS;
+    app.sweep();
+    const log = logLines.join('');
+    for (const event of ['room.created', 'round.started', 'round.ended', 'room.closed'])
+      expect(log).toContain(event);
+    expect(log).toContain(code);
+    expect(log).not.toMatch(/Rani|Bimo/);
+  });
+
+  it('serves the built client under the base path when it exists', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'client-'));
+    writeFileSync(join(dir, 'index.html'), '<title>Wiki Sprint</title>');
+    await app.close();
+    try {
+      await start(dir);
+      const page = await app.fastify.inject({ method: 'GET', url: BASE });
+      expect([page.statusCode, page.body]).toEqual([200, '<title>Wiki Sprint</title>']);
+      const health = await app.fastify.inject({ method: 'GET', url: `${BASE}health` });
+      expect(health.statusCode).toBe(200);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

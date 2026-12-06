@@ -1,7 +1,7 @@
-import { defaultTimerSec } from './defaults';
-import { startBlockedReason } from './round';
-import { sessionResult } from './scoring';
-import type { SessionResult } from './scoring';
+import { defaultTimerSec } from './defaults.js';
+import { startBlockedReason } from './round.js';
+import { sessionResult } from './scoring.js';
+import type { SessionResult } from './scoring.js';
 import type {
   ArticlePair,
   Difficulty,
@@ -15,7 +15,7 @@ import type {
   SessionState,
   TeamId,
   TurnSec,
-} from './types';
+} from './types.js';
 
 export type PlayerView = {
   id: PlayerId;

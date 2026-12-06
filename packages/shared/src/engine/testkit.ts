@@ -1,7 +1,7 @@
-import { INTRO_MS, defaultSettings } from './defaults';
-import { startRound, applyMove, tick } from './round';
-import { addPlayer, createSession } from './session';
-import type { ArticlePair, PlayerId, Rng, SessionSettings, SessionState } from './types';
+import { INTRO_MS, defaultSettings } from './defaults.js';
+import { startRound, applyMove, tick } from './round.js';
+import { addPlayer, createSession } from './session.js';
+import type { ArticlePair, PlayerId, Rng, SessionSettings, SessionState } from './types.js';
 
 export const T0 = 1_000_000;
 export const NOW = T0 + INTRO_MS + 1_000;

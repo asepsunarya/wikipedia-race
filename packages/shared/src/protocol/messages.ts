@@ -5,10 +5,10 @@ import {
   TIMER_MIN_SEC,
   TIMER_STEP_SEC,
   TURN_SEC_OPTIONS,
-} from '../engine/defaults';
-import type { ClientView } from '../engine/view';
-import type { PlayerId, RejectReason } from '../engine/types';
-import { sameTitle } from '../titles/titles';
+} from '../engine/defaults.js';
+import type { ClientView } from '../engine/view.js';
+import type { PlayerId, RejectReason } from '../engine/types.js';
+import { sameTitle } from '../titles/titles.js';
 
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 

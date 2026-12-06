@@ -24,7 +24,7 @@ Setiap tugas baru selesai kalau `npm test`, `npm run lint`, dan
 - [x] **Task 5: Server — konfigurasi, ruang, daftar pasangan**
   - Diterima bila: kode ruang 4 karakter dari abjad aman; nama kembar diberi angka; ruang dihapus setelah 30 menit; pasangan tidak diulang dalam satu ruang.
   - Bukti: `npm test -- packages/server`
-- [ ] **Task 6: Server — Socket.IO dan aplikasi Fastify**
+- [x] **Task 6: Server — Socket.IO dan aplikasi Fastify**
   - Diterima bila: dua klien bisa membuat ruang, masuk, dan memainkan satu ronde lewat jaringan; pesan tidak sah ditolak; sambung ulang dalam masa tenggang melanjutkan pemain yang sama; `GET <BASE_PATH>health` membalas 200.
   - Bukti: `npm test -- packages/server/src/app.test.ts`, lalu `npm run build` dan `curl` ke `/health`
 - [ ] **Task 7: Daftar pasangan dari Wikipedia**

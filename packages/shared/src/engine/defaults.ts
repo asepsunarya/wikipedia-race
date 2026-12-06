@@ -1,4 +1,4 @@
-import { normalizeTitle } from '../titles/titles';
+import { normalizeTitle } from '../titles/titles.js';
 import type {
   ArticlePair,
   Difficulty,
@@ -6,7 +6,7 @@ import type {
   ResolvedRoundConfig,
   RoundConfig,
   SessionSettings,
-} from './types';
+} from './types.js';
 
 export const MAX_PLAYERS = 8;
 export const INTRO_MS = 5_000;

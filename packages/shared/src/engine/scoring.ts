@@ -1,4 +1,4 @@
-import type { PlayerId, RoundOutcome, SessionState, TeamId } from './types';
+import type { PlayerId, RoundOutcome, SessionState, TeamId } from './types.js';
 
 export type StandingRow = {
   playerId: PlayerId;

@@ -1,6 +1,6 @@
-import { normalizeTitle, sameTitle } from '../titles/titles';
-import { GRACE_MS, INTRO_MS, effectiveRoundConfig, pairKey } from './defaults';
-import { balapanPoints } from './scoring';
+import { normalizeTitle, sameTitle } from '../titles/titles.js';
+import { GRACE_MS, INTRO_MS, effectiveRoundConfig, pairKey } from './defaults.js';
+import { balapanPoints } from './scoring.js';
 import type {
   ArticlePair,
   EngineResult,
@@ -14,7 +14,7 @@ import type {
   RoundState,
   SessionState,
   Traveler,
-} from './types';
+} from './types.js';
 
 function isGone(disconnectedAt: number | null, now: number): boolean {
   return disconnectedAt !== null && now - disconnectedAt >= GRACE_MS;

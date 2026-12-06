@@ -12,7 +12,10 @@
     "test": "vitest run",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev": "npm run dev -w @wiki-sprint/server",
+    "build": "tsc -b packages/shared/tsconfig.build.json packages/server/tsconfig.build.json",
+    "start": "node packages/server/dist/main.js"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

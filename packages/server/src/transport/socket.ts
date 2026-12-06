@@ -1,0 +1,253 @@
+import type { FastifyBaseLogger } from 'fastify';
+import type { Server, Socket } from 'socket.io';
+import type { z } from 'zod';
+import {
+  applyMove,
+  clientMessages,
+  effectiveRoundConfig,
+  endRoundNow,
+  finishSession,
+  playAgain,
+  selectView,
+  setConnected,
+  setWatching,
+  startRound,
+  updateSettings,
+} from '@wiki-sprint/shared';
+import type {
+  Ack,
+  AckReason,
+  ClientMessageName,
+  EngineResult,
+  JoinAck,
+  PlayerId,
+  Rng,
+  ServerEvents,
+  SessionState,
+} from '@wiki-sprint/shared';
+import type { RoomStore } from '../rooms/room-store.js';
+import { pickPair } from '../pools/pools.js';
+import type { Pools } from '../pools/pools.js';
+
+export const RATE_LIMIT_MESSAGES = 20;
+export const RATE_LIMIT_WINDOW_MS = 1_000;
+
+type ClientEvents = Record<ClientMessageName, (payload: unknown, ack?: unknown) => void>;
+type GameSocket = Socket<ClientEvents, ServerEvents>;
+type Data<N extends ClientMessageName> = z.infer<(typeof clientMessages)[N]>;
+type RoomMessage = Exclude<ClientMessageName, 'room:create' | 'room:join' | 'room:resume'>;
+type Binding = { code: string; playerId: PlayerId };
+
+export type TransportDeps = {
+  rooms: RoomStore;
+  pools: Pools;
+  apiContact: string;
+  now: () => number;
+  rng: Rng;
+  log: FastifyBaseLogger;
+};
+
+export type Transport = {
+  broadcast(code: string): void;
+  closeRoom(code: string): void;
+};
+
+const MESSAGE_NAMES = Object.keys(clientMessages) as ClientMessageName[];
+
+export function attachTransport(
+  io: Server<ClientEvents, ServerEvents>,
+  deps: TransportDeps,
+): Transport {
+  const { rooms, pools, now, rng, log } = deps;
+  const bindings = new WeakMap<GameSocket, Binding>();
+  const sockets = new Map<string, Map<PlayerId, GameSocket>>();
+  const observed = new Map<string, { phase: SessionState['phase']; rounds: number }>();
+
+  function observe(state: SessionState): void {
+    const before = observed.get(state.code);
+    observed.set(state.code, { phase: state.phase, rounds: state.history.length });
+    if (before === undefined) return;
+    const fields = {
+      code: state.code,
+      mode: state.settings.mode,
+      players: state.players.filter((p) => p.role === 'player').length,
+    };
+    if (before.phase !== 'intro' && state.phase === 'intro')
+      log.info({ ...fields, round: state.history.length }, 'round.started');
+    if (state.history.length > before.rounds)
+      log.info({ ...fields, round: state.history.length - 1 }, 'round.ended');
+  }
+
+  function broadcast(code: string): void {
+    const state = rooms.get(code);
+    if (state === undefined) return;
+    observe(state);
+    const at = now();
+    for (const [playerId, socket] of sockets.get(code) ?? [])
+      socket.emit('view', selectView(state, playerId, at));
+  }
+
+  function bind(socket: GameSocket, code: string, playerId: PlayerId): void {
+    const members = sockets.get(code) ?? new Map<PlayerId, GameSocket>();
+    const previous = members.get(playerId);
+    if (previous !== undefined && previous !== socket) {
+      bindings.delete(previous);
+      previous.emit('replaced');
+    }
+    members.set(playerId, socket);
+    sockets.set(code, members);
+    bindings.set(socket, { code, playerId });
+  }
+
+  function detach(socket: GameSocket): void {
+    const binding = bindings.get(socket);
+    if (binding === undefined) return;
+    bindings.delete(socket);
+    const members = sockets.get(binding.code);
+    if (members?.get(binding.playerId) !== socket) return;
+    members.delete(binding.playerId);
+    if (rooms.update(binding.code, (s) => setConnected(s, binding.playerId, false, now())))
+      broadcast(binding.code);
+  }
+
+  function closeRoom(code: string): void {
+    sockets.delete(code);
+    observed.delete(code);
+    log.info({ code }, 'room.closed');
+  }
+
+  function runInRoom(
+    binding: Binding,
+    name: RoomMessage,
+    data: unknown,
+    state: SessionState,
+  ): EngineResult {
+    const actor = binding.playerId;
+    switch (name) {
+      case 'player:watch':
+        return setWatching(
+          state,
+          actor,
+          (data as Data<'player:watch'>).targetId,
+          (data as Data<'player:watch'>).watching,
+        );
+      case 'host:settings':
+        return updateSettings(state, actor, (data as Data<'host:settings'>).settings, rng);
+      case 'host:start':
+      case 'host:next':
+        return startNextRound(state, actor);
+      case 'host:endRound':
+        return endRoundNow(state, actor, now());
+      case 'host:finish':
+        return finishSession(state, actor);
+      case 'host:again':
+        return playAgain(state, actor);
+      case 'move':
+        return applyMove(state, actor, data as Data<'move'>, now());
+    }
+  }
+
+  function startNextRound(state: SessionState, actorId: PlayerId): EngineResult {
+    if (actorId !== state.hostId) return { ok: false, reason: 'not-host' };
+    if (state.phase !== 'lobby' && state.phase !== 'round-result')
+      return { ok: false, reason: 'wrong-phase' };
+    if (state.phase === 'round-result' && state.history.length >= state.settings.roundCount)
+      return finishSession(state, actorId);
+    const cfg = effectiveRoundConfig(state.settings, state.history.length);
+    const pair = cfg.pair ?? pickPair(pools, cfg.difficulty, state.usedPairs, rng);
+    return startRound(state, actorId, pair, now(), rng);
+  }
+
+  function handleRoomMessage(socket: GameSocket, name: RoomMessage, data: unknown): Ack {
+    const binding = bindings.get(socket);
+    if (binding === undefined) return { ok: false, reason: 'not-in-room' };
+    const state = rooms.get(binding.code);
+    if (state === undefined) return { ok: false, reason: 'room-not-found' };
+    if (!state.players.some((p) => p.id === binding.playerId))
+      return { ok: false, reason: 'not-in-room' };
+    const result = runInRoom(binding, name, data, state);
+    if (!result.ok) return { ok: false, reason: result.reason };
+    rooms.update(binding.code, () => result.state);
+    broadcast(binding.code);
+    return { ok: true };
+  }
+
+  function handleCreate(socket: GameSocket, data: { name: string }): JoinAck {
+    detach(socket);
+    const created = rooms.create(data.name);
+    bind(socket, created.code, created.playerId);
+    const state = rooms.get(created.code);
+    if (state !== undefined) {
+      observed.set(created.code, { phase: state.phase, rounds: 0 });
+      log.info({ code: created.code }, 'room.created');
+    }
+    broadcast(created.code);
+    return { ok: true, ...created };
+  }
+
+  function handleJoin(socket: GameSocket, data: { code: string; name: string }): JoinAck {
+    detach(socket);
+    const joined = rooms.join(data.code, data.name);
+    if (!joined.ok) return joined;
+    bind(socket, joined.code, joined.playerId);
+    broadcast(joined.code);
+    return joined;
+  }
+
+  function handleResume(
+    socket: GameSocket,
+    data: { code: string; playerId: string; secret: string },
+  ): Ack {
+    const state = rooms.get(data.code);
+    if (state === undefined) return { ok: false, reason: 'room-not-found' };
+    if (
+      !rooms.authenticate(data.code, data.playerId, data.secret) ||
+      !state.players.some((p) => p.id === data.playerId)
+    )
+      return { ok: false, reason: 'unknown-player' };
+    detach(socket);
+    bind(socket, data.code, data.playerId);
+    rooms.update(data.code, (s) => setConnected(s, data.playerId, true, now()));
+    broadcast(data.code);
+    return { ok: true };
+  }
+
+  function handle(socket: GameSocket, name: ClientMessageName, payload: unknown): Ack | JoinAck {
+    const parsed = clientMessages[name].safeParse(payload);
+    if (!parsed.success) return { ok: false, reason: 'invalid-message' };
+    switch (name) {
+      case 'room:create':
+        return handleCreate(socket, parsed.data as { name: string });
+      case 'room:join':
+        return handleJoin(socket, parsed.data as { code: string; name: string });
+      case 'room:resume':
+        return handleResume(
+          socket,
+          parsed.data as { code: string; playerId: string; secret: string },
+        );
+      default:
+        return handleRoomMessage(socket, name, parsed.data);
+    }
+  }
+
+  io.on('connection', (socket) => {
+    const sent: number[] = [];
+    socket.emit('hello', { apiContact: deps.apiContact });
+    for (const name of MESSAGE_NAMES) {
+      socket.on(name, (payload: unknown, ack?: unknown) => {
+        const reply = typeof ack === 'function' ? (ack as (r: Ack | JoinAck) => void) : () => {};
+        const at = now();
+        while (sent.length > 0 && sent[0]! <= at - RATE_LIMIT_WINDOW_MS) sent.shift();
+        if (sent.length >= RATE_LIMIT_MESSAGES) {
+          reply({ ok: false, reason: 'rate-limited' satisfies AckReason });
+          return;
+        }
+        sent.push(at);
+        reply(handle(socket, name, payload));
+      });
+    }
+    socket.on('disconnect', () => detach(socket));
+  });
+
+  return { broadcast, closeRoom };
+}

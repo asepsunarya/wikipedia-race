@@ -9,7 +9,7 @@ export default tseslint.config(
       'tests/',
       'work/',
       'config/',
-      'dist/',
+      '**/dist/',
       '.superpowers/',
       'node_modules/',
       'test-results/',
