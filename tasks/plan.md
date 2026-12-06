@@ -28,7 +28,7 @@
 - Ambang tautan masuk: Easy ≥ 2.000; Medium 300–1.999; Hard 50–299; Professional 50–299, kelompok topik berbeda, tanpa Kembali.
 - Kontrak deployment: jalur dasar `/play/sprint-wiki/`, Socket.IO di `/play/sprint-wiki/socket.io`, variabel `PORT`, `BASE_PATH`, `API_CONTACT` (bawaan `https://booster.id`), `GET <BASE_PATH>health` → 200, log tanpa nama pemain.
 - Berkas vendored `project-starter` (`.claude/{skills,commands,agents,references,hooks}`, `service/`, `tests/{replica,watermarks}/`) tidak disunting.
-- Git: semua pekerjaan di cabang `feature/wiki-sprint`; conventional commits; satu commit per tugas; tidak ada push tanpa permintaan pemilik produk; tidak ada nama model di commit atau kode.
+- Git: semua pekerjaan di cabang `feature/wiki-sprint`; conventional commits; satu commit per tugas; tidak ada push tanpa permintaan pemilik produk; baris penutup pesan commit mengikuti pengaturan sesi; tidak ada pengenal model di kode.
 - Tiap tugas selesai hanya jika `npm test`, `npm run lint`, dan `npm run typecheck` lulus; tugas yang menyentuh `e2e/` juga `npm run test:e2e -- --trace off`.
 
 ## Review Focus
@@ -233,12 +233,12 @@ Pengalihan: "Beta lama" → Beta
   - `articleUrl(title: string): string`
   - Paket `@wiki-sprint/shared`; skrip akar `test`, `lint`, `format`, `typecheck`.
 
-- [ ] **Step 1: Cabang, commit dokumen, salin starter**
+- [ ] **Step 1: Salin starter ke cabang kerja**
+
+Cabang `feature/wiki-sprint` sudah ada dan sudah memuat `SPEC.md` serta `tasks/`. Pastikan berada di cabang itu dengan pohon kerja bersih, lalu:
 
 ```bash
-git checkout -b feature/wiki-sprint
-git add SPEC.md tasks/plan.md tasks/todo.md
-git commit -m "docs: add Wiki Sprint spec and implementation plan"
+git switch feature/wiki-sprint && git status --short
 rsync -a --exclude .git ../project-starter/ ./
 git add -A && git commit -m "chore: copy project-starter baseline"
 ```
