@@ -45,6 +45,16 @@ describe('RoomStore', () => {
     expect(rooms.authenticate(host.code, guest.playerId, guest.secret)).toBe(true);
   });
 
+  it('rejects missing players, empty and different-length secrets', () => {
+    const { rooms } = makeStore();
+    const host = rooms.create('Rani');
+    expect(rooms.authenticate(host.code, 'nobody', host.secret)).toBe(false);
+    expect(rooms.authenticate(host.code, 'nobody', 'undefined')).toBe(false);
+    expect(rooms.authenticate(host.code, host.playerId, '')).toBe(false);
+    expect(rooms.authenticate(host.code, host.playerId, host.secret + '0')).toBe(false);
+    expect(rooms.authenticate(host.code, host.playerId, host.secret.slice(1))).toBe(false);
+  });
+
   it('rejects unknown rooms and the ninth player', () => {
     const { rooms } = makeStore();
     expect(rooms.join('ZZZZ', 'X')).toEqual({ ok: false, reason: 'room-not-found' });

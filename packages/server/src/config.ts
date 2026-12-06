@@ -19,12 +19,22 @@ function normaliseBasePath(raw: string | undefined): string {
   return trimmed === '' ? '/' : `/${trimmed}/`;
 }
 
+const PORT_MAX = 65_535;
+
+function parsePort(raw: string | undefined): number {
+  if (raw === undefined) return DEFAULT_PORT;
+  const port = Number(raw);
+  if (raw.trim() === '' || !Number.isInteger(port) || port < 1 || port > PORT_MAX)
+    throw new Error(`PORT must be an integer between 1 and ${PORT_MAX}, got "${raw}"`);
+  return port;
+}
+
 export function loadConfig(
   env: NodeJS.ProcessEnv,
   clientDir: string = DEFAULT_CLIENT_DIR,
 ): ServerConfig {
   return {
-    port: env.PORT === undefined ? DEFAULT_PORT : Number(env.PORT),
+    port: parsePort(env.PORT),
     basePath: normaliseBasePath(env.BASE_PATH),
     apiContact: env.API_CONTACT ?? DEFAULT_API_CONTACT,
     poolsFile: env.POOLS_FILE ?? DEFAULT_POOLS_FILE,

@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { ROOM_IDLE_MS, addPlayer, createSession, tick } from '@wiki-sprint/shared';
 import type { PlayerId, Rng, SessionState } from '@wiki-sprint/shared';
 import { generateCode, uniqueName } from './codes';
@@ -58,7 +58,11 @@ export class RoomStore {
   }
 
   authenticate(code: string, playerId: PlayerId, secret: string): boolean {
-    return this.rooms.get(code)?.secrets.get(playerId) === secret;
+    const stored = this.rooms.get(code)?.secrets.get(playerId);
+    if (stored === undefined) return false;
+    const expected = Buffer.from(stored);
+    const given = Buffer.from(secret);
+    return expected.length === given.length && timingSafeEqual(expected, given);
   }
 
   get(code: string): SessionState | undefined {

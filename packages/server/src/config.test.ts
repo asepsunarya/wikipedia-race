@@ -17,6 +17,13 @@ describe('loadConfig', () => {
     expect(loadConfig({}).poolsFile).toMatch(/packages\/server\/data\/pools\.json$/);
   });
 
+  it.each(['abc', '', '0', '70000', '80.5', '-1'])(
+    'rejects PORT=%j and names the variable',
+    (port) => {
+      expect(() => loadConfig({ PORT: port })).toThrow(/PORT/);
+    },
+  );
+
   it('lets POOLS_FILE override the pools path', () => {
     expect(loadConfig({ POOLS_FILE: '/tmp/pools.json' }).poolsFile).toBe('/tmp/pools.json');
   });
