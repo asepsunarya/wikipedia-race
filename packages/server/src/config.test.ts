@@ -17,7 +17,7 @@ describe('loadConfig', () => {
     expect(loadConfig({}).poolsFile).toMatch(/packages\/server\/data\/pools\.json$/);
   });
 
-  it.each(['abc', '', '0', '70000', '80.5', '-1'])(
+  it.each(['abc', '', '0', '70000', '80.5', '-1', '0x50', '1e3', ' 80 '])(
     'rejects PORT=%j and names the variable',
     (port) => {
       expect(() => loadConfig({ PORT: port })).toThrow(/PORT/);

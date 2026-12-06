@@ -24,7 +24,7 @@ const PORT_MAX = 65_535;
 function parsePort(raw: string | undefined): number {
   if (raw === undefined) return DEFAULT_PORT;
   const port = Number(raw);
-  if (raw.trim() === '' || !Number.isInteger(port) || port < 1 || port > PORT_MAX)
+  if (!/^\d+$/.test(raw) || port < 1 || port > PORT_MAX)
     throw new Error(`PORT must be an integer between 1 and ${PORT_MAX}, got "${raw}"`);
   return port;
 }

@@ -11,7 +11,12 @@ const timers = [setInterval(app.tick, TICK_MS), setInterval(app.sweep, SWEEP_MS)
 
 async function shutdown(): Promise<void> {
   for (const timer of timers) clearInterval(timer);
-  await app.close();
+  try {
+    await app.close();
+  } catch (error) {
+    app.fastify.log.error(error, 'shutdown failed');
+    process.exitCode = 1;
+  }
 }
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => void shutdown());

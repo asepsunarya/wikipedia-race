@@ -11,6 +11,7 @@ import {
   selectView,
   setConnected,
   setWatching,
+  startBlockedReason,
   startRound,
   updateSettings,
 } from '@wiki-sprint/shared';
@@ -61,21 +62,27 @@ export function attachTransport(
   const { rooms, pools, now, rng, log } = deps;
   const bindings = new WeakMap<GameSocket, Binding>();
   const sockets = new Map<string, Map<PlayerId, GameSocket>>();
-  const observed = new Map<string, { phase: SessionState['phase']; rounds: number }>();
+  const observed = new Map<
+    string,
+    { phase: SessionState['phase']; rounds: number; mode: string; players: number }
+  >();
 
   function observe(state: SessionState): void {
     const before = observed.get(state.code);
-    observed.set(state.code, { phase: state.phase, rounds: state.history.length });
-    if (before === undefined) return;
     const fields = {
-      code: state.code,
       mode: state.settings.mode,
       players: state.players.filter((p) => p.role === 'player').length,
     };
+    observed.set(state.code, { phase: state.phase, rounds: state.history.length, ...fields });
+    const code = state.code;
+    if (before === undefined) {
+      log.info({ code, ...fields }, 'room.created');
+      return;
+    }
     if (before.phase !== 'intro' && state.phase === 'intro')
-      log.info({ ...fields, round: state.history.length }, 'round.started');
+      log.info({ code, ...fields, round: state.history.length }, 'round.started');
     if (state.history.length > before.rounds)
-      log.info({ ...fields, round: state.history.length - 1 }, 'round.ended');
+      log.info({ code, ...fields, round: state.history.length - 1 }, 'round.ended');
   }
 
   function broadcast(code: string): void {
@@ -111,9 +118,10 @@ export function attachTransport(
   }
 
   function closeRoom(code: string): void {
+    const last = observed.get(code);
     sockets.delete(code);
     observed.delete(code);
-    log.info({ code }, 'room.closed');
+    log.info({ code, mode: last?.mode, players: last?.players }, 'room.closed');
   }
 
   function runInRoom(
@@ -148,11 +156,10 @@ export function attachTransport(
   }
 
   function startNextRound(state: SessionState, actorId: PlayerId): EngineResult {
-    if (actorId !== state.hostId) return { ok: false, reason: 'not-host' };
-    if (state.phase !== 'lobby' && state.phase !== 'round-result')
-      return { ok: false, reason: 'wrong-phase' };
     if (state.phase === 'round-result' && state.history.length >= state.settings.roundCount)
       return finishSession(state, actorId);
+    const blocked = startBlockedReason(state);
+    if (blocked !== null) return { ok: false, reason: blocked };
     const cfg = effectiveRoundConfig(state.settings, state.history.length);
     const pair = cfg.pair ?? pickPair(pools, cfg.difficulty, state.usedPairs, rng);
     return startRound(state, actorId, pair, now(), rng);
@@ -176,11 +183,6 @@ export function attachTransport(
     if (bindings.has(socket)) return { ok: false, reason: 'already-in-room' };
     const created = rooms.create(data.name);
     bind(socket, created.code, created.playerId);
-    const state = rooms.get(created.code);
-    if (state !== undefined) {
-      observed.set(created.code, { phase: state.phase, rounds: 0 });
-      log.info({ code: created.code }, 'room.created');
-    }
     broadcast(created.code);
     return { ok: true, ...created };
   }
