@@ -1,4 +1,4 @@
-# Project: [NAMA PROJECT]
+# Project: Wiki Sprint
 
 <!--
   Dari project-starter (claude-starter + replica-starter + watermarks-starter).
@@ -13,21 +13,25 @@ every session, so keep it short and current. Long workflows live in
 
 ## Tech Stack
 
-- [Frontend: e.g. Next.js 15, React 19, TypeScript 5, Tailwind CSS 4]
-- [Backend: e.g. Node 22, Fastify, PostgreSQL 16, Prisma]
-- [Tooling: e.g. pnpm, Vitest, Playwright, ESLint, Prettier]
+- Language: TypeScript, Node.js 22, npm workspaces (`shared`, `server`, `client`).
+- Client: React, Vite, Tailwind CSS, Zustand, DOMPurify, one small QR-code library.
+- Server: Fastify, Socket.IO, zod validating every incoming message.
+- Tooling: Vitest, Playwright, ESLint, Prettier, `tsc --noEmit`.
 
 ## Commands
 
-| Task            | Command                                   |
-|-----------------|-------------------------------------------|
-| Install         | `[pnpm install]`                          |
-| Dev server      | `[pnpm dev]`                              |
-| Build           | `[pnpm build]`                            |
-| Test (all)      | `[pnpm test]`                             |
-| Test (one file) | `[pnpm test -- path/to/file.test.ts]`     |
-| Lint / format   | `[pnpm lint]` / `[pnpm format]`           |
-| Type check      | `[pnpm typecheck]`                        |
+| Task            | Command                                                        |
+|-----------------|----------------------------------------------------------------|
+| Install         | `npm install`                                                  |
+| Dev (all)       | `npm run dev`                                                  |
+| Build           | `npm run build`                                                |
+| Run the build   | `npm start`                                                    |
+| Test (all)      | `npm test`                                                     |
+| Test (one file) | `npm test -- packages/shared/src/engine/scoring.test.ts`       |
+| E2E tests       | `npm run test:e2e -- --trace off`                              |
+| Lint / format   | `npm run lint` / `npm run format`                              |
+| Type check      | `npm run typecheck`                                            |
+| Build pools     | `npm run pools:build`                                          |
 
 Starter tooling, already working (`make help` lists everything):
 
@@ -44,12 +48,29 @@ Run the relevant checks before claiming a task is done. "Seems right" is not evi
 ## Project Structure
 
 ```
-src/
-  [app/         → routes / pages]
-  [components/  → UI components]
-  [lib/         → shared utilities, validation, errors]
-  [server/      → services, data access]
-tests/          → [or colocated: Foo.ts → Foo.test.ts]
+packages/
+  shared/src/
+    engine/       → pure rules: rounds, turns, scoring, per-player view
+    protocol/     → client/server message schemas (zod) and shared types
+    titles/       → article title normalisation and comparison
+  server/
+    data/         → pools.json (script output, committed)
+    src/rooms/    → room lifecycle, connections, grace period, host
+    src/transport/→ Socket.IO: receive messages, send per-player views
+    src/pools/    → article pair selection
+  client/src/
+    screens/      → lobby, intro, playing, round result, final result
+    presenter/    → presenter layouts for each phase
+    article/      → fetch, sanitise, classify links, render; namespaces.json
+    state/        → session and connection stores
+    text/         → all Indonesian UI text
+scripts/
+  build-pools.ts  → validates the curated list and writes pools.json
+data/
+  seed-articles.json → curated titles with their topic groups
+e2e/              → Playwright tests and saved Wikipedia HTML for the API mock
+docs/adr/         → architecture decision records
+SPEC.md           → the product spec
   replica/      → starter: unit tests for the Replica tools
   watermarks/   → starter: unit tests for the Watermarks service
 replica/        → Replica workspace: recon, features.csv, design tokens, launch
@@ -62,11 +83,12 @@ tasks/          → tasks/plan.md and tasks/todo.md written by /plan
 
 ## Code Conventions
 
-- [Named exports; no default exports]
-- [Functional components with hooks; no class components]
-- [Colocate tests next to source: `Button.tsx` → `Button.test.tsx`]
-- [Validate input at the boundary with Zod; throw `AppError`, never raw errors]
-- [Reuse helpers in `src/lib/` before writing new ones]
+- Game rules are pure functions in `shared/engine`: no network, no clock; time comes in as an argument.
+- Named exports; no default exports.
+- Validate every client message with zod at the server boundary; the engine only receives valid data.
+- The server is the only source of truth for time, turns and score; the client only displays.
+- What a player may see is computed by one function (`selectView`) in `shared/engine`, never filtered in the client.
+- UI text lives only in `client/src/text`.
 - Code reveals intent through names and structure. No dead code, no debug output, no commented-out blocks.
 
 ## Boundaries
@@ -188,5 +210,17 @@ public behaviour changes.
 
 ## Patterns
 
-[Paste one short example of a well-written module in this project's style:
-a component, a service, or a test. Agents copy what they see.]
+```ts
+export function applyMove(
+  state: SessionState,
+  playerId: PlayerId,
+  move: Move,
+  now: number,
+): MoveResult {
+  if (state.phase !== 'playing' || !state.round) return { ok: false, reason: 'not-playing' };
+  if (move.via === 'back' && !state.round.backAllowed) {
+    return { ok: false, reason: 'back-disabled' };
+  }
+  // …
+}
+```

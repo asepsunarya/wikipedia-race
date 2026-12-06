@@ -38,3 +38,8 @@ work/out/*
 !work/out/.gitkeep
 *.cleaned.*
 *.bak
+
+# Wiki Sprint
+data/.cache/
+test-results/
+playwright-report/

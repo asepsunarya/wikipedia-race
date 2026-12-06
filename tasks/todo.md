@@ -9,7 +9,7 @@ Setiap tugas baru selesai kalau `npm test`, `npm run lint`, dan
 
 ## Tahap 1–2: fondasi, ruang, Balapan
 
-- [ ] **Task 1: Kerangka proyek dan normalisasi judul**
+- [x] **Task 1: Kerangka proyek dan normalisasi judul**
   - Diterima bila: isi `project-starter` tersalin dan `CLAUDE.md` terisi; workspace npm jalan; judul seperti `AC/DC`, `C++`, `Apa Itu?` bolak-balik dari href tanpa berubah.
   - Bukti: `npm test -- packages/shared/src/titles/titles.test.ts`
 - [ ] **Task 2: Mesin aturan — sesi, pemain, pengaturan**

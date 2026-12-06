@@ -1,0 +1,17 @@
+.claude/
+service/
+replica/
+tests/
+work/
+config/
+dist/
+.superpowers/
+node_modules/
+test-results/
+playwright-report/
+data/.cache/
+package-lock.json
+CLAUDE.md
+SPEC.md
+tasks/
+compose.yaml
