@@ -52,6 +52,7 @@ test('a team of two completes three rounds together', async ({ browser }) => {
   await host.getByRole('button', { name: t.play.endRound }).click();
   for (const page of [host, guest]) await waitForPhase(page, 'round-result');
   await expect(guest.getByTestId('verdict')).toContainText(t.result.failure);
+  await expect(guest.getByTestId('time-left')).toHaveCount(0);
   await host.getByRole('button', { name: t.result.next }).click();
 
   // Round 3: both arrive again.
@@ -66,6 +67,8 @@ test('a team of two completes three rounds together', async ({ browser }) => {
   await expect(guest.getByTestId('coop-result')).toContainText(t.final.coopResult(2, 3));
   await expect(guest.getByTestId('total-time-left')).toHaveText(/^\d+:\d\d$/);
   await expect(guest.getByTestId('rounds').getByRole('row')).toHaveCount(4);
+  await expect(guest.getByTestId('rounds').getByRole('row').nth(2)).toContainText('–');
+  await expect(guest.getByTestId('rounds').getByRole('row').nth(2)).not.toContainText('0:00');
   await expect(guest.getByTestId('standings')).toHaveCount(0);
 });
 

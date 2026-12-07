@@ -92,9 +92,12 @@ function Verdict({ outcome }: { outcome: RoundOutcome }) {
       <span className={`text-2xl font-semibold ${success ? 'text-go' : 'text-stop'}`}>
         {success ? t.result.success : t.result.failure}
       </span>
-      <span className="text-muted">
-        {t.result.timeLeft} <span className="num text-ink">{formatClock(outcome.timeLeftMs)}</span>
-      </span>
+      {success && (
+        <span className="text-muted" data-testid="time-left">
+          {t.result.timeLeft}{' '}
+          <span className="num text-ink">{formatClock(outcome.timeLeftMs)}</span>
+        </span>
+      )}
     </p>
   );
 }

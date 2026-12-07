@@ -83,7 +83,7 @@ function CoopSummary({
         <table className="ruled" data-testid="rounds">
           <thead>
             <tr>
-              <th scope="col" className="w-24">
+              <th scope="col" className="w-24 whitespace-nowrap">
                 {t.final.round}
               </th>
               <th scope="col">{t.final.outcome}</th>
@@ -99,7 +99,16 @@ function CoopSummary({
                 <td className={`w-full font-medium ${outcome.success ? 'text-go' : 'text-stop'}`}>
                   {outcome.success ? t.result.success : t.result.failure}
                 </td>
-                <td className="num text-right">{formatClock(outcome.timeLeftMs)}</td>
+                <td className="num text-right">
+                  {outcome.success ? (
+                    formatClock(outcome.timeLeftMs)
+                  ) : (
+                    <>
+                      <span aria-hidden="true">–</span>
+                      <span className="sr-only">{t.final.noTimeLeft}</span>
+                    </>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

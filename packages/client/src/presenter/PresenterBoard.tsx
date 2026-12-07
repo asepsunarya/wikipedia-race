@@ -37,7 +37,7 @@ export function PresenterBoard({
           <tbody>
             {column.map((row) => (
               <tr key={row.playerId}>
-                <td className="board-name-cell w-full">
+                <td className={showArticles ? 'board-name-cell w-full' : 'w-full'}>
                   <span className="p-name" data-testid="presenter-name">
                     {playerName(players, row.playerId)}
                   </span>
