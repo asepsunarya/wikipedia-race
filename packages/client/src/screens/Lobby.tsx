@@ -5,6 +5,7 @@ import { CopyLink } from '../components/CopyLink';
 import { InviteAddress } from '../components/InviteAddress';
 import { PresenterChoice } from '../components/PresenterChoice';
 import { QrCode } from '../components/QrCode';
+import { Avatar } from '../components/Avatar';
 import { QrIcon } from '../components/icons';
 import { WatchToggle, canSetWatching } from '../components/WatchToggle';
 import { inviteUrl } from '../state/invite';
@@ -17,47 +18,50 @@ function RoomPanel({ code }: { code: string }) {
   const [qrOpen, setQrOpen] = useState(false);
   const link = inviteUrl(code, document.baseURI);
   return (
-    <section aria-labelledby="room-heading">
-      <h2 id="room-heading" className="label">
-        {t.lobby.roomLabel}
-      </h2>
-      <p className="room-code mt-3" data-testid="room-code">
-        {code}
-      </p>
-      <p className="mt-6">
-        <span className="label block">{t.lobby.inviteLabel}</span>
-        <span className="num mt-1 block text-sm text-muted" data-testid="invite-url">
-          <InviteAddress url={link} />
-        </span>
-      </p>
-      <div className="mt-4 flex flex-wrap items-start gap-3">
-        <CopyLink link={link} />
-        <button
-          type="button"
-          className="btn btn-secondary gap-2"
-          aria-expanded={qrOpen}
-          onClick={() => setQrOpen(!qrOpen)}
-        >
-          <QrIcon />
-          {qrOpen ? t.lobby.hideQr : t.lobby.showQr}
-        </button>
+    <section className="panel room-card" aria-labelledby="room-heading">
+      <div className="room-card-inner">
+        <h2 id="room-heading" className="pill-heading">
+          {t.lobby.roomLabel}
+        </h2>
+        <p className="room-code mt-2" data-testid="room-code">
+          {code}
+        </p>
+        <p className="room-card-row">
+          <span className="label block">{t.lobby.inviteLabel}</span>
+          <span className="num invite-url" data-testid="invite-url">
+            <InviteAddress url={link} />
+          </span>
+        </p>
+        <div className="mt-4 flex flex-wrap items-start gap-3">
+          <CopyLink link={link} />
+          <button
+            type="button"
+            className="btn btn-secondary gap-2"
+            aria-expanded={qrOpen}
+            onClick={() => setQrOpen(!qrOpen)}
+          >
+            <QrIcon />
+            {qrOpen ? t.lobby.hideQr : t.lobby.showQr}
+          </button>
+        </div>
+        {qrOpen && (
+          <figure className="qr-figure mt-5">
+            <QrCode url={link} size={240} />
+            <figcaption className="hint mt-3">{t.lobby.qrHint}</figcaption>
+          </figure>
+        )}
       </div>
-      {qrOpen && (
-        <figure className="mt-4">
-          <QrCode url={link} size={240} />
-          <figcaption className="hint mt-2">{t.lobby.qrHint}</figcaption>
-        </figure>
-      )}
     </section>
   );
 }
 
-function PlayerRow({ player, view }: { player: PlayerView; view: ClientView }) {
+function PlayerRow({ player, view, tone }: { player: PlayerView; view: ClientView; tone: number }) {
   const self = player.id === view.you.id;
   return (
     <tr data-testid="player">
       <td className="w-full">
-        <span className="font-medium break-all">{player.name}</span>
+        <Avatar name={player.name} tone={tone} />
+        <span className="font-medium wrap-anywhere">{player.name}</span>
         <span className="text-muted">
           {player.isHost && ` ${t.lobby.hostTag}`}
           {self && ` ${t.lobby.youTag}`}
@@ -79,7 +83,7 @@ function PresenterNote({ view }: { view: ClientView }) {
   return (
     <p className="mt-4 flex flex-wrap items-baseline gap-x-2" data-testid="presenter-note">
       <span className="label">{t.lobby.presenterMode}</span>
-      <span className="font-medium break-all">{presenter.name}</span>
+      <span className="font-medium wrap-anywhere">{presenter.name}</span>
       {presenter.isHost && <span className="text-muted">{t.lobby.hostTag}</span>}
     </p>
   );
@@ -89,30 +93,26 @@ function PlayersPanel({ view }: { view: ClientView }) {
   const setTeam = useSetTeam();
   const players = view.players.filter((p) => p.role === 'player');
   return (
-    <section aria-labelledby="players-heading">
-      <div className="flex items-baseline justify-between">
-        <h2 id="players-heading" className="label">
-          {t.lobby.playersHeading}
-        </h2>
-        <p className="num text-sm" data-testid="player-count">
-          {players.length}/{MAX_PLAYERS}
-        </p>
-      </div>
+    <section className="panel" aria-labelledby="players-heading">
+      <h2 id="players-heading" className="panel-tag">
+        {t.lobby.playersHeading}
+      </h2>
+      <p className="num count-pill panel-corner" data-testid="player-count">
+        {players.length}/{MAX_PLAYERS}
+      </p>
       {view.settings.mode === 'tim-lawan-tim' ? (
-        <div className="mt-3">
-          <TeamColumns view={view} onSetTeam={setTeam} />
-        </div>
+        <TeamColumns view={view} onSetTeam={setTeam} />
       ) : (
-        <table className="ruled mt-3">
+        <table className="ruled player-table">
           <thead className="sr-only">
             <tr>
               <th scope="col">{t.lobby.playerColumn}</th>
               <th scope="col">{t.lobby.actionColumn}</th>
             </tr>
           </thead>
-          <tbody className="border-t border-ink">
-            {players.map((player) => (
-              <PlayerRow key={player.id} player={player} view={view} />
+          <tbody>
+            {players.map((player, index) => (
+              <PlayerRow key={player.id} player={player} view={view} tone={index} />
             ))}
           </tbody>
         </table>
@@ -124,7 +124,7 @@ function PlayersPanel({ view }: { view: ClientView }) {
 
 export function StartPanel({ view }: { view: ClientView }) {
   const send = useSession((s) => s.send);
-  if (!view.you.isHost) return <p className="text-muted">{t.lobby.waitForHost}</p>;
+  if (!view.you.isHost) return <p className="wait-note">{t.lobby.waitForHost}</p>;
   const blocked = view.startBlocked;
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
@@ -135,7 +135,7 @@ export function StartPanel({ view }: { view: ClientView }) {
       )}
       <button
         type="button"
-        className="btn btn-primary w-full sm:w-auto sm:min-w-40"
+        className="btn btn-primary btn-large w-full sm:w-auto sm:min-w-48"
         disabled={blocked !== null}
         aria-describedby={blocked !== null ? 'start-blocked' : undefined}
         onClick={() => void send('host:start', {})}
@@ -151,7 +151,7 @@ export function Lobby({ view }: { view: ClientView }) {
   // Two team columns need more room than one list of players.
   const teams = view.settings.mode === 'tim-lawan-tim';
   return (
-    <div className="shell grid gap-x-8 gap-y-12 pt-8 md:grid-cols-12 md:pt-12">
+    <div className="shell screen-grid md:grid-cols-12">
       <h1 className="sr-only">
         {t.lobby.roomLabel} {view.code}
       </h1>
@@ -160,14 +160,20 @@ export function Lobby({ view }: { view: ClientView }) {
           {notice}
         </p>
       )}
-      <div className={`flex flex-col gap-12 ${teams ? 'md:col-span-6' : 'md:col-span-5'}`}>
+      <div className={`panel-stack ${teams ? 'md:col-span-6' : 'md:col-span-5'}`}>
         <RoomPanel code={view.code} />
         <PlayersPanel view={view} />
       </div>
-      <div className="flex flex-col gap-10 md:col-span-6 md:col-start-7">
-        <PresenterChoice view={view} />
+      <div className="panel-stack md:col-span-6 md:col-start-7">
+        {view.you.isHost && (
+          <div className="panel">
+            <PresenterChoice view={view} />
+          </div>
+        )}
         <SettingsPanel view={view} />
-        <StartPanel view={view} />
+        <div className="panel start-panel">
+          <StartPanel view={view} />
+        </div>
       </div>
     </div>
   );

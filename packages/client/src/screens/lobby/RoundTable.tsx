@@ -58,7 +58,7 @@ function RoundRow({ position, title, round, defaultTimer, choosable, shared, onC
   const [picking, setPicking] = useState(false);
   return (
     <li className="round-row" data-testid={`round-${position}`}>
-      <h3 id={headingId} className="font-medium">
+      <h3 id={headingId} className="round-title">
         {title}
       </h3>
       <div className="round-controls">
@@ -145,7 +145,7 @@ export function RoundTable({ settings, firstRound, shared, onRound }: TableProps
     : [0];
   const sharedTitle = firstRound > 0 ? t.settings.nextRounds : t.settings.allRounds;
   return (
-    <ol className="border-t border-ink" data-testid="rounds">
+    <ol className="round-list" data-testid="rounds">
       {indexes.map((index) => {
         const round = settings.rounds[index]!;
         return (

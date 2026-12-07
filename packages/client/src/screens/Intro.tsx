@@ -8,19 +8,18 @@ export function Intro({ view, round }: { view: ClientView; round: RoundView }) {
   const setTeam = useSetTeam();
   const lastRound = round.index === view.settings.roundCount - 1;
   return (
-    <div className="shell pt-10 md:pt-16">
-      <div className="max-w-3xl">
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="label">{t.intro.round(round.index + 1, view.settings.roundCount)}</p>
-          <p className="tag" data-testid="intro-difficulty">
-            {t.difficulties[round.difficulty]}
-          </p>
-        </div>
-        <h1 className="sr-only">{t.intro.round(round.index + 1, view.settings.roundCount)}</h1>
-        <dl className="mt-8 grid gap-6 border-t border-ink pt-6">
+    <div className="shell screen-grid">
+      <section className="panel panel-tail intro-panel" aria-labelledby="intro-heading">
+        <h1 id="intro-heading" className="panel-tag">
+          {t.intro.round(round.index + 1, view.settings.roundCount)}
+        </h1>
+        <p className="tag panel-corner" data-testid="intro-difficulty">
+          {t.difficulties[round.difficulty]}
+        </p>
+        <dl className="intro-route">
           <div>
             <dt className="label">{t.intro.from}</dt>
-            <dd className="intro-title mt-2" data-testid="intro-start">
+            <dd className="intro-title mt-1" data-testid="intro-start">
               {round.pair.start}
             </dd>
           </div>
@@ -33,24 +32,24 @@ export function Intro({ view, round }: { view: ClientView; round: RoundView }) {
             </dd>
           </div>
         </dl>
-        <p className="mt-10 flex items-baseline gap-4 border-t border-line pt-6" role="timer">
+        <p className="intro-countdown" role="timer">
           <span className="label">{t.intro.startsIn}</span>
-          <span className="num text-5xl leading-none" data-testid="intro-countdown">
+          <span className="num count-badge" data-testid="intro-countdown">
             {left}
           </span>
         </p>
         {lastRound && view.settings.roundCount > 1 && view.settings.mode === 'balapan' && (
           <p className="hint mt-4">{t.intro.doublePoints}</p>
         )}
-        {view.settings.mode === 'tim-lawan-tim' && (
-          <section className="mt-10" aria-labelledby="intro-lineup">
-            <h2 id="intro-lineup" className="label mb-3">
-              {t.teams.lineup}
-            </h2>
-            <TeamColumns view={view} onSetTeam={setTeam} />
-          </section>
-        )}
-      </div>
+      </section>
+      {view.settings.mode === 'tim-lawan-tim' && (
+        <section className="panel intro-panel" aria-labelledby="intro-lineup">
+          <h2 id="intro-lineup" className="panel-tag">
+            {t.teams.lineup}
+          </h2>
+          <TeamColumns view={view} onSetTeam={setTeam} />
+        </section>
+      )}
     </div>
   );
 }

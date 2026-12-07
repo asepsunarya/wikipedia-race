@@ -335,8 +335,8 @@ test('focus is plain to see on route links and the board toggle; an arrival is n
   await expect(arrival.locator('svg')).toHaveCount(1);
   await expect(arrival).toContainText(t.board.arrived);
 
-  const ink = 'rgb(20, 23, 26)';
-  const signal = 'rgb(255, 214, 10)';
+  const ink = 'rgb(74, 58, 36)';
+  const signal = 'rgb(246, 215, 74)';
   await host.keyboard.press('Shift');
   await toggle.focus();
   expect(await toggle.evaluate((el) => getComputedStyle(el).outlineColor)).toBe(ink);

@@ -50,17 +50,24 @@ export function StandingsTable({
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={row.playerId}>
-            <td className="num">{row.rank}</td>
-            <td className="w-full font-medium break-all">{playerName(players, row.playerId)}</td>
+          <tr
+            key={row.playerId}
+            className={row.rank === 1 && row.points > 0 ? 'is-first' : undefined}
+          >
+            <td>
+              <span className="num rank-badge">{row.rank}</span>
+            </td>
+            <td className="w-full font-medium wrap-anywhere">
+              {playerName(players, row.playerId)}
+            </td>
             {full && (
               <>
                 <td className="num pr-4 text-right">{row.roundsCompleted}</td>
                 <td className="num pr-4 text-right">{row.totalSteps}</td>
               </>
             )}
-            <td className="num text-right text-lg" data-testid="points">
-              {row.points}
+            <td className="text-right" data-testid="points">
+              <span className="num points-pill">{row.points}</span>
             </td>
           </tr>
         ))}
@@ -89,8 +96,8 @@ export function TeamScore({ result }: { result: TeamResult }) {
             <th scope="row" className="team-cell w-full">
               <TeamLabel team={team} />
             </th>
-            <td className="num text-right text-lg" data-testid={`score-${team}`}>
-              {result.wins[team]}
+            <td className="text-right" data-testid={`score-${team}`}>
+              <span className="num points-pill">{result.wins[team]}</span>
             </td>
           </tr>
         ))}
@@ -98,8 +105,8 @@ export function TeamScore({ result }: { result: TeamResult }) {
           <th scope="row" className="team-cell w-full">
             {t.final.draws}
           </th>
-          <td className="num text-right text-lg" data-testid="score-draws">
-            {result.draws}
+          <td className="text-right" data-testid="score-draws">
+            <span className="num points-pill">{result.draws}</span>
           </td>
         </tr>
       </tbody>
@@ -270,43 +277,47 @@ export function FinalResult({ view }: { view: ClientView }) {
     .filter((row) => row.rank === 1 && row.points > 0)
     .map((row) => playerName(view.players, row.playerId));
   return (
-    <div className="shell pt-8 md:pt-12">
-      <h1 className="label">{t.final.heading}</h1>
-      {winners.length > 0 && (
-        <Verdict>
-          <span className="target-sign">{t.final.winner(winners.join(', '))}</span>
-        </Verdict>
-      )}
-      {notice !== null && (
-        <p role="alert" className="notice mt-6">
-          {notice}
-        </p>
-      )}
-      {teams !== null ? (
-        <TeamSummary view={view} result={teams} />
-      ) : cooperative !== null ? (
-        <CoopSummary
-          view={view}
-          successes={cooperative.successes}
-          rounds={cooperative.rounds}
-          tally={cooperative.tally}
-        />
-      ) : (
-        <div className="result-table final-table mt-8">
-          <StandingsTable rows={rows} players={view.players} full />
-        </div>
-      )}
-      <div className="mt-10">
+    <div className="shell result-screen">
+      <section className="panel final-panel" aria-labelledby="final-heading">
+        <h1 id="final-heading" className="panel-tag">
+          {t.final.heading}
+        </h1>
+        {winners.length > 0 && (
+          <Verdict>
+            <span className="target-sign">{t.final.winner(winners.join(', '))}</span>
+          </Verdict>
+        )}
+        {notice !== null && (
+          <p role="alert" className="notice mt-6">
+            {notice}
+          </p>
+        )}
+        {teams !== null ? (
+          <TeamSummary view={view} result={teams} />
+        ) : cooperative !== null ? (
+          <CoopSummary
+            view={view}
+            successes={cooperative.successes}
+            rounds={cooperative.rounds}
+            tally={cooperative.tally}
+          />
+        ) : (
+          <div className="result-table final-table mt-8">
+            <StandingsTable rows={rows} players={view.players} full />
+          </div>
+        )}
+      </section>
+      <div className="panel start-panel">
         {view.you.isHost ? (
           <button
             type="button"
-            className="btn btn-primary w-full sm:w-auto sm:min-w-40"
+            className="btn btn-primary btn-large w-full sm:w-auto sm:min-w-48"
             onClick={() => void send('host:again', {})}
           >
             {t.final.again}
           </button>
         ) : (
-          <p className="text-muted">{t.final.waitForHost}</p>
+          <p className="wait-note">{t.final.waitForHost}</p>
         )}
       </div>
     </div>

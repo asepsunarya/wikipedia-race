@@ -1,6 +1,8 @@
 import { Component } from 'react';
 import type { ReactNode } from 'react';
 import { t } from '../text/id';
+import { Backdrop } from './Backdrop';
+import { Wordmark } from './Logo';
 
 type State = { failed: boolean };
 
@@ -16,8 +18,12 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     if (!this.state.failed) return this.props.children;
     return (
       <div className="shell">
-        <div className="max-w-xl py-10" role="alert">
-          <h1 className="text-2xl font-semibold">{t.crash.title}</h1>
+        <Backdrop kind="sky" />
+        <div className="topbar-row">
+          <Wordmark />
+        </div>
+        <div className="panel message-panel" role="alert">
+          <h1 className="screen-title">{t.crash.title}</h1>
           <p className="mt-3 text-muted">{t.crash.body}</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <button

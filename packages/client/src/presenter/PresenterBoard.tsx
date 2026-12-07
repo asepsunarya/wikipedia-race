@@ -64,7 +64,9 @@ export function PresenterBoard({
                   </span>
                   {showArticles && <BoardArticle row={row} />}
                 </td>
-                <td className="num p-steps pr-4 text-right">{row.steps}</td>
+                <td className="p-steps pr-4 text-right">
+                  <span className="num step-badge">{row.steps}</span>
+                </td>
                 <td className="p-status whitespace-nowrap">
                   <BoardStatus row={row} />
                 </td>

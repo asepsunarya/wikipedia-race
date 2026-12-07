@@ -9,11 +9,11 @@ export function SettingsSummary({ settings }: { settings: SettingsView }) {
   const id = useId();
   const indexes = settings.perRound ? settings.rounds.map((_, index) => index) : [0];
   return (
-    <section aria-labelledby={`${id}-heading`} data-testid="settings">
-      <h2 id={`${id}-heading`} className="label">
+    <section className="panel" aria-labelledby={`${id}-heading`} data-testid="settings">
+      <h2 id={`${id}-heading`} className="panel-tag">
         {t.settings.heading}
       </h2>
-      <p className="hint mt-1">{t.settings.hint}</p>
+      <p className="hint">{t.settings.hint}</p>
       <dl className="settings-summary mt-3">
         <div>
           <dt className="label">{t.settings.mode}</dt>

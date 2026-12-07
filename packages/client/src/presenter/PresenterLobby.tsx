@@ -1,5 +1,6 @@
 import { MAX_PLAYERS } from '@wiki-sprint/shared';
 import type { ClientView } from '@wiki-sprint/shared';
+import { Avatar } from '../components/Avatar';
 import { CopyLink } from '../components/CopyLink';
 import { InviteAddress } from '../components/InviteAddress';
 import { PresenterChoice } from '../components/PresenterChoice';
@@ -29,8 +30,8 @@ export function PresenterLobby({ view }: { view: ClientView }) {
           <div className="p-qr">
             <QrCode url={link} size={320} />
           </div>
-          <div>
-            <h2 id="presenter-room" className="label">
+          <div className="min-w-0">
+            <h2 id="presenter-room" className="pill-heading">
               {t.lobby.roomLabel}
             </h2>
             <p className="num p-code" data-testid="presenter-code">
@@ -51,9 +52,9 @@ export function PresenterLobby({ view }: { view: ClientView }) {
           <StartPanel view={view} />
         </div>
       </div>
-      <section aria-labelledby="presenter-players">
+      <section className="panel p-players" aria-labelledby="presenter-players">
         <div className="p-list-head">
-          <h2 id="presenter-players" className="label">
+          <h2 id="presenter-players" className="p-players-title">
             {t.lobby.playersHeading}
           </h2>
           <p className="num p-count" data-testid="player-count">
@@ -66,8 +67,9 @@ export function PresenterLobby({ view }: { view: ClientView }) {
           <p className="p-hint">{t.presenter.noPlayers}</p>
         ) : (
           <ul className="p-list">
-            {players.map((player) => (
+            {players.map((player, index) => (
               <li key={player.id} data-testid="player">
+                <Avatar name={player.name} tone={index} />
                 <span className="p-name" data-testid="presenter-name">
                   {player.name}
                 </span>

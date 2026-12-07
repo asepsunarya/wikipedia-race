@@ -3,7 +3,7 @@ import type { Difficulty, Mode, RejectReason, TeamId } from '@wiki-sprint/shared
 import type { FailureReason } from '../state/connection';
 
 export const t = {
-  wordmark: 'WIKI SPRINT',
+  wordmark: 'Wiki Sprint',
   home: {
     title: 'Wiki Sprint',
     nameLabel: 'Nama panggilan',

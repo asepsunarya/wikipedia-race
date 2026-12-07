@@ -8,18 +8,21 @@ import { Lobby } from './screens/Lobby';
 import { Playing } from './screens/Playing';
 import { RoundResult } from './screens/RoundResult';
 import { PresenterScreen } from './presenter/PresenterScreen';
+import { Backdrop } from './components/Backdrop';
+import type { BackdropKind } from './components/Backdrop';
+import { Wordmark } from './components/Logo';
 import { useSession } from './state/store';
 import { t } from './text/id';
 
 function Header({ code }: { code: string | null }) {
   return (
-    <header className="band">
-      <div className="shell flex h-14 items-center justify-between gap-4">
-        <p className="wordmark">{t.wordmark}</p>
+    <header className="topbar">
+      <div className="shell topbar-row">
+        <Wordmark />
         {code !== null && (
-          <p className="flex items-baseline gap-2">
+          <p className="code-pill">
             <span className="label">{t.lobby.roomLabel}</span>
-            <span className="num text-base tracking-[0.08em]">{code}</span>
+            <span className="num">{code}</span>
           </p>
         )}
       </div>
@@ -33,7 +36,7 @@ function ConnectionBanner() {
   const status = useSession((s) => s.status);
   if (online || (status !== 'in-room' && !unreachable)) return null;
   return (
-    <div className="bg-signal text-ink" role="status" data-testid="connection-banner">
+    <div className="connection-banner" role="status" data-testid="connection-banner">
       <p className="shell py-2 text-sm font-medium">
         {unreachable ? t.connection.unreachable : t.connection.reconnecting}
       </p>
@@ -44,8 +47,8 @@ function ConnectionBanner() {
 function Message({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="shell">
-      <div className="max-w-xl py-10" role="status">
-        <h1 className="text-2xl font-semibold">{title}</h1>
+      <div className="panel message-panel" role="status">
+        <h1 className="screen-title">{title}</h1>
         {children}
       </div>
     </div>
@@ -79,6 +82,13 @@ function Room({ view }: { view: ClientView }) {
   }
 }
 
+/** The scenery for each screen: the sky outside a room and while playing, cloth elsewhere. */
+function backdropFor(phase: ClientView['phase'] | null): BackdropKind {
+  if (phase === 'lobby') return 'cream';
+  if (phase === 'round-result' || phase === 'final') return 'teal';
+  return 'sky';
+}
+
 export function App() {
   const status = useSession((s) => s.status);
   const view = useSession((s) => s.view);
@@ -91,6 +101,7 @@ export function App() {
   }, [status, phase]);
   return (
     <div className="flex min-h-dvh flex-col">
+      <Backdrop kind={backdropFor(phase)} />
       {!presenting && <Header code={inRoom && view.phase !== 'lobby' ? view.code : null} />}
       <ConnectionBanner />
       <main

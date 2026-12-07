@@ -3,6 +3,8 @@ import { RelayPanel } from '../components/RelayPanel';
 import { FinalResult } from '../screens/FinalResult';
 import { ArticleColumn, EndRoundButton, NavProblem, useRelayNavigation } from '../screens/Playing';
 import { RoundResult } from '../screens/RoundResult';
+import { ClockIcon } from '../components/icons';
+import { Wordmark } from '../components/Logo';
 import { LAST_SECONDS_MS, formatClock, useRemainingMs } from '../state/clock';
 import { useSession } from '../state/store';
 import { t } from '../text/id';
@@ -25,16 +27,16 @@ function phaseLine(view: ClientView): string {
   }
 }
 
-/** The ink band across the top; outside the lobby it keeps the room code in view for latecomers. */
+/** The bar across the top; outside the lobby it keeps the room code in view for latecomers. */
 function Band({ view }: { view: ClientView }) {
   return (
-    <header className="band">
+    <header className="topbar">
       <div className="shell p-band">
-        <p className="wordmark">{t.wordmark}</p>
+        <Wordmark />
         <div className="p-band-info">
-          <p>{phaseLine(view)}</p>
+          <p className="info-pill">{phaseLine(view)}</p>
           {view.phase !== 'lobby' && (
-            <p className="flex items-baseline gap-3">
+            <p className="code-pill">
               <span className="label">{t.lobby.roomLabel}</span>
               <span className="num p-band-code">{view.code}</span>
             </p>
@@ -50,9 +52,9 @@ function PresenterIntro({ view, round }: { view: ClientView; round: RoundView })
   const lastRound = round.index === view.settings.roundCount - 1;
   return (
     <div className="shell p-intro">
-      <h1 className="sr-only">{t.intro.round(round.index + 1, view.settings.roundCount)}</h1>
-      <div>
-        <p className="tag p-tagline" data-testid="intro-difficulty">
+      <div className="panel panel-tail p-intro-card">
+        <h1 className="panel-tag">{t.intro.round(round.index + 1, view.settings.roundCount)}</h1>
+        <p className="tag p-tagline panel-corner" data-testid="intro-difficulty">
           {t.difficulties[round.difficulty]}
         </p>
         <dl className="p-route">
@@ -77,7 +79,7 @@ function PresenterIntro({ view, round }: { view: ClientView; round: RoundView })
       </div>
       <p className="p-countdown" role="timer">
         <span className="label">{t.intro.startsIn}</span>
-        <span className="num p-countdown-value" data-testid="intro-countdown">
+        <span className="num count-badge p-countdown-value" data-testid="intro-countdown">
           {left}
         </span>
       </p>
@@ -88,13 +90,10 @@ function PresenterIntro({ view, round }: { view: ClientView; round: RoundView })
 function PresenterTimer({ endsAt }: { endsAt: number }) {
   const left = useRemainingMs(endsAt);
   return (
-    <p className="p-timer">
-      <span className="label">{t.play.timer}</span>
-      <span
-        className={`num p-timer-value${left <= LAST_SECONDS_MS ? ' is-stop' : ''}`}
-        data-testid="presenter-timer"
-        role="timer"
-      >
+    <p className={`timer-pill p-timer${left <= LAST_SECONDS_MS ? ' is-stop' : ''}`}>
+      <ClockIcon />
+      <span className="sr-only">{t.play.timer}</span>
+      <span className="num" data-testid="presenter-timer" role="timer">
         {formatClock(left)}
       </span>
     </p>
@@ -110,9 +109,9 @@ function PresenterPlaying({ view, round }: { view: ClientView; round: RoundView 
       <h1 className="sr-only">{t.intro.round(round.index + 1, view.settings.roundCount)}</h1>
       <div className="p-head">
         <div className="p-dest">
-          <p className="label">{t.play.target}</p>
-          <p>
-            <span className="target-sign p-title" data-testid="presenter-target">
+          <p className="ribbon p-ribbon">
+            <span className="ribbon-label">{t.play.target}</span>
+            <span className="ribbon-title" data-testid="presenter-target">
               {round.pair.target}
             </span>
           </p>
@@ -122,11 +121,11 @@ function PresenterPlaying({ view, round }: { view: ClientView; round: RoundView 
         </div>
         {round.endsAt !== null && <PresenterTimer endsAt={round.endsAt} />}
       </div>
-      <section aria-labelledby="presenter-board-heading">
+      <section className="panel p-board-panel" aria-labelledby="presenter-board-heading">
+        <h2 id="presenter-board-heading" className="panel-tag">
+          {t.board.heading}
+        </h2>
         <div className="p-board-head">
-          <h2 id="presenter-board-heading" className="label">
-            {t.board.heading}
-          </h2>
           {!byTeam && (
             <p className="p-sub">{t.presenter.arrivedCount(arrived, round.board.length)}</p>
           )}
@@ -164,37 +163,39 @@ function PresenterRelay({
   return (
     <div className="shell p-relay">
       <h1 className="sr-only">{t.intro.round(round.index + 1, view.settings.roundCount)}</h1>
-      <div className="min-w-0">
+      <div className="p-relay-read">
         <NavProblem {...navigation} />
         <ArticleColumn nav={navigation.nav} />
       </div>
       <aside className="p-relay-side">
         <div className="p-dest">
-          <p className="label">{t.play.target}</p>
-          <p>
-            <span className="target-sign p-title" data-testid="presenter-target">
+          <p className="ribbon p-ribbon">
+            <span className="ribbon-label">{t.play.target}</span>
+            <span className="ribbon-title" data-testid="presenter-target">
               {round.pair.target}
             </span>
           </p>
         </div>
         <div className="p-relay-stats">
           {round.endsAt !== null && <PresenterTimer endsAt={round.endsAt} />}
-          <p className="p-timer">
-            <span className="label">{t.play.steps}</span>
-            <span className="num p-timer-value" data-testid="steps">
+          <p className="stat-pill p-stat">
+            <span className="stat-label">{t.play.steps}</span>
+            <span className="num stat-value" data-testid="steps">
               {relay.steps}
             </span>
           </p>
           <EndRoundButton view={view} className="" />
         </div>
-        <RelayPanel
-          relay={relay}
-          players={view.players}
-          youId={view.you.id}
-          clockOffsetMs={clockOffsetMs}
-          access={{ role: 'onlooker' }}
-          nameTestId="presenter-name"
-        />
+        <div className="panel p-relay-panel">
+          <RelayPanel
+            relay={relay}
+            players={view.players}
+            youId={view.you.id}
+            clockOffsetMs={clockOffsetMs}
+            access={{ role: 'onlooker' }}
+            nameTestId="presenter-name"
+          />
+        </div>
         <PresenterNotice className="" />
       </aside>
     </div>

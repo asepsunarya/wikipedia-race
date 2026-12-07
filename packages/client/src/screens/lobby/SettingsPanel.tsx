@@ -126,22 +126,20 @@ function SettingsForm({ view }: { view: ClientView }) {
   );
   const heading = between ? t.settings.betweenHeading : t.settings.heading;
   return (
-    <section aria-labelledby={`${id}-heading`} data-testid="settings">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 id={`${id}-heading`} className="label">
-          {heading}
-        </h2>
-        <p className="hint" aria-live="polite">
-          {inFlight > 0 ? t.settings.saving : ''}
-        </p>
-      </div>
-      {between && <p className="hint mt-1">{t.settings.betweenHint}</p>}
+    <section className="panel" aria-labelledby={`${id}-heading`} data-testid="settings">
+      <h2 id={`${id}-heading`} className="panel-tag">
+        {heading}
+      </h2>
+      <p className="hint panel-corner" aria-live="polite">
+        {inFlight > 0 ? t.settings.saving : ''}
+      </p>
+      {between && <p className="hint">{t.settings.betweenHint}</p>}
       {notice !== null && (
         <p role="alert" className="notice mt-3">
           {notice}
         </p>
       )}
-      <div className="mt-4 grid gap-4">
+      <div className="mt-2 grid gap-5">
         {!between && (
           <Segmented
             legend={t.settings.mode}

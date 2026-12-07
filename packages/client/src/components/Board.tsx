@@ -84,8 +84,8 @@ export function Board({
     : [{ team: null, rows }];
   const boardRow = (row: BoardRow) => (
     <tr key={row.playerId}>
-      <td className={showArticles ? 'board-name-cell w-full' : 'w-full break-all'}>
-        <span className="font-medium break-all">{name(row.playerId)}</span>
+      <td className={showArticles ? 'board-name-cell w-full' : 'w-full wrap-anywhere'}>
+        <span className="font-medium wrap-anywhere">{name(row.playerId)}</span>
         {row.playerId === youId && <span className="text-muted"> {t.lobby.youTag}</span>}
         {showArticles && <BoardArticle row={row} wrap />}
       </td>
@@ -155,8 +155,8 @@ export function Board({
         </button>
       )}
       <div className="board-body">
-        <h2 className="label board-heading">{t.board.heading}</h2>
-        <table className="ruled mt-3">
+        <h2 className="panel-tag board-heading">{t.board.heading}</h2>
+        <table className="ruled">
           <thead>
             <tr>
               <th scope="col">{t.board.player}</th>

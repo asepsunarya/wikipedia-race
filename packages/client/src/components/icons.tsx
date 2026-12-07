@@ -11,8 +11,9 @@ function Icon({ className, children }: IconProps & { children: ReactNode }) {
       viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="square"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
     >
@@ -42,5 +43,22 @@ export function QrIcon({ className }: IconProps) {
     <Icon className={className}>
       <path d="M2.75 2.75h4v4h-4zM9.25 2.75h4v4h-4zM2.75 9.25h4v4h-4zM9.25 9.25h1.5v1.5M13.25 9.25v4h-4" />
     </Icon>
+  );
+}
+
+/** A clock face for the timer pill: a cream dial with hands in the pill's colour. */
+export function ClockIcon({ className = 'clock-icon' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+      <circle className="clock-face" cx="20" cy="20" r="18" />
+      <path
+        className="clock-hands"
+        d="M20 9 V20 L27 24"
+        fill="none"
+        strokeWidth="4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }

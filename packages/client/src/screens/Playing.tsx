@@ -9,7 +9,7 @@ import type { NavError, NavState, Navigator, ServerPosition } from '../article/n
 import { Board } from '../components/Board';
 import { RelayPanel, relayRole } from '../components/RelayPanel';
 import { useScrollClearance } from '../components/scroll-clearance';
-import { ArrowLeftIcon, CheckIcon } from '../components/icons';
+import { ArrowLeftIcon, CheckIcon, ClockIcon } from '../components/icons';
 import { LAST_SECONDS_MS, formatClock, useRemainingMs } from '../state/clock';
 import type { ClientAck } from '../state/connection';
 import { useSession } from '../state/store';
@@ -64,13 +64,10 @@ function errorText(error: NavError): string {
 function Timer({ endsAt }: { endsAt: number }) {
   const left = useRemainingMs(endsAt);
   return (
-    <p className="play-stat">
-      <span className="label">{t.play.timer}</span>
-      <span
-        className={`num play-value${left <= LAST_SECONDS_MS ? ' play-value-stop' : ''}`}
-        data-testid="timer"
-        role="timer"
-      >
+    <p className={`timer-pill${left <= LAST_SECONDS_MS ? ' is-stop' : ''}`}>
+      <ClockIcon />
+      <span className="sr-only">{t.play.timer}</span>
+      <span className="num" data-testid="timer" role="timer">
         {formatClock(left)}
       </span>
     </p>
@@ -79,18 +76,18 @@ function Timer({ endsAt }: { endsAt: number }) {
 
 function PlayBar({ round, steps }: { round: RoundView; steps: number }) {
   return (
-    <div className="band">
-      <div className="shell flex h-16 items-center gap-4">
-        <p className="min-w-0 flex-1">
-          <span className="label block">{t.play.target}</span>
-          <span className="target-sign mt-1 max-w-full truncate" data-testid="target">
+    <div className="play-bar">
+      <div className="shell play-bar-row">
+        <p className="ribbon play-ribbon">
+          <span className="ribbon-label">{t.play.target}</span>
+          <span className="ribbon-title" data-testid="target">
             {round.pair.target}
           </span>
         </p>
         {round.endsAt !== null && <Timer endsAt={round.endsAt} />}
-        <p className="play-stat">
-          <span className="label">{t.play.steps}</span>
-          <span className="num play-value" data-testid="steps">
+        <p className="stat-pill">
+          <span className="stat-label">{t.play.steps}</span>
+          <span className="num stat-value" data-testid="steps">
             {steps}
           </span>
         </p>
@@ -229,12 +226,12 @@ function ReaderHead({
   return (
     <div className="play-sticky" ref={head}>
       <PlayBar round={round} steps={steps} />
-      <div className="border-b border-line bg-paper">
-        <div className="shell flex min-h-14 items-center gap-3 py-1">
+      <div className="play-trail">
+        <div className="shell play-trail-row">
           {canGoBack && previous !== undefined && (
             <button
               type="button"
-              className="btn btn-secondary btn-small shrink-0 gap-2"
+              className="btn btn-primary btn-small shrink-0 gap-2"
               disabled={nav.pending !== null}
               onClick={() => void navigator?.back(previous)}
             >
@@ -244,7 +241,7 @@ function ReaderHead({
           )}
           <Breadcrumb trail={trail} />
           {nav.pending !== null && nav.article !== null && (
-            <p className="shrink-0 text-sm text-muted" role="status">
+            <p className="loading-pill" role="status">
               {t.play.loading}
             </p>
           )}
@@ -403,19 +400,19 @@ function Spectator({ view, round }: { view: ClientView; round: RoundView }) {
       <div className="play-sticky">
         <PlayBar round={round} steps={me === null ? 0 : me.route.length - 1} />
       </div>
-      <div className="shell grid gap-10 pt-8 md:pt-12 lg:grid-cols-12">
-        <div className="lg:col-span-5">
+      <div className="shell screen-grid lg:grid-cols-12">
+        <div className="panel panel-tail self-start lg:col-span-5">
           {me === null || !me.arrived ? (
             <div role="status">
-              <h1 className="text-2xl font-semibold">{t.play.watchingTitle}</h1>
+              <h1 className="screen-title">{t.play.watchingTitle}</h1>
               <p className="mt-2 text-muted">
                 {watchingByChoice ? t.play.watchingByChoice : t.play.watchingBody}
               </p>
             </div>
           ) : (
             <div role="status" data-testid="arrived">
-              <h1 className="flex items-center gap-2 text-2xl font-semibold text-go">
-                <CheckIcon className="size-6" />
+              <h1 className="screen-title flex items-center gap-2 text-go">
+                <CheckIcon className="arrived-check" />
                 {t.play.arrivedTitle}
               </h1>
               <p className="mt-2 text-muted">{t.play.arrivedBody(me.route.length - 1)}</p>
@@ -426,11 +423,11 @@ function Spectator({ view, round }: { view: ClientView; round: RoundView }) {
               </ol>
             </div>
           )}
-          <div className="mt-6">
+          <div className="mt-6 empty:hidden">
             <Notice />
           </div>
         </div>
-        <div className="lg:col-span-6 lg:col-start-7">
+        <div className="panel self-start lg:col-span-6 lg:col-start-7">
           <Board
             rows={round.board}
             players={view.players}
