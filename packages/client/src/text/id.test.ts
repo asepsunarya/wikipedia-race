@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { noticeText, presenterNoticeText, t } from './id';
+import { noticeText, presenterNoticeText, t, teamNoticeText } from './id';
 
 describe('notices', () => {
   it('turns rejection reasons into messages', () => {
@@ -23,5 +23,13 @@ describe('presenter notices', () => {
     expect(presenterNoticeText('room-full')).toBe(t.lobby.presenterFull);
     expect(presenterNoticeText('offline')).toBe(t.notice.offline);
     expect(presenterNoticeText('wrong-phase')).toBe(t.notice.generic);
+  });
+});
+
+describe('team notices', () => {
+  it('says when and by whom players can be moved', () => {
+    expect(teamNoticeText('wrong-phase')).toBe(t.teams.wrongPhase);
+    expect(teamNoticeText('not-host')).toBe(t.teams.notHost);
+    expect(teamNoticeText('offline')).toBe(t.notice.offline);
   });
 });

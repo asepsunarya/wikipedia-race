@@ -1,4 +1,4 @@
-import type { Difficulty, Mode, RejectReason } from '@wiki-sprint/shared';
+import type { Difficulty, Mode, RejectReason, TeamId } from '@wiki-sprint/shared';
 import type { FailureReason } from '../state/connection';
 
 export const t = {
@@ -110,6 +110,21 @@ export const t = {
     from: 'Dari',
     arrivedCount: (arrived: number, total: number) => `${arrived} dari ${total} sampai`,
   },
+  teams: {
+    names: { a: 'Tim A', b: 'Tim B' } satisfies Record<TeamId, string>,
+    short: { a: 'A', b: 'B' } satisfies Record<TeamId, string>,
+    members: (count: number) => `${count} pemain`,
+    empty: 'Belum ada pemain.',
+    switchSelf: 'Pindah tim',
+    switchSelfTo: (team: string) => `Pindah tim ke ${team}`,
+    moveTo: (team: string) => `Ke ${team}`,
+    moveLabel: (name: string, team: string) => `Pindahkan ${name} ke ${team}`,
+    lineup: 'Susunan tim',
+    lineupHint: 'Pindahkan pemain sebelum ronde berikutnya.',
+    arrived: (arrived: number, total: number) => `${arrived}/${total} sampai`,
+    wrongPhase: 'Tim hanya bisa diubah di lobi atau di antara ronde.',
+    notHost: 'Hanya host yang bisa memindahkan pemain lain.',
+  },
   attribution: 'Sumber: Wikipedia bahasa Indonesia, CC BY-SA 4.0',
   intro: {
     round: (index: number, count: number) => `Ronde ${index} dari ${count}`,
@@ -157,6 +172,11 @@ export const t = {
       timeout: 'Waktu habis.',
       host: 'Host mengakhiri ronde.',
     },
+    teamComplete: 'Satu tim sampai lengkap.',
+    teamWon: (team: string) => `${team} menang`,
+    draw: 'Seri',
+    teamScore: 'Skor tim',
+    stepsUnit: 'langkah',
     place: 'Urutan',
     player: 'Pemain',
     points: 'Poin',
@@ -186,6 +206,11 @@ export const t = {
     outcome: 'Hasil',
     timeLeft: 'Sisa waktu',
     noTimeLeft: 'Tidak ada',
+    draw: 'Seri',
+    teamWinner: (team: string) => `Pemenang: ${team}`,
+    team: 'Tim',
+    wins: 'Menang',
+    draws: 'Seri',
     coopResult: (successes: number, rounds: number) => `Berhasil ${successes} dari ${rounds} ronde`,
     totalTimeLeft: 'Total sisa waktu',
     again: 'Main lagi',
@@ -222,6 +247,17 @@ export function settingsNoticeText(reason: FailureReason): string {
     case 'wrong-phase':
     case 'not-host':
       return t.settings.wrongPhase;
+    default:
+      return noticeText(reason);
+  }
+}
+
+export function teamNoticeText(reason: FailureReason): string {
+  switch (reason) {
+    case 'wrong-phase':
+      return t.teams.wrongPhase;
+    case 'not-host':
+      return t.teams.notHost;
     default:
       return noticeText(reason);
   }

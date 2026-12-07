@@ -101,6 +101,8 @@ function PresenterTimer({ endsAt }: { endsAt: number }) {
 
 function PresenterPlaying({ view, round }: { view: ClientView; round: RoundView }) {
   const arrived = round.board.filter((row) => row.arrived).length;
+  // Per team, each column carries its own arrived count.
+  const byTeam = view.settings.mode === 'tim-lawan-tim';
   return (
     <div className="shell p-play">
       <h1 className="sr-only">{t.intro.round(round.index + 1, view.settings.roundCount)}</h1>
@@ -123,13 +125,18 @@ function PresenterPlaying({ view, round }: { view: ClientView; round: RoundView 
           <h2 id="presenter-board-heading" className="label">
             {t.board.heading}
           </h2>
-          <p className="p-sub">{t.presenter.arrivedCount(arrived, round.board.length)}</p>
+          {!byTeam && (
+            <p className="p-sub">{t.presenter.arrivedCount(arrived, round.board.length)}</p>
+          )}
           <EndRoundButton view={view} className="ml-auto" />
         </div>
         <PresenterBoard
           rows={round.board}
           players={view.players}
-          showArticles={view.settings.mode === 'tim-lawan-waktu'}
+          showArticles={
+            view.settings.mode === 'tim-lawan-waktu' || view.settings.mode === 'tim-lawan-tim'
+          }
+          byTeam={byTeam}
         />
       </section>
       <PresenterNotice className="mt-6" />

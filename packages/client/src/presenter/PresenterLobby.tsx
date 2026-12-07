@@ -5,12 +5,14 @@ import { PresenterChoice } from '../components/PresenterChoice';
 import { QrCode } from '../components/QrCode';
 import { StartPanel } from '../screens/Lobby';
 import { SettingsPanel } from '../screens/lobby/SettingsPanel';
+import { TeamColumns, useSetTeam } from '../screens/lobby/TeamColumns';
 import { inviteUrl } from '../state/invite';
 import { t } from '../text/id';
 import { PresenterNotice } from './PresenterNotice';
 
 /** The lobby on the big screen: how to join, who is in, and the host's controls. */
 export function PresenterLobby({ view }: { view: ClientView }) {
+  const setTeam = useSetTeam();
   const link = inviteUrl(view.code, document.baseURI);
   const players = view.players.filter((p) => p.role === 'player');
   return (
@@ -49,7 +51,9 @@ export function PresenterLobby({ view }: { view: ClientView }) {
             {players.length}/{MAX_PLAYERS}
           </p>
         </div>
-        {players.length === 0 ? (
+        {view.settings.mode === 'tim-lawan-tim' ? (
+          <TeamColumns view={view} onSetTeam={setTeam} />
+        ) : players.length === 0 ? (
           <p className="p-hint">{t.presenter.noPlayers}</p>
         ) : (
           <ul className="p-list">

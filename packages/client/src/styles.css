@@ -940,6 +940,139 @@
 }
 
 /*
+ * Tim Lawan Tim: two teams laid out like two platforms on a station board. A team's colour is
+ * only an accent (a square marker and the rule under its name); the name says which team it is.
+ */
+@layer components {
+  .team-marker {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 12px;
+    height: 12px;
+  }
+
+  .team-marker-a {
+    background: var(--color-team-a);
+  }
+
+  .team-marker-b {
+    background: var(--color-team-b);
+  }
+
+  .team-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+  }
+
+  .team-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--color-ink);
+    text-align: left;
+  }
+
+  .team-rule-a {
+    border-bottom-color: var(--color-team-a);
+  }
+
+  .team-rule-b {
+    border-bottom-color: var(--color-team-b);
+  }
+
+  .team-aside {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-muted);
+  }
+
+  /* Side by side once each column has room for a name and its buttons, else stacked. */
+  .team-columns {
+    container-type: inline-size;
+  }
+
+  .team-grid {
+    display: grid;
+    gap: 32px;
+  }
+
+  @container (min-width: 30rem) {
+    .team-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .team-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 8px;
+    min-height: 52px;
+    padding-block: 4px;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .team-who {
+    flex: 1 1 7rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .team-player-name {
+    font-weight: 500;
+  }
+
+  .team-tags {
+    color: var(--color-muted);
+  }
+
+  .team-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .team-empty {
+    padding-block: 16px;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  /* A team's head inside a ruled board table: the team's name, not a column label. */
+  .ruled .board-team-head th {
+    padding: 20px 0 0;
+    border-bottom: 0;
+    font-size: 16px;
+    letter-spacing: 0;
+    line-height: 24px;
+    text-transform: none;
+    color: var(--color-ink);
+  }
+
+  .ruled tbody:first-of-type .board-team-head th {
+    padding-top: 8px;
+  }
+
+  .ruled th.team-cell {
+    padding: 4px 8px 4px 0;
+    border-bottom: 1px solid var(--color-line);
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: 0;
+    line-height: 24px;
+    text-transform: none;
+    color: var(--color-ink);
+  }
+}
+
+/*
  * The presenter screen: the host's device on a projector, read from several metres.
  * Sizes follow the viewport width, so 1280 px and 1920 px wide screens show the same
  * composition; this layer comes after Tailwind's, so it also enlarges the result
@@ -1338,5 +1471,51 @@
   .presenter .attribution {
     font-size: clamp(13px, 1.1vw, 22px);
     line-height: 1.4;
+  }
+
+  /* Teams on the big screen: names at the size of the board's names. */
+  .presenter .team-label {
+    gap: 0.4em;
+    font-size: clamp(18px, 1.8vw, 36px);
+  }
+
+  .presenter .team-marker {
+    width: 0.6em;
+    height: 0.6em;
+  }
+
+  .presenter .team-aside {
+    font-size: clamp(14px, 1.4vw, 28px);
+  }
+
+  .presenter .team-row {
+    min-height: var(--p-row);
+  }
+
+  .presenter .team-player-name {
+    font-size: var(--p-name);
+    line-height: 1.2;
+  }
+
+  .presenter .team-tags {
+    font-size: var(--p-body);
+  }
+
+  .p-team-caption {
+    caption-side: top;
+    padding-bottom: clamp(8px, 1vw, 20px);
+  }
+
+  .p-board:has(> table > caption) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .presenter .ruled th.team-cell {
+    font-size: var(--p-name);
+    line-height: 1.2;
+  }
+
+  .presenter .team-cell .team-label {
+    font-size: inherit;
   }
 }

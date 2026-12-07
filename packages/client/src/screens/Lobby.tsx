@@ -9,6 +9,7 @@ import { inviteUrl } from '../state/invite';
 import { useSession } from '../state/store';
 import { t } from '../text/id';
 import { SettingsPanel } from './lobby/SettingsPanel';
+import { TeamColumns, useSetTeam } from './lobby/TeamColumns';
 
 function RoomPanel({ code }: { code: string }) {
   const [qrOpen, setQrOpen] = useState(false);
@@ -95,6 +96,7 @@ function PresenterNote({ view }: { view: ClientView }) {
 }
 
 function PlayersPanel({ view }: { view: ClientView }) {
+  const setTeam = useSetTeam();
   const players = view.players.filter((p) => p.role === 'player');
   return (
     <section aria-labelledby="players-heading">
@@ -106,19 +108,25 @@ function PlayersPanel({ view }: { view: ClientView }) {
           {players.length}/{MAX_PLAYERS}
         </p>
       </div>
-      <table className="ruled mt-3">
-        <thead className="sr-only">
-          <tr>
-            <th scope="col">{t.lobby.playerColumn}</th>
-            <th scope="col">{t.lobby.actionColumn}</th>
-          </tr>
-        </thead>
-        <tbody className="border-t border-ink">
-          {players.map((player) => (
-            <PlayerRow key={player.id} player={player} view={view} />
-          ))}
-        </tbody>
-      </table>
+      {view.settings.mode === 'tim-lawan-tim' ? (
+        <div className="mt-3">
+          <TeamColumns view={view} onSetTeam={setTeam} />
+        </div>
+      ) : (
+        <table className="ruled mt-3">
+          <thead className="sr-only">
+            <tr>
+              <th scope="col">{t.lobby.playerColumn}</th>
+              <th scope="col">{t.lobby.actionColumn}</th>
+            </tr>
+          </thead>
+          <tbody className="border-t border-ink">
+            {players.map((player) => (
+              <PlayerRow key={player.id} player={player} view={view} />
+            ))}
+          </tbody>
+        </table>
+      )}
       <PresenterNote view={view} />
     </section>
   );
@@ -150,6 +158,8 @@ export function StartPanel({ view }: { view: ClientView }) {
 
 export function Lobby({ view }: { view: ClientView }) {
   const notice = useSession((s) => s.notice);
+  // Two team columns need more room than one list of players.
+  const teams = view.settings.mode === 'tim-lawan-tim';
   return (
     <div className="shell grid gap-x-8 gap-y-12 pt-8 md:grid-cols-12 md:pt-12">
       <h1 className="sr-only">
@@ -160,7 +170,7 @@ export function Lobby({ view }: { view: ClientView }) {
           {notice}
         </p>
       )}
-      <div className="flex flex-col gap-12 md:col-span-5">
+      <div className={`flex flex-col gap-12 ${teams ? 'md:col-span-6' : 'md:col-span-5'}`}>
         <RoomPanel code={view.code} />
         <PlayersPanel view={view} />
       </div>

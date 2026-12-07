@@ -237,7 +237,10 @@ function Reader({
             players={view.players}
             youId={view.you.id}
             docked
-            showArticles={view.settings.mode === 'tim-lawan-waktu'}
+            showArticles={
+              view.settings.mode === 'tim-lawan-waktu' || view.settings.mode === 'tim-lawan-tim'
+            }
+            byTeam={view.settings.mode === 'tim-lawan-tim'}
           >
             <EndRoundButton view={view} />
           </Board>
@@ -284,7 +287,10 @@ function Spectator({ view, round }: { view: ClientView; round: RoundView }) {
             rows={round.board}
             players={view.players}
             youId={view.you.id}
-            showArticles={view.settings.mode === 'tim-lawan-waktu'}
+            showArticles={
+              view.settings.mode === 'tim-lawan-waktu' || view.settings.mode === 'tim-lawan-tim'
+            }
+            byTeam={view.settings.mode === 'tim-lawan-tim'}
           >
             <EndRoundButton view={view} />
           </Board>

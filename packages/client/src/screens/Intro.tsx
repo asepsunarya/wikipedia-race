@@ -1,9 +1,11 @@
 import type { ClientView, RoundView } from '@wiki-sprint/shared';
 import { useRemainingMs } from '../state/clock';
 import { t } from '../text/id';
+import { TeamColumns, useSetTeam } from './lobby/TeamColumns';
 
 export function Intro({ view, round }: { view: ClientView; round: RoundView }) {
   const left = Math.ceil(useRemainingMs(round.introEndsAt) / 1000);
+  const setTeam = useSetTeam();
   const lastRound = round.index === view.settings.roundCount - 1;
   return (
     <div className="shell pt-10 md:pt-16">
@@ -39,6 +41,14 @@ export function Intro({ view, round }: { view: ClientView; round: RoundView }) {
         </p>
         {lastRound && view.settings.roundCount > 1 && view.settings.mode === 'balapan' && (
           <p className="hint mt-4">{t.intro.doublePoints}</p>
+        )}
+        {view.settings.mode === 'tim-lawan-tim' && (
+          <section className="mt-10" aria-labelledby="intro-lineup">
+            <h2 id="intro-lineup" className="label mb-3">
+              {t.teams.lineup}
+            </h2>
+            <TeamColumns view={view} onSetTeam={setTeam} />
+          </section>
         )}
       </div>
     </div>

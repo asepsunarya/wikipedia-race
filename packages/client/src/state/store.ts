@@ -22,8 +22,15 @@ export type SessionStore = {
   invite: string | null;
   createRoom(name: string): Promise<void>;
   joinRoom(code: string, name: string): Promise<void>;
-  /** Sends a room message; a failure shows a notice unless `quiet`, when the caller explains it. */
-  send(name: ClientMessageName, payload: unknown, opts?: { quiet?: boolean }): Promise<ClientAck>;
+  /**
+   * Sends a room message; a failure shows a notice, worded by `explain` when given, unless
+   * `quiet`, when the caller explains it.
+   */
+  send(
+    name: ClientMessageName,
+    payload: unknown,
+    opts?: { quiet?: boolean; explain?: (reason: FailureReason) => string },
+  ): Promise<ClientAck>;
   resume(): Promise<void>;
 };
 
@@ -83,7 +90,7 @@ export const useSession = create<SessionStore>()((set, get) => {
       if (opts.quiet) return request<Ack>(activeSocket(), name, payload);
       set({ notice: null });
       const ack = await request<Ack>(activeSocket(), name, payload);
-      if (!ack.ok) set({ notice: noticeText(ack.reason) });
+      if (!ack.ok) set({ notice: (opts.explain ?? noticeText)(ack.reason) });
       return ack;
     },
 

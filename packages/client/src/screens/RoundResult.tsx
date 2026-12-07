@@ -1,12 +1,14 @@
 import { articleUrl } from '@wiki-sprint/shared';
-import type { ClientView, PlayerId, RoundOutcome } from '@wiki-sprint/shared';
+import type { ClientView, PlayerId, RoundOutcome, TeamId } from '@wiki-sprint/shared';
 import { playerName } from '../components/Board';
 import { PresenterChoice } from '../components/PresenterChoice';
+import { TEAMS, TeamHead, TeamMarker } from '../components/Team';
 import { formatClock } from '../state/clock';
 import { useSession } from '../state/store';
 import { t } from '../text/id';
-import { StandingsTable } from './FinalResult';
+import { StandingsTable, TeamScore } from './FinalResult';
 import { SettingsPanel } from './lobby/SettingsPanel';
+import { TeamColumns, useSetTeam } from './lobby/TeamColumns';
 
 /** Arrivals in order, then everyone else in the order they joined the round. */
 function finishOrder(outcome: RoundOutcome): PlayerId[] {
@@ -102,6 +104,82 @@ function Verdict({ outcome }: { outcome: RoundOutcome }) {
   );
 }
 
+/** The team that took the round, or "Seri". */
+function TeamVerdict({ winner }: { winner: TeamId | 'draw' }) {
+  return (
+    <p className="mt-4 flex items-center gap-3">
+      {winner !== 'draw' && <TeamMarker team={winner} />}
+      <span className="text-2xl font-semibold" data-testid="team-verdict">
+        {winner === 'draw' ? t.result.draw : t.result.teamWon(t.teams.names[winner])}
+      </span>
+    </p>
+  );
+}
+
+function RouteTitles({ route }: { route: string[] }) {
+  return (
+    <ol className="route mt-1">
+      {route.map((title, index) => (
+        <li key={index}>
+          <a href={articleUrl(title)} target="_blank" rel="noopener">
+            {title}
+          </a>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Every player's route under their team, as the teams stood in this round. */
+function TeamRoutes({ outcome, view }: { outcome: RoundOutcome; view: ClientView }) {
+  const order = finishOrder(outcome);
+  return (
+    <section aria-label={t.result.routesHeading}>
+      <h2 className="label">{t.result.routesHeading}</h2>
+      <p className="hint mt-1">{t.result.routeHint}</p>
+      <div className="team-columns mt-3" data-testid="routes">
+        <div className="team-grid">
+          {TEAMS.map((team) => {
+            const members = order.filter((id) => outcome.teams?.[id] === team);
+            const arrived = members.filter((id) => outcome.arrivals.includes(id)).length;
+            return (
+              <section key={team} data-testid={`routes-team-${team}`}>
+                <h3>
+                  <TeamHead team={team} aside={t.teams.arrived(arrived, members.length)} />
+                </h3>
+                <ul>
+                  {members.map((id) => {
+                    const record = outcome.routes[id];
+                    const done = outcome.arrivals.includes(id);
+                    return (
+                      <li key={id} className="border-b border-line py-3">
+                        <p className="flex flex-wrap items-baseline justify-between gap-x-4">
+                          <span className="font-medium break-all">
+                            {playerName(view.players, id)}
+                          </span>
+                          <span className="whitespace-nowrap text-muted">
+                            <span className="num text-ink">{record?.steps ?? 0}</span>{' '}
+                            {t.result.stepsUnit}
+                            {' · '}
+                            <span className={done ? 'font-medium text-go' : undefined}>
+                              {done ? t.board.arrived : t.result.notArrived}
+                            </span>
+                          </span>
+                        </p>
+                        <RouteTitles route={record?.route ?? []} />
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Routes({ outcome, view }: { outcome: RoundOutcome; view: ClientView }) {
   return (
     <section aria-label={t.result.routesHeading}>
@@ -111,15 +189,7 @@ function Routes({ outcome, view }: { outcome: RoundOutcome; view: ClientView }) 
         {finishOrder(outcome).map((id) => (
           <li key={id} className="border-b border-line py-3">
             <p className="font-medium break-all">{playerName(view.players, id)}</p>
-            <ol className="route mt-1">
-              {(outcome.routes[id]?.route ?? []).map((title, index) => (
-                <li key={index}>
-                  <a href={articleUrl(title)} target="_blank" rel="noopener">
-                    {title}
-                  </a>
-                </li>
-              ))}
-            </ol>
+            <RouteTitles route={outcome.routes[id]?.route ?? []} />
           </li>
         ))}
       </ul>
@@ -131,12 +201,14 @@ function HostActions({ view }: { view: ClientView }) {
   const send = useSession((s) => s.send);
   if (!view.you.isHost) return <p className="text-muted">{t.result.waitForHost}</p>;
   const last = view.outcomes.length >= view.settings.roundCount;
+  const blocked = last ? null : view.startBlocked;
   return (
-    <div className="flex flex-col gap-3 sm:flex-row-reverse sm:justify-start">
+    <div className="flex flex-col gap-3 sm:flex-row-reverse sm:items-center sm:justify-start">
       <button
         type="button"
         className="btn btn-primary sm:min-w-40"
-        disabled={!last && view.startBlocked !== null}
+        disabled={blocked !== null}
+        aria-describedby={blocked !== null ? 'next-blocked' : undefined}
         onClick={() => void send('host:next', {})}
       >
         {last ? t.result.toFinal : t.result.next}
@@ -146,7 +218,26 @@ function HostActions({ view }: { view: ClientView }) {
           {t.result.finish}
         </button>
       )}
+      {blocked !== null && (
+        <p id="next-blocked" className="text-muted sm:text-right">
+          {t.lobby.blocked[blocked] ?? t.notice.generic}
+        </p>
+      )}
     </div>
+  );
+}
+
+/** The host's say over the teams before the next round. */
+function Lineup({ view }: { view: ClientView }) {
+  const setTeam = useSetTeam();
+  return (
+    <section aria-labelledby="lineup-heading">
+      <h2 id="lineup-heading" className="label">
+        {t.teams.lineup}
+      </h2>
+      <p className="hint mt-1 mb-3">{t.teams.lineupHint}</p>
+      <TeamColumns view={view} onSetTeam={setTeam} />
+    </section>
   );
 }
 
@@ -156,6 +247,11 @@ export function RoundResult({ view }: { view: ClientView }) {
   if (outcome === undefined) return null;
   const standings = view.session?.mode === 'balapan' ? view.session.standings : [];
   const cooperative = outcome.mode === 'tim-lawan-waktu';
+  const teams = view.session?.mode === 'tim-lawan-tim' ? view.session : null;
+  const endedBy =
+    teams !== null && outcome.endedBy === 'complete'
+      ? t.result.teamComplete
+      : t.result.endedBy[outcome.endedBy];
   // On the big screen the host moves the session on from the top, without scrolling.
   const presenting = view.you.role === 'presenter';
   return (
@@ -164,7 +260,7 @@ export function RoundResult({ view }: { view: ClientView }) {
         <div>
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <h1 className="text-3xl font-semibold">{t.result.heading(outcome.index + 1)}</h1>
-            <p className="text-muted">{t.result.endedBy[outcome.endedBy]}</p>
+            <p className="text-muted">{endedBy}</p>
           </div>
           <p className="mt-3 flex flex-wrap items-center gap-2">
             <span className="font-medium">{outcome.pair.start}</span>
@@ -174,6 +270,7 @@ export function RoundResult({ view }: { view: ClientView }) {
             <span className="target-sign">{outcome.pair.target}</span>
           </p>
           {cooperative && <Verdict outcome={outcome} />}
+          {outcome.winner !== null && <TeamVerdict winner={outcome.winner} />}
         </div>
         {presenting && <HostActions view={view} />}
       </div>
@@ -184,15 +281,30 @@ export function RoundResult({ view }: { view: ClientView }) {
       )}
       <div className="mt-10 grid gap-x-8 gap-y-12 lg:grid-cols-12">
         <div className="flex flex-col gap-12 lg:col-span-7">
-          {cooperative ? (
-            <ArrivalTable outcome={outcome} view={view} />
+          {teams !== null ? (
+            <TeamRoutes outcome={outcome} view={view} />
           ) : (
-            <PointsTable outcome={outcome} view={view} />
+            <>
+              {cooperative ? (
+                <ArrivalTable outcome={outcome} view={view} />
+              ) : (
+                <PointsTable outcome={outcome} view={view} />
+              )}
+              <Routes outcome={outcome} view={view} />
+            </>
           )}
-          <Routes outcome={outcome} view={view} />
         </div>
         <div className="flex flex-col gap-10 lg:col-span-5">
-          {!cooperative && (
+          {teams !== null && (
+            <section aria-labelledby="team-score-heading">
+              <h2 id="team-score-heading" className="label mb-3">
+                {t.result.teamScore}
+              </h2>
+              <TeamScore result={teams} />
+            </section>
+          )}
+          {teams !== null && view.you.isHost && <Lineup view={view} />}
+          {!cooperative && teams === null && (
             <section aria-label={t.result.standingsHeading}>
               <h2 className="label mb-3">{t.result.standingsHeading}</h2>
               <StandingsTable rows={standings} players={view.players} />

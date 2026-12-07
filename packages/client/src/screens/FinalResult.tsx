@@ -1,5 +1,6 @@
 import type { ClientView, PlayerView, SessionResult, StandingRow } from '@wiki-sprint/shared';
 import { playerName } from '../components/Board';
+import { TEAMS, TeamLabel, TeamMarker } from '../components/Team';
 import { formatClock } from '../state/clock';
 import { useSession } from '../state/store';
 import { t } from '../text/id';
@@ -55,6 +56,89 @@ export function StandingsTable({
         ))}
       </tbody>
     </table>
+  );
+}
+
+type TeamResult = Extract<SessionResult, { mode: 'tim-lawan-tim' }>;
+
+/** Rounds won by each team, and the draws. */
+export function TeamScore({ result }: { result: TeamResult }) {
+  return (
+    <table className="ruled" data-testid="team-score">
+      <thead>
+        <tr>
+          <th scope="col">{t.final.team}</th>
+          <th scope="col" className="text-right">
+            {t.final.wins}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {TEAMS.map((team) => (
+          <tr key={team}>
+            <th scope="row" className="team-cell w-full">
+              <TeamLabel team={team} />
+            </th>
+            <td className="num text-right text-lg" data-testid={`score-${team}`}>
+              {result.wins[team]}
+            </td>
+          </tr>
+        ))}
+        <tr>
+          <th scope="row" className="team-cell w-full">
+            {t.final.draws}
+          </th>
+          <td className="num text-right text-lg" data-testid="score-draws">
+            {result.draws}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  );
+}
+
+/** The two-team session: the winner or a draw, the score, and who took each round. */
+function TeamSummary({ view, result }: { view: ClientView; result: TeamResult }) {
+  return (
+    <>
+      <p className="mt-4">
+        <span className="target-sign inline-flex items-center gap-2 text-xl">
+          {result.winner !== 'draw' && <TeamMarker team={result.winner} />}
+          <span data-testid="team-winner">
+            {result.winner === 'draw'
+              ? t.final.draw
+              : t.final.teamWinner(t.teams.names[result.winner])}
+          </span>
+        </span>
+      </p>
+      <div className="result-table mt-8 grid max-w-3xl items-start gap-10 md:grid-cols-2">
+        <TeamScore result={result} />
+        <table className="ruled" data-testid="rounds">
+          <thead>
+            <tr>
+              <th scope="col" className="w-24 whitespace-nowrap">
+                {t.final.round}
+              </th>
+              <th scope="col">{t.final.outcome}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {view.outcomes.map((outcome) => (
+              <tr key={outcome.index}>
+                <td className="num">{outcome.index + 1}</td>
+                <td className="w-full font-medium">
+                  {outcome.winner === 'a' || outcome.winner === 'b' ? (
+                    <TeamLabel team={outcome.winner} />
+                  ) : (
+                    t.result.draw
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -122,6 +206,7 @@ export function FinalResult({ view }: { view: ClientView }) {
   const send = useSession((s) => s.send);
   const notice = useSession((s) => s.notice);
   const cooperative = view.session?.mode === 'tim-lawan-waktu' ? view.session : null;
+  const teams = view.session?.mode === 'tim-lawan-tim' ? view.session : null;
   const rows = view.session?.mode === 'balapan' ? view.session.standings : [];
   const winners = rows
     .filter((row) => row.rank === 1)
@@ -139,12 +224,14 @@ export function FinalResult({ view }: { view: ClientView }) {
           {notice}
         </p>
       )}
-      {cooperative === null ? (
+      {teams !== null ? (
+        <TeamSummary view={view} result={teams} />
+      ) : cooperative !== null ? (
+        <CoopSummary view={view} result={cooperative} />
+      ) : (
         <div className="result-table mt-8 max-w-3xl">
           <StandingsTable rows={rows} players={view.players} full />
         </div>
-      ) : (
-        <CoopSummary view={view} result={cooperative} />
       )}
       <div className="mt-10 max-w-3xl">
         {view.you.isHost ? (

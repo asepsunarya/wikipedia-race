@@ -86,6 +86,15 @@ describe('session store connection', () => {
     expect(useSession.getState().notice).toBe('Pesan host');
   });
 
+  it('explains a refusal in the words the caller gives', async () => {
+    const { startSession, useSession } = await load();
+    const fake = fakeSocket(() => ({ ok: false, reason: 'wrong-phase' }));
+    startSession(fake.socket);
+    fake.setConnected(true);
+    await useSession.getState().send('team:set', {}, { explain: (reason) => `Ditolak: ${reason}` });
+    expect(useSession.getState().notice).toBe('Ditolak: wrong-phase');
+  });
+
   it('resumes before anything else after a reconnect', async () => {
     const { startSession, useSession, saveCredentials } = await load();
     saveCredentials({ code: 'K7QM', playerId: 'p1', secret: 's' });

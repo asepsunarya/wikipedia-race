@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { BoardRow, PlayerView } from '@wiki-sprint/shared';
 import { t } from '../text/id';
 import { CheckIcon } from './icons';
+import { TEAMS, TeamHead, TeamMarker, arrivedText, teamRows } from './Team';
 
 const ROUTE_SEPARATOR = '\u203A';
 
@@ -53,8 +54,9 @@ export function BoardArticle({ row, wrap = false }: { row: BoardRow; wrap?: bool
 }
 
 /**
- * The players' board: steps and arrival, and in a cooperative mode each player's article. Docked, it collapses into a bar
- * at the bottom of small screens and sits in the side column on wide ones.
+ * The players' board: steps and arrival, and each player's article where the view gives it.
+ * `byTeam` groups the rows under the two teams. Docked, it collapses into a bar at the bottom
+ * of small screens and sits in the side column on wide ones.
  */
 export function Board({
   rows,
@@ -62,6 +64,7 @@ export function Board({
   youId,
   docked = false,
   showArticles = false,
+  byTeam = false,
   children,
 }: {
   rows: BoardRow[];
@@ -69,10 +72,29 @@ export function Board({
   youId: string;
   docked?: boolean;
   showArticles?: boolean;
+  byTeam?: boolean;
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const name = (id: string): string => playerName(players, id);
+  const groups = byTeam
+    ? TEAMS.map((team) => ({ team, rows: teamRows(rows, players, team) }))
+    : [{ team: null, rows }];
+  const boardRow = (row: BoardRow) => (
+    <tr key={row.playerId}>
+      <td className={showArticles ? 'board-name-cell w-full' : 'w-full break-all'}>
+        <span className="font-medium break-all">{name(row.playerId)}</span>
+        {row.playerId === youId && <span className="text-muted"> {t.lobby.youTag}</span>}
+        {showArticles && <BoardArticle row={row} wrap />}
+      </td>
+      <td className="num pr-4 text-right" data-testid="board-steps">
+        {row.steps}
+      </td>
+      <td className="whitespace-nowrap">
+        <BoardStatus row={row} />
+      </td>
+    </tr>
+  );
   return (
     <section
       data-testid="board"
@@ -88,11 +110,29 @@ export function Board({
         >
           <span className="label">{t.board.heading}</span>
           <span className="board-summary">
-            {rows.map((row) => (
-              <span key={row.playerId} className={row.arrived ? 'text-go' : undefined}>
-                {name(row.playerId)} <span className="num">{row.steps}</span>
-              </span>
-            ))}
+            {byTeam
+              ? groups.map((group) => (
+                  <span key={group.team} className="inline-flex items-center gap-2">
+                    {group.team !== null && (
+                      <>
+                        <TeamMarker team={group.team} />
+                        <span className="font-semibold" aria-hidden="true">
+                          {t.teams.short[group.team]}
+                        </span>
+                        <span className="sr-only">{t.teams.names[group.team]}</span>
+                      </>
+                    )}
+                    <span className="num" aria-hidden="true">
+                      {group.rows.filter((r) => r.arrived).length}/{group.rows.length}
+                    </span>
+                    <span className="sr-only">{arrivedText(group.rows)}</span>
+                  </span>
+                ))
+              : rows.map((row) => (
+                  <span key={row.playerId} className={row.arrived ? 'text-go' : undefined}>
+                    {name(row.playerId)} <span className="num">{row.steps}</span>
+                  </span>
+                ))}
           </span>
           <span className="text-sm font-medium underline">
             {open ? t.board.hide : t.board.show}
@@ -111,23 +151,20 @@ export function Board({
               <th scope="col">{t.board.status}</th>
             </tr>
           </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.playerId}>
-                <td className={showArticles ? 'board-name-cell w-full' : 'w-full break-all'}>
-                  <span className="font-medium break-all">{name(row.playerId)}</span>
-                  {row.playerId === youId && <span className="text-muted"> {t.lobby.youTag}</span>}
-                  {showArticles && <BoardArticle row={row} wrap />}
-                </td>
-                <td className="num pr-4 text-right" data-testid="board-steps">
-                  {row.steps}
-                </td>
-                <td className="whitespace-nowrap">
-                  <BoardStatus row={row} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
+          {groups.map((group) =>
+            group.team === null ? (
+              <tbody key="all">{group.rows.map(boardRow)}</tbody>
+            ) : (
+              <tbody key={group.team} data-testid={`board-team-${group.team}`}>
+                <tr className="board-team-head">
+                  <th scope="colgroup" colSpan={3}>
+                    <TeamHead team={group.team} aside={arrivedText(group.rows)} />
+                  </th>
+                </tr>
+                {group.rows.map(boardRow)}
+              </tbody>
+            ),
+          )}
         </table>
         {children}
       </div>

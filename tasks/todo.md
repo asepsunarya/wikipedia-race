@@ -72,7 +72,7 @@ Setiap tugas baru selesai kalau `npm test`, `npm run lint`, dan
 - [x] **Task 15: Tim Lawan Tim — mesin**
   - Diterima bila: ronde berakhir saat satu tim lengkap sampai; saat timer habis bagian anggota yang sampai menentukan pemenang, sama berarti seri; posisi lawan tidak pernah terkirim.
   - Bukti: `npm test -- packages/shared/src/engine/tim-lawan-tim.test.ts`
-- [ ] **Task 16: Tim Lawan Tim — layar**
+- [x] **Task 16: Tim Lawan Tim — layar**
   - Diterima bila: dua tim memainkan 3 ronde; pemain pindah tim di lobi; ronde tidak bisa dimulai selama ada tim kosong.
   - Bukti: `npm run test:e2e -- --trace off e2e/tim-lawan-tim.spec.ts`
 - [ ] **Task 17: Estafet — mesin**
