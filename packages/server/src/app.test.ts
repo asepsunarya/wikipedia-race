@@ -10,7 +10,12 @@ import type { Ack, ClientView, JoinAck, SessionSettings } from '@wiki-sprint/sha
 import { T0 } from '@wiki-sprint/shared/testkit';
 import { buildApp } from './app';
 import { MAX_ROOMS } from './rooms/room-store';
-import { TICK_MS } from './transport/socket';
+import {
+  MAX_QUEUED_PACKETS,
+  RATE_LIMIT_MESSAGES,
+  RATE_LIMIT_WINDOW_MS,
+  TICK_MS,
+} from './transport/socket';
 import type { ServerConfig } from './config';
 import { loadPools } from './pools/pools';
 
@@ -244,6 +249,43 @@ describe('app', () => {
       const views = client.received('view') as ClientView[];
       expect(views.at(-1)!.players[1]!.watching).toBe(true);
     }
+  });
+
+  it('closes a connection that sends without reading once its queue passes the cap', async () => {
+    // A raw long-polling client that posts messages and never polls: every ack waits in its queue.
+    const endpoint = `${url}${BASE}socket.io/?EIO=4&transport=polling`;
+    const open = await (await fetch(endpoint)).text();
+    const sid = (JSON.parse(open.slice(1)) as { sid: string }).sid;
+    const post = (body: string) => fetch(`${endpoint}&sid=${sid}`, { method: 'POST', body });
+    expect((await post('40')).status).toBe(200);
+    const messages = Array.from(
+      { length: MAX_QUEUED_PACKETS + 10 },
+      (_, id) => `42${id}["player:watch",{"targetId":"x","watching":true}]`,
+    );
+    expect((await post(messages.join('\x1e'))).status).toBe(200);
+    await settle();
+    expect((await fetch(`${endpoint}&sid=${sid}`)).status).toBe(400);
+
+    clock.now += TICK_MS;
+    expect(await guest.emit('player:watch', { targetId: guestId, watching: true })).toEqual({
+      ok: true,
+    });
+    expect((await host.viewWhere((v) => v.players[1]!.watching)).players).toHaveLength(2);
+  });
+
+  it('keeps a client that reads through a burst of refused messages', async () => {
+    const replies = await Promise.all(
+      Array.from({ length: 3 * RATE_LIMIT_MESSAGES }, () =>
+        guest.emit('player:watch', { targetId: guestId, watching: true }),
+      ),
+    );
+    expect(replies.filter((r) => !r.ok && r.reason === 'rate-limited').length).toBeGreaterThan(0);
+    clock.now += RATE_LIMIT_WINDOW_MS;
+    expect(await guest.emit('player:watch', { targetId: guestId, watching: false })).toEqual({
+      ok: true,
+    });
+    expect((await guest.viewWhere((v) => !v.players[1]!.watching)).you.id).toBe(guestId);
+    expect(app.rooms.get(code)!.players[1]!.disconnectedAt).toBeNull();
   });
 
   it('keeps a polling client up to date through a burst', async () => {

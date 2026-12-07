@@ -41,6 +41,8 @@ export const RATE_LIMIT_MESSAGES = 20;
 export const RATE_LIMIT_WINDOW_MS = 1_000;
 /** How often the server ticks rounds and sends what a burst of messages left owed. */
 export const TICK_MS = 250;
+/** Packets a connection may hold unsent; an honest client holds a handful, one that never reads more. */
+export const MAX_QUEUED_PACKETS = 256;
 
 type ClientEvents = Record<ClientMessageName, (payload: unknown, ack?: unknown) => void>;
 type GameSocket = Socket<ClientEvents, ServerEvents>;
@@ -78,7 +80,7 @@ export function attachTransport(
   const bindings = new WeakMap<GameSocket, Binding>();
   const closedRoom = new WeakSet<GameSocket>();
   const sockets = new Map<string, Map<PlayerId, GameSocket>>();
-  const delivery = new ViewDelivery<GameSocket>();
+  const delivery = new ViewDelivery<GameSocket>(MAX_QUEUED_PACKETS);
   /** When each room was last sent, and the rooms whose change waits for the next tick. */
   const sentAt = new Map<string, number>();
   const owed = new Set<string>();
@@ -143,7 +145,9 @@ export function attachTransport(
         failed(code, error);
       }
     }
-    delivery.settle(currentView);
+    delivery.settle(currentView, (socket, error) =>
+      failed(bindings.get(socket)?.code ?? '', error),
+    );
   }
 
   function bind(socket: GameSocket, code: string, playerId: PlayerId): void {

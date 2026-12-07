@@ -5,11 +5,20 @@ import { Server } from 'socket.io';
 import { io } from 'socket.io-client';
 import { describe, expect, it } from 'vitest';
 import type { ClientView } from '@wiki-sprint/shared';
+import { MAX_QUEUED_PACKETS } from './socket';
 import { ViewDelivery } from './views';
 
 /** A socket whose connection queues packets until the test lets it drain, like a stalled reader. */
 function fakeSocket() {
-  const conn = new EventEmitter();
+  const conn = Object.assign(new EventEmitter(), {
+    closed: false,
+    close(discard: true) {
+      expect(discard).toBe(true);
+      conn.closed = true;
+      socket.connected = false;
+      conn.emit('close');
+    },
+  });
   const received: number[] = [];
   let stalled = false;
   const socket = {
@@ -24,6 +33,11 @@ function fakeSocket() {
   return {
     socket,
     received,
+    /** A packet other than a view, such as an ack, put in the connection's queue. */
+    queuePacket: () => {
+      conn.emit('packetCreate', { type: 'message' });
+      if (!stalled) conn.emit('drain');
+    },
     stall: () => (stalled = true),
     drain: () => {
       stalled = false;
@@ -33,10 +47,11 @@ function fakeSocket() {
 }
 
 const view = (serverNow: number) => ({ serverNow }) as ClientView;
+const nextTurn = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('ViewDelivery', () => {
   it('stops queuing views for a socket that is not reading, and sends the newest once it drains', () => {
-    const delivery = new ViewDelivery<ReturnType<typeof fakeSocket>['socket']>();
+    const delivery = new ViewDelivery<ReturnType<typeof fakeSocket>['socket']>(MAX_QUEUED_PACKETS);
     const slow = fakeSocket();
     const fine = fakeSocket();
     for (const { socket } of [slow, fine]) delivery.watch(socket);
@@ -46,17 +61,26 @@ describe('ViewDelivery', () => {
     expect(fine.received).toEqual([1, 2, 3, 4, 5]);
     expect(slow.received).toEqual([1]);
 
-    delivery.settle(() => view(6));
+    delivery.settle(
+      () => view(6),
+      () => undefined,
+    );
     expect(slow.received).toEqual([1]);
     slow.drain();
-    delivery.settle(() => view(7));
+    delivery.settle(
+      () => view(7),
+      () => undefined,
+    );
     expect(slow.received).toEqual([1, 7]);
-    delivery.settle(() => view(8));
+    delivery.settle(
+      () => view(8),
+      () => undefined,
+    );
     expect(slow.received).toEqual([1, 7]);
   });
 
   it('owes nothing to a socket that has gone', () => {
-    const delivery = new ViewDelivery<ReturnType<typeof fakeSocket>['socket']>();
+    const delivery = new ViewDelivery<ReturnType<typeof fakeSocket>['socket']>(MAX_QUEUED_PACKETS);
     const slow = fakeSocket();
     delivery.watch(slow.socket);
     slow.stall();
@@ -64,8 +88,67 @@ describe('ViewDelivery', () => {
     delivery.send(slow.socket, () => view(2));
     slow.socket.connected = false;
     slow.drain();
-    delivery.settle(() => view(3));
+    delivery.settle(
+      () => view(3),
+      () => undefined,
+    );
     expect(slow.received).toEqual([1]);
+  });
+
+  it('closes a connection whose queue passes the cap, while the others keep getting views', async () => {
+    const delivery = new ViewDelivery<ReturnType<typeof fakeSocket>['socket']>(MAX_QUEUED_PACKETS);
+    const deaf = fakeSocket();
+    const fine = fakeSocket();
+    for (const { socket } of [deaf, fine]) delivery.watch(socket);
+    deaf.stall();
+    for (let packet = 0; packet < MAX_QUEUED_PACKETS; packet++) deaf.queuePacket();
+    await nextTurn();
+    expect(deaf.socket.conn.closed).toBe(false);
+    deaf.queuePacket();
+    await nextTurn();
+    expect(deaf.socket.conn.closed).toBe(true);
+    for (const { socket } of [deaf, fine]) delivery.send(socket, () => view(1));
+    delivery.settle(
+      () => view(2),
+      () => undefined,
+    );
+    expect(fine.received).toEqual([1]);
+    expect(deaf.received).toEqual([]);
+  });
+
+  it('keeps a connection that reads, however many packets pass through it', async () => {
+    const delivery = new ViewDelivery<ReturnType<typeof fakeSocket>['socket']>(MAX_QUEUED_PACKETS);
+    const busy = fakeSocket();
+    delivery.watch(busy.socket);
+    for (let packet = 0; packet < 10 * MAX_QUEUED_PACKETS; packet++) busy.queuePacket();
+    await nextTurn();
+    expect(busy.socket.conn.closed).toBe(false);
+  });
+
+  it('skips a socket whose view cannot be built, reports it, and still serves the others', () => {
+    const delivery = new ViewDelivery<ReturnType<typeof fakeSocket>['socket']>(MAX_QUEUED_PACKETS);
+    const broken = fakeSocket();
+    const fine = fakeSocket();
+    for (const { socket } of [broken, fine]) delivery.watch(socket);
+    for (const peer of [broken, fine]) peer.stall();
+    for (const { socket } of [broken, fine]) {
+      delivery.send(socket, () => view(1));
+      delivery.send(socket, () => view(2));
+    }
+    for (const peer of [broken, fine]) peer.drain();
+    const failures: unknown[] = [];
+    expect(() =>
+      delivery.settle(
+        (socket) => {
+          if (socket === broken.socket) throw new Error('view failed');
+          return view(3);
+        },
+        (_socket, error) => failures.push(error),
+      ),
+    ).not.toThrow();
+    expect(fine.received).toEqual([1, 3]);
+    expect(broken.received).toEqual([1]);
+    expect(failures).toHaveLength(1);
   });
 
   it('relies on events a real Socket.IO connection reports for every packet it queues and flushes', async () => {
