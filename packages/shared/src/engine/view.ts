@@ -44,6 +44,8 @@ export type SettingsView = {
   rounds: RoundConfigView[];
   turnSec: TurnSec;
   teamPlay: TeamPlay;
+  /** The theme random pairs come from, by id and by name; null is Campuran. */
+  theme: { id: string; name: string } | null;
 };
 export type BoardRow = {
   playerId: PlayerId;
@@ -183,7 +185,7 @@ export function selectView(state: SessionState, viewerId: PlayerId, now: number)
 }
 
 function settingsView(state: SessionState, isHost: boolean): SettingsView {
-  const { mode, roundCount, perRound, rounds, turnSec, teamPlay } = state.settings;
+  const { mode, roundCount, perRound, rounds, turnSec, teamPlay, theme } = state.settings;
   const roundView = (config: RoundConfig): RoundConfigView => ({
     difficulty: config.difficulty,
     timerSec: config.timerSec,
@@ -191,7 +193,15 @@ function settingsView(state: SessionState, isHost: boolean): SettingsView {
     pairKind: config.pair === null ? 'random' : 'custom',
     pair: isHost ? config.pair : null,
   });
-  return { mode, roundCount, perRound, rounds: rounds.map(roundView), turnSec, teamPlay };
+  return {
+    mode,
+    roundCount,
+    perRound,
+    rounds: rounds.map(roundView),
+    turnSec,
+    teamPlay,
+    theme: theme === null ? null : { id: theme, name: state.themeName ?? theme },
+  };
 }
 
 function roundView(state: SessionState, round: RoundState, viewerId: PlayerId): RoundView {

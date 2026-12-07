@@ -15,6 +15,8 @@ describe('loadConfig', () => {
       loadConfig({ PORT: '8080', BASE_PATH: 'play/sprint-wiki', API_CONTACT: 'x@y.id' }),
     ).toMatchObject({ port: 8080, basePath: '/play/sprint-wiki/', apiContact: 'x@y.id' });
     expect(loadConfig({}).poolsFile).toMatch(/packages\/server\/data\/pools\.json$/);
+    expect(loadConfig({}).themesFile).toMatch(/packages\/server\/data\/themes\.json$/);
+    expect(loadConfig({ THEMES_FILE: '/tmp/themes.json' }).themesFile).toBe('/tmp/themes.json');
   });
 
   it.each(['abc', '', '0', '70000', '80.5', '-1', '0x50', '1e3', ' 80 '])(

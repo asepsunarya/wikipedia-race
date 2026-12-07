@@ -7,6 +7,7 @@ export type ServerConfig = {
   basePath: string;
   apiContact: string;
   poolsFile: string;
+  themesFile: string;
   clientDir: string | null;
 };
 
@@ -14,6 +15,7 @@ const DEFAULT_HOST = '0.0.0.0';
 const DEFAULT_PORT = 3001;
 const DEFAULT_API_CONTACT = 'https://booster.id';
 const DEFAULT_POOLS_FILE = fileURLToPath(new URL('../data/pools.json', import.meta.url));
+const DEFAULT_THEMES_FILE = fileURLToPath(new URL('../data/themes.json', import.meta.url));
 const DEFAULT_CLIENT_DIR = fileURLToPath(new URL('../../client/dist', import.meta.url));
 
 function normaliseBasePath(raw: string | undefined): string {
@@ -60,6 +62,7 @@ export function loadConfig(
     basePath: normaliseBasePath(env.BASE_PATH),
     apiContact: parseApiContact(env.API_CONTACT),
     poolsFile: env.POOLS_FILE ?? DEFAULT_POOLS_FILE,
+    themesFile: env.THEMES_FILE ?? DEFAULT_THEMES_FILE,
     clientDir: existsSync(clientDir) ? clientDir : null,
   };
 }

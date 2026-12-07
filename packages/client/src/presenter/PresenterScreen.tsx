@@ -7,7 +7,7 @@ import { ClockIcon } from '../components/icons';
 import { Wordmark } from '../components/Logo';
 import { LAST_SECONDS_MS, formatClock, useRemainingMs } from '../state/clock';
 import { useSession } from '../state/store';
-import { modeLine, t } from '../text/id';
+import { lobbyLine, modeLine, t } from '../text/id';
 import { PresenterBoard } from './PresenterBoard';
 import { PresenterLobby } from './PresenterLobby';
 import { PresenterNotice } from './PresenterNotice';
@@ -17,7 +17,7 @@ import { RouteReplay } from './RouteReplay';
 function phaseLine(view: ClientView): string {
   switch (view.phase) {
     case 'lobby':
-      return `${modeLine(view.settings)} · ${t.presenter.rounds(view.settings.roundCount)}`;
+      return lobbyLine(view.settings);
     case 'intro':
     case 'playing':
     case 'round-result': {

@@ -1,9 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ROUND_COUNT_MAX, TURN_SEC_OPTIONS, playsByTurns } from '@wiki-sprint/shared';
-import type { ClientView, Mode, RoundConfig, SessionSettings, TeamPlay } from '@wiki-sprint/shared';
+import type {
+  ClientView,
+  Mode,
+  RoundConfig,
+  SessionSettings,
+  SettingsView,
+  TeamPlay,
+  ThemeInfo,
+} from '@wiki-sprint/shared';
 import {
   previewView,
   sameSettings,
+  themeFallbacks,
   toSettings,
   withMode,
   withPerRound,
@@ -59,6 +68,60 @@ export function Segmented<V extends string>({
   );
 }
 
+type ThemeChooserProps = {
+  id: string;
+  settings: SettingsView;
+  themes: ThemeInfo[];
+  firstRound: number;
+  onChange: (theme: string | null) => void;
+};
+
+/**
+ * Where random pairs come from: every topic, or one theme. A list too long for pills, so a
+ * select, with what the chosen theme holds as a hint below it.
+ */
+function ThemeChooser({ id, settings, themes, firstRound, onChange }: ThemeChooserProps) {
+  const chosen = themes.find((theme) => theme.id === settings.theme?.id);
+  const fallbacks = chosen === undefined ? [] : themeFallbacks(settings, chosen, firstRound);
+  const mixedHint = settings.theme === null ? t.settings.themeMixedHint : '';
+  return (
+    <div data-testid="theme">
+      <label htmlFor={`${id}-theme`} className="label block">
+        {t.settings.theme}
+      </label>
+      <select
+        id={`${id}-theme`}
+        className="field mt-1"
+        value={settings.theme?.id ?? ''}
+        aria-describedby={`${id}-theme-hint`}
+        onChange={(event) => onChange(event.target.value === '' ? null : event.target.value)}
+      >
+        <option value="">{t.settings.themeMixed}</option>
+        {settings.theme !== null && chosen === undefined && (
+          <option value={settings.theme.id}>{settings.theme.name}</option>
+        )}
+        {themes.map((theme) => (
+          <option key={theme.id} value={theme.id}>
+            {theme.name}
+          </option>
+        ))}
+      </select>
+      <div id={`${id}-theme-hint`} className="hint mt-1" data-testid="theme-hint">
+        <p>
+          {chosen === undefined
+            ? mixedHint
+            : t.settings.themeHint(chosen.description, chosen.articleCount)}
+        </p>
+        {fallbacks.map(({ wanted, used }) => (
+          <p key={wanted}>
+            {t.settings.themeFallback(t.difficulties[wanted], t.difficulties[used])}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /**
  * The settings: a form for the host, a short summary for everyone else.
  */
@@ -76,6 +139,7 @@ export function SettingsPanel({ view }: { view: ClientView }) {
  */
 function SettingsForm({ view }: { view: ClientView }) {
   const send = useSession((s) => s.send);
+  const themes = useSession((s) => s.themes);
   const between = view.phase === 'round-result';
   const played = between ? view.outcomes.length : 0;
   const id = useId();
@@ -121,7 +185,7 @@ function SettingsForm({ view }: { view: ClientView }) {
     setNotice(settingsNoticeText(ack.reason));
   }
 
-  const settings = draft === null ? view.settings : previewView(draft);
+  const settings = draft === null ? view.settings : previewView(draft, themes);
   const roundOptions = Array.from(
     { length: ROUND_COUNT_MAX - Math.max(played, 1) + 1 },
     (_, i) => Math.max(played, 1) + i,
@@ -167,6 +231,13 @@ function SettingsForm({ view }: { view: ClientView }) {
             <p className="hint mt-1">{t.settings.teamPlayHint[settings.teamPlay]}</p>
           </div>
         )}
+        <ThemeChooser
+          id={id}
+          settings={settings}
+          themes={themes}
+          firstRound={played}
+          onChange={(theme) => void change((s) => ({ ...s, theme }))}
+        />
         <div className="round-controls">
           <div>
             <label htmlFor={`${id}-count`} className="label block">

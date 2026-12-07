@@ -102,6 +102,19 @@ describe('message schemas', () => {
     );
   });
 
+  it('settingsSchema takes a theme id or null, and means Campuran when the field is missing', () => {
+    const base = defaultSettings();
+    expect(settingsSchema.parse(base).theme).toBeNull();
+    expect(settingsSchema.parse({ ...base, theme: 'bawaan:makanan' }).theme).toBe('bawaan:makanan');
+    expect(settingsSchema.safeParse({ ...base, theme: 'x'.repeat(64) }).success).toBe(true);
+    for (const bad of ['', 'x'.repeat(65), 7, true, ['bawaan:makanan'], { id: 'bawaan:makanan' }])
+      expect(settingsSchema.safeParse({ ...base, theme: bad }).success, String(bad)).toBe(false);
+    const older: Record<string, unknown> = { ...base };
+    delete older.theme;
+    expect(settingsSchema.parse(older)).toEqual(base);
+    expect(clientMessages['host:settings'].parse({ settings: older }).settings.theme).toBeNull();
+  });
+
   it('moveSchema accepts a link with a title or a bare back, with round and step', () => {
     const at = { round: 0, step: 3 };
     expect(moveSchema.safeParse({ via: 'back', ...at }).success).toBe(true);

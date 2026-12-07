@@ -1,6 +1,7 @@
 export * from './titles/titles.js';
 export * from './engine/types.js';
 export * from './engine/defaults.js';
+export * from './engine/themes.js';
 export * from './engine/session.js';
 export * from './engine/round.js';
 export { suggest } from './engine/relay.js';

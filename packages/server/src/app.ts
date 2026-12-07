@@ -6,12 +6,14 @@ import { Server } from 'socket.io';
 import type { Rng } from '@wiki-sprint/shared';
 import type { ServerConfig } from './config.js';
 import type { Pools } from './pools/pools.js';
+import type { ThemeSource } from './themes/themes.js';
 import { RoomStore } from './rooms/room-store.js';
 import { attachTransport } from './transport/socket.js';
 
 export type AppDeps = {
   config: ServerConfig;
   pools: Pools;
+  themes: ThemeSource;
   now?: () => number;
   rng?: Rng;
   logger?: FastifyServerOptions['logger'];
@@ -45,7 +47,7 @@ const CONTENT_SECURITY_POLICY = [
 ].join('; ');
 
 export async function buildApp(deps: AppDeps): Promise<App> {
-  const { config, pools } = deps;
+  const { config, pools, themes } = deps;
   const now = deps.now ?? Date.now;
   const rng = deps.rng ?? Math.random;
   const fastify = Fastify({
@@ -85,6 +87,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   const transport = attachTransport(io, {
     rooms,
     pools,
+    themes,
     apiContact: config.apiContact,
     now,
     rng,

@@ -25,6 +25,7 @@ export type SessionSettings = {
   rounds: RoundConfig[];
   turnSec: TurnSec;
   teamPlay: TeamPlay; // hanya Tim Lawan Tim; mode lain selalu 'serentak'
+  theme: string | null; // id tema; null berarti Campuran, daftar pasangan umum
 };
 export type Player = {
   id: PlayerId;
@@ -83,6 +84,8 @@ export type SessionState = {
   hostId: PlayerId;
   players: Player[];
   settings: SessionSettings;
+  /** The name of the theme in the settings, as it was when the host chose it. */
+  themeName: string | null;
   round: RoundState | null;
   history: RoundOutcome[];
   relayOrder: PlayerId[];

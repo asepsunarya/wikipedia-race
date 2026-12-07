@@ -34,11 +34,17 @@ import {
 } from './transport/socket';
 import type { ServerConfig } from './config';
 import { loadPools } from './pools/pools';
+import { loadThemes } from './themes/themes';
 
 const BASE = '/play/sprint-wiki/';
 const POOLS = loadPools(
   fileURLToPath(new URL('../../../e2e/fixtures/pools.e2e.json', import.meta.url)),
 );
+
+const THEMES = loadThemes(
+  fileURLToPath(new URL('../../../e2e/fixtures/themes.e2e.json', import.meta.url)),
+);
+const THEME = 'bawaan:uji-akhir';
 
 type Client = {
   emit(name: string, payload: unknown): Promise<Ack | JoinAck | JourneyAck>;
@@ -71,6 +77,7 @@ function settingsWith(timerSec: number | null, roundCount = 3): SessionSettings 
     })),
     turnSec: 20,
     teamPlay: 'serentak',
+    theme: null,
   };
 }
 
@@ -96,6 +103,7 @@ describe('app', () => {
       basePath: BASE,
       apiContact: 'https://booster.id',
       poolsFile: '',
+      themesFile: '',
       clientDir,
     };
   }
@@ -104,6 +112,7 @@ describe('app', () => {
     app = await buildApp({
       config: config(clientDir),
       pools: POOLS,
+      themes: THEMES,
       now: () => clock.now,
       rng: lcgRng(),
       logger: {
@@ -200,8 +209,26 @@ describe('app', () => {
     expect(log).not.toContain('remoteAddress');
   });
 
-  it('greets a new connection with the API contact', async () => {
-    expect(await (await connect()).next('hello')).toEqual({ apiContact: 'https://booster.id' });
+  it('greets a new connection with the API contact and the themes on offer, without their pairs', async () => {
+    expect(await (await connect()).next('hello')).toEqual({
+      apiContact: 'https://booster.id',
+      themes: [
+        {
+          id: THEME,
+          name: 'Huruf Akhir',
+          description: 'Tema uji: Beta, Gama, Epsilon, dan Zeta.',
+          articleCount: 4,
+          fallbacks: { easy: 'medium', hard: 'medium', professional: 'medium' },
+        },
+        {
+          id: 'bawaan:uji-awal',
+          name: 'Huruf Awal',
+          description: 'Tema uji: Alfa dan Delta.',
+          articleCount: 2,
+          fallbacks: { easy: 'hard', medium: 'hard', professional: 'hard' },
+        },
+      ],
+    });
   });
 
   it('create → join → both receive the lobby', async () => {
@@ -619,6 +646,106 @@ describe('app', () => {
     expect(final.outcomes).toHaveLength(3);
   });
 
+  describe('themes', () => {
+    const THEME_PAIRS = ['Beta>Zeta', 'Gama>Epsilon', 'Zeta>Beta'];
+
+    /** Plays `count` rounds to their result and returns the pair of each. */
+    async function playRounds(count: number): Promise<string[]> {
+      const pairs: string[] = [];
+      expect(await host.emit('host:start', {})).toEqual({ ok: true });
+      for (let round = 0; round < count; round++) {
+        const intro = await host.viewWhere((v) => v.phase === 'intro' && v.round?.index === round);
+        pairs.push(`${intro.round!.pair.start}>${intro.round!.pair.target}`);
+        clock.now += 5_000;
+        app.tick();
+        await host.viewWhere((v) => v.phase === 'playing');
+        expect(await host.emit('host:endRound', {})).toEqual({ ok: true });
+        await host.viewWhere((v) => v.phase === 'round-result');
+        if (round < count - 1) expect(await host.emit('host:next', {})).toEqual({ ok: true });
+      }
+      return pairs;
+    }
+
+    it('shows everyone the name of the theme the host chose', async () => {
+      expect(
+        await host.emit('host:settings', { settings: { ...settingsWith(null), theme: THEME } }),
+      ).toEqual({ ok: true });
+      const view = await guest.viewWhere((v) => v.settings.theme !== null);
+      expect(view.settings.theme).toEqual({ id: THEME, name: 'Huruf Akhir' });
+      expect(await host.emit('host:settings', { settings: settingsWith(null) })).toEqual({
+        ok: true,
+      });
+      expect((await guest.viewWhere((v) => v.settings.theme === null)).settings.theme).toBeNull();
+    });
+
+    it('draws every random pair of a themed session from that theme, without a repeat', async () => {
+      await host.emit('host:settings', { settings: { ...settingsWith(null), theme: THEME } });
+      const pairs = await playRounds(3);
+      expect([...pairs].sort()).toEqual(THEME_PAIRS);
+    });
+
+    it('starts the theme over once its pairs are used up, and still stays inside it', async () => {
+      await host.emit('host:settings', { settings: { ...settingsWith(null, 5), theme: THEME } });
+      const pairs = await playRounds(5);
+      for (const pair of pairs) expect(THEME_PAIRS).toContain(pair);
+      expect(new Set(pairs.slice(0, 3)).size).toBe(3);
+    });
+
+    it('falls back to the nearest difficulty of the theme, never to the general pools', async () => {
+      const hard = settingsWith(null, 1);
+      hard.rounds[0]!.difficulty = 'hard';
+      await host.emit('host:settings', { settings: { ...hard, theme: THEME } });
+      expect(await host.emit('host:start', {})).toEqual({ ok: true });
+      const round = (await host.viewWhere((v) => v.phase === 'intro')).round!;
+      expect(THEME_PAIRS).toContain(`${round.pair.start}>${round.pair.target}`);
+      // The pair comes from Medium; the round keeps the rules and the timer of Hard.
+      expect([round.difficulty, round.timerSec]).toEqual(['hard', 240]);
+    });
+
+    it('plays a hand-picked pair in a themed session as picked', async () => {
+      const picked = { ...settingsWith(null, 2), perRound: true, theme: THEME };
+      picked.rounds[0]!.pair = { start: 'Alfa', target: 'Delta' };
+      expect(await host.emit('host:settings', { settings: picked })).toEqual({ ok: true });
+      const pairs = await playRounds(2);
+      expect(pairs[0]).toBe('Alfa>Delta');
+      expect(THEME_PAIRS).toContain(pairs[1]);
+    });
+
+    it('lets the host change the theme between rounds, as the difficulty may change', async () => {
+      await playRounds(1);
+      expect(
+        await host.emit('host:settings', { settings: { ...settingsWith(null), theme: THEME } }),
+      ).toEqual({ ok: true });
+      expect(await host.emit('host:next', {})).toEqual({ ok: true });
+      const intro = await host.viewWhere((v) => v.phase === 'intro' && v.round?.index === 1);
+      expect(THEME_PAIRS).toContain(`${intro.round!.pair.start}>${intro.round!.pair.target}`);
+    });
+
+    it('refuses a theme it does not know and a theme id that is not a bounded string', async () => {
+      const settings = settingsWith(null);
+      expect(
+        await host.emit('host:settings', { settings: { ...settings, theme: 'bawaan:tidak-ada' } }),
+      ).toEqual({ ok: false, reason: 'invalid-settings' });
+      for (const theme of ['', 'x'.repeat(65), 7, { id: THEME }])
+        expect(await host.emit('host:settings', { settings: { ...settings, theme } })).toEqual({
+          ok: false,
+          reason: 'invalid-message',
+        });
+      expect(
+        await guest.emit('host:settings', { settings: { ...settings, theme: THEME } }),
+      ).toEqual({ ok: false, reason: 'not-host' });
+    });
+
+    it('takes settings sent without a theme as Campuran', async () => {
+      await host.emit('host:settings', { settings: { ...settingsWith(null), theme: THEME } });
+      await guest.viewWhere((v) => v.settings.theme !== null);
+      const older: Record<string, unknown> = { ...settingsWith(null) };
+      delete older.theme;
+      expect(await host.emit('host:settings', { settings: older })).toEqual({ ok: true });
+      expect((await guest.viewWhere((v) => v.settings.theme === null)).settings.theme).toBeNull();
+    });
+  });
+
   it('ends the round within 1 s of the configured timer', async () => {
     expect(await host.emit('host:settings', { settings: settingsWith(60) })).toEqual({ ok: true });
     await host.emit('host:start', {});
@@ -931,7 +1058,7 @@ describe('app', () => {
 
   it('adds no redirect when the base path is the root', async () => {
     await app.close();
-    app = await buildApp({ config: { ...config(), basePath: '/' }, pools: POOLS });
+    app = await buildApp({ config: { ...config(), basePath: '/' }, pools: POOLS, themes: THEMES });
     expect((await app.fastify.inject({ method: 'GET', url: '/health' })).statusCode).toBe(200);
     expect((await app.fastify.inject({ method: 'GET', url: '/?room=ABCD' })).statusCode).toBe(404);
   });
@@ -1253,6 +1380,8 @@ describe('app', () => {
     });
 
     it(`keeps at most ${JOURNEY_POSITIONS_MAX} positions of a player in a round`, async () => {
+      // The round has to outlast the seconds this test moves the clock through.
+      await host.emit('host:settings', { settings: settingsWith(600) });
       await play();
       for (let sent = 0; sent < JOURNEY_POSITIONS_MAX + SCROLL_RATE_LIMIT;) {
         clock.now += RATE_LIMIT_WINDOW_MS;

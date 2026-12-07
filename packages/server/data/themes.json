@@ -1,0 +1,7276 @@
+{
+  "generatedAt": "2026-12-07T19:24:49.194Z",
+  "minPairs": 8,
+  "themes": [
+    {
+      "id": "bawaan:geografi",
+      "name": "Geografi",
+      "description": "Kota, pulau, negara, gunung, dan laut di Indonesia dan dunia.",
+      "articles": [
+        "Indonesia",
+        "Daerah Khusus Ibukota Jakarta",
+        "Kota Surabaya",
+        "Kota Bandung",
+        "Kota Medan",
+        "Kota Makassar",
+        "Kota Semarang",
+        "Bali",
+        "Pulau Lombok",
+        "Sumatra",
+        "Kalimantan",
+        "Sulawesi",
+        "Kepulauan Maluku",
+        "Kota Bogor",
+        "Kota Malang",
+        "Kota Bukittinggi",
+        "Pulau Belitung",
+        "Pulau Komodo",
+        "Singapura",
+        "Malaysia",
+        "Thailand",
+        "Jepang",
+        "Korea Selatan",
+        "Australia",
+        "Belanda",
+        "Mesir",
+        "Brasil",
+        "Italia",
+        "Paris",
+        "London",
+        "Tokyo",
+        "Sungai Nil",
+        "Gunung Everest",
+        "Samudra Pasifik",
+        "Selat Sunda",
+        "Laut Jawa",
+        "Antarktika",
+        "Gurun Sahara",
+        "Monumen Nasional",
+        "Kepulauan Seribu",
+        "Puncak Jaya",
+        "Gunung Kelimutu",
+        "Ubud",
+        "Dataran tinggi Dieng",
+        "Kota Tua Jakarta"
+      ],
+      "pairs": {
+        "easy": [
+          {
+            "start": "Kalimantan",
+            "target": "Samudra Pasifik",
+            "inbound": 2069
+          },
+          {
+            "start": "Antarktika",
+            "target": "Jepang",
+            "inbound": 36838
+          },
+          {
+            "start": "Malaysia",
+            "target": "Kota Bandung",
+            "inbound": 3543
+          },
+          {
+            "start": "Kota Bukittinggi",
+            "target": "Australia",
+            "inbound": 16059
+          },
+          {
+            "start": "Antarktika",
+            "target": "Kota Bandung",
+            "inbound": 3543
+          },
+          {
+            "start": "Monumen Nasional",
+            "target": "Kepulauan Maluku",
+            "inbound": 6433
+          },
+          {
+            "start": "Jepang",
+            "target": "Kalimantan",
+            "inbound": 6147
+          },
+          {
+            "start": "Pulau Lombok",
+            "target": "Kota Bandung",
+            "inbound": 3543
+          },
+          {
+            "start": "Kepulauan Seribu",
+            "target": "Bali",
+            "inbound": 9421
+          },
+          {
+            "start": "Kepulauan Seribu",
+            "target": "Sulawesi",
+            "inbound": 7895
+          },
+          {
+            "start": "Kalimantan",
+            "target": "Kota Makassar",
+            "inbound": 2733
+          },
+          {
+            "start": "Tokyo",
+            "target": "Sumatra",
+            "inbound": 9517
+          },
+          {
+            "start": "Dataran tinggi Dieng",
+            "target": "Kota Bandung",
+            "inbound": 3543
+          },
+          {
+            "start": "Bali",
+            "target": "Kota Makassar",
+            "inbound": 2733
+          },
+          {
+            "start": "Sumatra",
+            "target": "Mesir",
+            "inbound": 7188
+          },
+          {
+            "start": "Kepulauan Seribu",
+            "target": "Sumatra",
+            "inbound": 9517
+          },
+          {
+            "start": "Singapura",
+            "target": "Kota Semarang",
+            "inbound": 2289
+          },
+          {
+            "start": "Kota Bukittinggi",
+            "target": "Daerah Khusus Ibukota Jakarta",
+            "inbound": 8120
+          },
+          {
+            "start": "Kota Bukittinggi",
+            "target": "Sulawesi",
+            "inbound": 7895
+          },
+          {
+            "start": "Australia",
+            "target": "Kepulauan Maluku",
+            "inbound": 6433
+          },
+          {
+            "start": "Korea Selatan",
+            "target": "Brasil",
+            "inbound": 14539
+          },
+          {
+            "start": "Pulau Komodo",
+            "target": "Samudra Pasifik",
+            "inbound": 2069
+          },
+          {
+            "start": "Italia",
+            "target": "Daerah Khusus Ibukota Jakarta",
+            "inbound": 8120
+          },
+          {
+            "start": "Pulau Lombok",
+            "target": "Italia",
+            "inbound": 22773
+          },
+          {
+            "start": "Antarktika",
+            "target": "Mesir",
+            "inbound": 7188
+          },
+          {
+            "start": "Mesir",
+            "target": "Belanda",
+            "inbound": 16709
+          },
+          {
+            "start": "Sulawesi",
+            "target": "Belanda",
+            "inbound": 16709
+          },
+          {
+            "start": "Sulawesi",
+            "target": "Kota Medan",
+            "inbound": 2313
+          },
+          {
+            "start": "London",
+            "target": "Sumatra",
+            "inbound": 9517
+          },
+          {
+            "start": "Bali",
+            "target": "Italia",
+            "inbound": 22773
+          },
+          {
+            "start": "Kota Surabaya",
+            "target": "Singapura",
+            "inbound": 8899
+          },
+          {
+            "start": "Gunung Kelimutu",
+            "target": "Kota Surabaya",
+            "inbound": 3027
+          },
+          {
+            "start": "Kota Surabaya",
+            "target": "Tokyo",
+            "inbound": 6258
+          },
+          {
+            "start": "Gunung Kelimutu",
+            "target": "Paris",
+            "inbound": 7478
+          },
+          {
+            "start": "Kota Tua Jakarta",
+            "target": "Brasil",
+            "inbound": 14539
+          },
+          {
+            "start": "Gurun Sahara",
+            "target": "London",
+            "inbound": 8986
+          },
+          {
+            "start": "Gunung Kelimutu",
+            "target": "Malaysia",
+            "inbound": 14727
+          },
+          {
+            "start": "Monumen Nasional",
+            "target": "Singapura",
+            "inbound": 8899
+          },
+          {
+            "start": "Pulau Komodo",
+            "target": "Australia",
+            "inbound": 16059
+          },
+          {
+            "start": "Selat Sunda",
+            "target": "Belanda",
+            "inbound": 16709
+          },
+          {
+            "start": "Australia",
+            "target": "Sumatra",
+            "inbound": 9517
+          },
+          {
+            "start": "Mesir",
+            "target": "Kota Medan",
+            "inbound": 2313
+          },
+          {
+            "start": "Pulau Komodo",
+            "target": "Mesir",
+            "inbound": 7188
+          },
+          {
+            "start": "Pulau Belitung",
+            "target": "Australia",
+            "inbound": 16059
+          },
+          {
+            "start": "Monumen Nasional",
+            "target": "London",
+            "inbound": 8986
+          },
+          {
+            "start": "Samudra Pasifik",
+            "target": "Bali",
+            "inbound": 9421
+          },
+          {
+            "start": "Dataran tinggi Dieng",
+            "target": "Korea Selatan",
+            "inbound": 17689
+          },
+          {
+            "start": "Gunung Everest",
+            "target": "Malaysia",
+            "inbound": 14727
+          },
+          {
+            "start": "Kota Bandung",
+            "target": "Samudra Pasifik",
+            "inbound": 2069
+          },
+          {
+            "start": "Korea Selatan",
+            "target": "Kalimantan",
+            "inbound": 6147
+          },
+          {
+            "start": "Pulau Lombok",
+            "target": "Kalimantan",
+            "inbound": 6147
+          },
+          {
+            "start": "Thailand",
+            "target": "London",
+            "inbound": 8986
+          },
+          {
+            "start": "Ubud",
+            "target": "Paris",
+            "inbound": 7478
+          },
+          {
+            "start": "Pulau Lombok",
+            "target": "Kepulauan Maluku",
+            "inbound": 6433
+          },
+          {
+            "start": "Gurun Sahara",
+            "target": "Paris",
+            "inbound": 7478
+          },
+          {
+            "start": "Kota Tua Jakarta",
+            "target": "Malaysia",
+            "inbound": 14727
+          },
+          {
+            "start": "Kota Bogor",
+            "target": "Sulawesi",
+            "inbound": 7895
+          },
+          {
+            "start": "Bali",
+            "target": "Kota Semarang",
+            "inbound": 2289
+          },
+          {
+            "start": "Singapura",
+            "target": "Kepulauan Maluku",
+            "inbound": 6433
+          },
+          {
+            "start": "Gunung Kelimutu",
+            "target": "Thailand",
+            "inbound": 11218
+          }
+        ],
+        "medium": [
+          {
+            "start": "Gunung Everest",
+            "target": "Kepulauan Seribu",
+            "inbound": 317
+          },
+          {
+            "start": "Puncak Jaya",
+            "target": "Kepulauan Seribu",
+            "inbound": 317
+          },
+          {
+            "start": "Selat Sunda",
+            "target": "Gunung Kelimutu",
+            "inbound": 389
+          },
+          {
+            "start": "London",
+            "target": "Kota Malang",
+            "inbound": 1834
+          },
+          {
+            "start": "Ubud",
+            "target": "Sungai Nil",
+            "inbound": 526
+          },
+          {
+            "start": "Pulau Lombok",
+            "target": "Gunung Kelimutu",
+            "inbound": 389
+          },
+          {
+            "start": "Singapura",
+            "target": "Kepulauan Seribu",
+            "inbound": 317
+          },
+          {
+            "start": "Kota Malang",
+            "target": "Kota Bukittinggi",
+            "inbound": 680
+          },
+          {
+            "start": "Kalimantan",
+            "target": "Pulau Lombok",
+            "inbound": 337
+          },
+          {
+            "start": "Mesir",
+            "target": "Selat Sunda",
+            "inbound": 665
+          },
+          {
+            "start": "Italia",
+            "target": "Sungai Nil",
+            "inbound": 526
+          },
+          {
+            "start": "Singapura",
+            "target": "Kota Bogor",
+            "inbound": 1753
+          },
+          {
+            "start": "Kota Medan",
+            "target": "Sungai Nil",
+            "inbound": 526
+          },
+          {
+            "start": "Belanda",
+            "target": "Pulau Lombok",
+            "inbound": 337
+          },
+          {
+            "start": "Gunung Everest",
+            "target": "Kota Bukittinggi",
+            "inbound": 680
+          },
+          {
+            "start": "Belanda",
+            "target": "Gunung Kelimutu",
+            "inbound": 389
+          },
+          {
+            "start": "Kota Bukittinggi",
+            "target": "Gunung Kelimutu",
+            "inbound": 389
+          },
+          {
+            "start": "Kota Bukittinggi",
+            "target": "Kepulauan Seribu",
+            "inbound": 317
+          },
+          {
+            "start": "Paris",
+            "target": "Gunung Kelimutu",
+            "inbound": 389
+          },
+          {
+            "start": "Sumatra",
+            "target": "Kota Bogor",
+            "inbound": 1753
+          },
+          {
+            "start": "Pulau Lombok",
+            "target": "Selat Sunda",
+            "inbound": 665
+          },
+          {
+            "start": "Sulawesi",
+            "target": "Selat Sunda",
+            "inbound": 665
+          },
+          {
+            "start": "Kota Malang",
+            "target": "Kepulauan Seribu",
+            "inbound": 317
+          },
+          {
+            "start": "Paris",
+            "target": "Kota Bogor",
+            "inbound": 1753
+          },
+          {
+            "start": "Tokyo",
+            "target": "Laut Jawa",
+            "inbound": 804
+          },
+          {
+            "start": "London",
+            "target": "Selat Sunda",
+            "inbound": 665
+          },
+          {
+            "start": "Kepulauan Maluku",
+            "target": "Sungai Nil",
+            "inbound": 526
+          },
+          {
+            "start": "Kota Bogor",
+            "target": "Pulau Lombok",
+            "inbound": 337
+          },
+          {
+            "start": "Gurun Sahara",
+            "target": "Kota Bukittinggi",
+            "inbound": 680
+          },
+          {
+            "start": "Kota Makassar",
+            "target": "Antarktika",
+            "inbound": 700
+          },
+          {
+            "start": "Australia",
+            "target": "Laut Jawa",
+            "inbound": 804
+          },
+          {
+            "start": "Brasil",
+            "target": "Laut Jawa",
+            "inbound": 804
+          },
+          {
+            "start": "Kota Semarang",
+            "target": "Sungai Nil",
+            "inbound": 526
+          },
+          {
+            "start": "Puncak Jaya",
+            "target": "Kota Bogor",
+            "inbound": 1753
+          },
+          {
+            "start": "Malaysia",
+            "target": "Antarktika",
+            "inbound": 700
+          },
+          {
+            "start": "Antarktika",
+            "target": "Kota Malang",
+            "inbound": 1834
+          },
+          {
+            "start": "Sumatra",
+            "target": "Laut Jawa",
+            "inbound": 804
+          },
+          {
+            "start": "Mesir",
+            "target": "Laut Jawa",
+            "inbound": 804
+          },
+          {
+            "start": "Daerah Khusus Ibukota Jakarta",
+            "target": "Antarktika",
+            "inbound": 700
+          },
+          {
+            "start": "Kota Semarang",
+            "target": "Antarktika",
+            "inbound": 700
+          },
+          {
+            "start": "Brasil",
+            "target": "Kota Malang",
+            "inbound": 1834
+          }
+        ],
+        "hard": [
+          {
+            "start": "Kepulauan Maluku",
+            "target": "Kota Tua Jakarta",
+            "inbound": 264
+          },
+          {
+            "start": "Australia",
+            "target": "Pulau Komodo",
+            "inbound": 92
+          },
+          {
+            "start": "Antarktika",
+            "target": "Gunung Everest",
+            "inbound": 202
+          },
+          {
+            "start": "Kota Surabaya",
+            "target": "Gunung Everest",
+            "inbound": 202
+          },
+          {
+            "start": "Selat Sunda",
+            "target": "Puncak Jaya",
+            "inbound": 124
+          },
+          {
+            "start": "Sumatra",
+            "target": "Gurun Sahara",
+            "inbound": 190
+          },
+          {
+            "start": "Kota Bogor",
+            "target": "Pulau Komodo",
+            "inbound": 92
+          },
+          {
+            "start": "Gurun Sahara",
+            "target": "Pulau Belitung",
+            "inbound": 119
+          },
+          {
+            "start": "Pulau Lombok",
+            "target": "Gunung Everest",
+            "inbound": 202
+          },
+          {
+            "start": "Tokyo",
+            "target": "Kota Tua Jakarta",
+            "inbound": 264
+          },
+          {
+            "start": "Paris",
+            "target": "Gunung Everest",
+            "inbound": 202
+          },
+          {
+            "start": "Paris",
+            "target": "Monumen Nasional",
+            "inbound": 299
+          },
+          {
+            "start": "Australia",
+            "target": "Kota Tua Jakarta",
+            "inbound": 264
+          },
+          {
+            "start": "Italia",
+            "target": "Ubud",
+            "inbound": 90
+          },
+          {
+            "start": "Indonesia",
+            "target": "Ubud",
+            "inbound": 90
+          },
+          {
+            "start": "London",
+            "target": "Pulau Komodo",
+            "inbound": 92
+          },
+          {
+            "start": "London",
+            "target": "Gunung Everest",
+            "inbound": 202
+          },
+          {
+            "start": "Sulawesi",
+            "target": "Monumen Nasional",
+            "inbound": 299
+          },
+          {
+            "start": "Kota Malang",
+            "target": "Pulau Komodo",
+            "inbound": 92
+          },
+          {
+            "start": "Pulau Lombok",
+            "target": "Monumen Nasional",
+            "inbound": 299
+          },
+          {
+            "start": "Pulau Belitung",
+            "target": "Puncak Jaya",
+            "inbound": 124
+          },
+          {
+            "start": "Jepang",
+            "target": "Pulau Komodo",
+            "inbound": 92
+          },
+          {
+            "start": "Malaysia",
+            "target": "Puncak Jaya",
+            "inbound": 124
+          },
+          {
+            "start": "Kota Makassar",
+            "target": "Pulau Belitung",
+            "inbound": 119
+          },
+          {
+            "start": "Thailand",
+            "target": "Gurun Sahara",
+            "inbound": 190
+          },
+          {
+            "start": "Gurun Sahara",
+            "target": "Ubud",
+            "inbound": 90
+          },
+          {
+            "start": "Sumatra",
+            "target": "Puncak Jaya",
+            "inbound": 124
+          },
+          {
+            "start": "Laut Jawa",
+            "target": "Ubud",
+            "inbound": 90
+          },
+          {
+            "start": "Brasil",
+            "target": "Monumen Nasional",
+            "inbound": 299
+          },
+          {
+            "start": "Belanda",
+            "target": "Puncak Jaya",
+            "inbound": 124
+          },
+          {
+            "start": "Belanda",
+            "target": "Monumen Nasional",
+            "inbound": 299
+          },
+          {
+            "start": "Pulau Lombok",
+            "target": "Gurun Sahara",
+            "inbound": 190
+          },
+          {
+            "start": "Pulau Lombok",
+            "target": "Ubud",
+            "inbound": 90
+          },
+          {
+            "start": "Kota Bogor",
+            "target": "Pulau Belitung",
+            "inbound": 119
+          },
+          {
+            "start": "Dataran tinggi Dieng",
+            "target": "Pulau Belitung",
+            "inbound": 119
+          },
+          {
+            "start": "Pulau Lombok",
+            "target": "Kota Tua Jakarta",
+            "inbound": 264
+          },
+          {
+            "start": "Dataran tinggi Dieng",
+            "target": "Kota Tua Jakarta",
+            "inbound": 264
+          }
+        ],
+        "professional": [
+          {
+            "start": "Gurun Sahara",
+            "target": "Puncak Jaya",
+            "inbound": 124
+          },
+          {
+            "start": "Gurun Sahara",
+            "target": "Ubud",
+            "inbound": 90
+          },
+          {
+            "start": "Belanda",
+            "target": "Monumen Nasional",
+            "inbound": 299
+          },
+          {
+            "start": "Thailand",
+            "target": "Gurun Sahara",
+            "inbound": 190
+          },
+          {
+            "start": "Kalimantan",
+            "target": "Monumen Nasional",
+            "inbound": 299
+          },
+          {
+            "start": "Bali",
+            "target": "Gunung Everest",
+            "inbound": 202
+          },
+          {
+            "start": "Samudra Pasifik",
+            "target": "Gunung Everest",
+            "inbound": 202
+          },
+          {
+            "start": "Kalimantan",
+            "target": "Pulau Belitung",
+            "inbound": 119
+          },
+          {
+            "start": "Kepulauan Maluku",
+            "target": "Ubud",
+            "inbound": 90
+          },
+          {
+            "start": "Indonesia",
+            "target": "Pulau Belitung",
+            "inbound": 119
+          },
+          {
+            "start": "Antarktika",
+            "target": "Pulau Belitung",
+            "inbound": 119
+          },
+          {
+            "start": "Monumen Nasional",
+            "target": "Kota Tua Jakarta",
+            "inbound": 264
+          },
+          {
+            "start": "Kepulauan Maluku",
+            "target": "Gunung Everest",
+            "inbound": 202
+          },
+          {
+            "start": "Sulawesi",
+            "target": "Monumen Nasional",
+            "inbound": 299
+          },
+          {
+            "start": "Malaysia",
+            "target": "Pulau Belitung",
+            "inbound": 119
+          },
+          {
+            "start": "Sumatra",
+            "target": "Pulau Belitung",
+            "inbound": 119
+          },
+          {
+            "start": "Laut Jawa",
+            "target": "Kota Tua Jakarta",
+            "inbound": 264
+          },
+          {
+            "start": "Kalimantan",
+            "target": "Ubud",
+            "inbound": 90
+          },
+          {
+            "start": "Laut Jawa",
+            "target": "Ubud",
+            "inbound": 90
+          },
+          {
+            "start": "Bali",
+            "target": "Kota Tua Jakarta",
+            "inbound": 264
+          },
+          {
+            "start": "Kota Makassar",
+            "target": "Pulau Komodo",
+            "inbound": 92
+          },
+          {
+            "start": "Kalimantan",
+            "target": "Gurun Sahara",
+            "inbound": 190
+          },
+          {
+            "start": "Thailand",
+            "target": "Ubud",
+            "inbound": 90
+          },
+          {
+            "start": "Kota Makassar",
+            "target": "Puncak Jaya",
+            "inbound": 124
+          },
+          {
+            "start": "Kota Malang",
+            "target": "Puncak Jaya",
+            "inbound": 124
+          },
+          {
+            "start": "Thailand",
+            "target": "Kota Tua Jakarta",
+            "inbound": 264
+          },
+          {
+            "start": "Bali",
+            "target": "Monumen Nasional",
+            "inbound": 299
+          },
+          {
+            "start": "Paris",
+            "target": "Gunung Everest",
+            "inbound": 202
+          },
+          {
+            "start": "Malaysia",
+            "target": "Pulau Komodo",
+            "inbound": 92
+          },
+          {
+            "start": "Tokyo",
+            "target": "Gurun Sahara",
+            "inbound": 190
+          },
+          {
+            "start": "Brasil",
+            "target": "Pulau Komodo",
+            "inbound": 92
+          },
+          {
+            "start": "Sungai Nil",
+            "target": "Puncak Jaya",
+            "inbound": 124
+          },
+          {
+            "start": "Kepulauan Seribu",
+            "target": "Kota Tua Jakarta",
+            "inbound": 264
+          },
+          {
+            "start": "Gunung Kelimutu",
+            "target": "Puncak Jaya",
+            "inbound": 124
+          },
+          {
+            "start": "Dataran tinggi Dieng",
+            "target": "Pulau Komodo",
+            "inbound": 92
+          },
+          {
+            "start": "London",
+            "target": "Gunung Everest",
+            "inbound": 202
+          },
+          {
+            "start": "Kota Semarang",
+            "target": "Pulau Komodo",
+            "inbound": 92
+          }
+        ]
+      },
+      "fallbacks": {}
+    },
+    {
+      "id": "bawaan:tokoh",
+      "name": "Tokoh",
+      "description": "Ilmuwan, seniman, pahlawan, dan atlet yang dikenal luas.",
+      "articles": [
+        "Albert Einstein",
+        "Isaac Newton",
+        "Leonardo da Vinci",
+        "Thomas Edison",
+        "Kartini",
+        "Ki Hadjar Dewantara",
+        "Soekarno",
+        "Mohammad Hatta",
+        "Chairil Anwar",
+        "Pramoedya Ananta Toer",
+        "Rudy Hartono",
+        "Susi Susanti",
+        "Wolfgang Amadeus Mozart",
+        "Ludwig van Beethoven",
+        "William Shakespeare",
+        "Charles Darwin",
+        "Marie Curie",
+        "Nikola Tesla",
+        "Galileo Galilei",
+        "Michael Jackson",
+        "Freddie Mercury",
+        "Cut Nyak Dhien",
+        "Gajah Mada",
+        "Hayam Wuruk",
+        "Raden Saleh",
+        "Affandi",
+        "Ismail Marzuki",
+        "Wage Rudolf Soepratman",
+        "Vincent van Gogh",
+        "Pablo Picasso",
+        "Lionel Messi",
+        "Steve Jobs",
+        "Walt Disney",
+        "Charlie Chaplin",
+        "B. J. Habibie"
+      ],
+      "pairs": {
+        "easy": [],
+        "medium": [
+          {
+            "start": "Pablo Picasso",
+            "target": "Charlie Chaplin",
+            "inbound": 431
+          },
+          {
+            "start": "Raden Saleh",
+            "target": "Marie Curie",
+            "inbound": 507
+          },
+          {
+            "start": "William Shakespeare",
+            "target": "Marie Curie",
+            "inbound": 507
+          },
+          {
+            "start": "Galileo Galilei",
+            "target": "B. J. Habibie",
+            "inbound": 648
+          },
+          {
+            "start": "Affandi",
+            "target": "William Shakespeare",
+            "inbound": 694
+          },
+          {
+            "start": "Galileo Galilei",
+            "target": "Mohammad Hatta",
+            "inbound": 891
+          },
+          {
+            "start": "Walt Disney",
+            "target": "Ki Hadjar Dewantara",
+            "inbound": 410
+          },
+          {
+            "start": "Rudy Hartono",
+            "target": "Marie Curie",
+            "inbound": 507
+          },
+          {
+            "start": "Ismail Marzuki",
+            "target": "Walt Disney",
+            "inbound": 428
+          },
+          {
+            "start": "Susi Susanti",
+            "target": "Marie Curie",
+            "inbound": 507
+          },
+          {
+            "start": "Nikola Tesla",
+            "target": "Albert Einstein",
+            "inbound": 893
+          },
+          {
+            "start": "Ki Hadjar Dewantara",
+            "target": "Marie Curie",
+            "inbound": 507
+          },
+          {
+            "start": "Kartini",
+            "target": "Charles Darwin",
+            "inbound": 474
+          },
+          {
+            "start": "Wolfgang Amadeus Mozart",
+            "target": "William Shakespeare",
+            "inbound": 694
+          },
+          {
+            "start": "Wage Rudolf Soepratman",
+            "target": "Albert Einstein",
+            "inbound": 893
+          },
+          {
+            "start": "Wolfgang Amadeus Mozart",
+            "target": "Kartini",
+            "inbound": 373
+          },
+          {
+            "start": "Steve Jobs",
+            "target": "Isaac Newton",
+            "inbound": 385
+          },
+          {
+            "start": "William Shakespeare",
+            "target": "Ismail Marzuki",
+            "inbound": 359
+          },
+          {
+            "start": "Cut Nyak Dhien",
+            "target": "Charles Darwin",
+            "inbound": 474
+          },
+          {
+            "start": "Chairil Anwar",
+            "target": "Ki Hadjar Dewantara",
+            "inbound": 410
+          },
+          {
+            "start": "Raden Saleh",
+            "target": "Charlie Chaplin",
+            "inbound": 431
+          },
+          {
+            "start": "Hayam Wuruk",
+            "target": "Lionel Messi",
+            "inbound": 562
+          },
+          {
+            "start": "B. J. Habibie",
+            "target": "Lionel Messi",
+            "inbound": 562
+          },
+          {
+            "start": "Thomas Edison",
+            "target": "William Shakespeare",
+            "inbound": 694
+          },
+          {
+            "start": "Chairil Anwar",
+            "target": "Lionel Messi",
+            "inbound": 562
+          },
+          {
+            "start": "Galileo Galilei",
+            "target": "Charles Darwin",
+            "inbound": 474
+          },
+          {
+            "start": "Freddie Mercury",
+            "target": "Charles Darwin",
+            "inbound": 474
+          },
+          {
+            "start": "Wolfgang Amadeus Mozart",
+            "target": "Ki Hadjar Dewantara",
+            "inbound": 410
+          },
+          {
+            "start": "Isaac Newton",
+            "target": "Walt Disney",
+            "inbound": 428
+          },
+          {
+            "start": "Pablo Picasso",
+            "target": "Kartini",
+            "inbound": 373
+          },
+          {
+            "start": "Albert Einstein",
+            "target": "Kartini",
+            "inbound": 373
+          },
+          {
+            "start": "Charles Darwin",
+            "target": "Ismail Marzuki",
+            "inbound": 359
+          },
+          {
+            "start": "Wolfgang Amadeus Mozart",
+            "target": "Walt Disney",
+            "inbound": 428
+          },
+          {
+            "start": "Pramoedya Ananta Toer",
+            "target": "Lionel Messi",
+            "inbound": 562
+          },
+          {
+            "start": "Thomas Edison",
+            "target": "Michael Jackson",
+            "inbound": 687
+          },
+          {
+            "start": "Leonardo da Vinci",
+            "target": "Lionel Messi",
+            "inbound": 562
+          },
+          {
+            "start": "Kartini",
+            "target": "Walt Disney",
+            "inbound": 428
+          },
+          {
+            "start": "Ki Hadjar Dewantara",
+            "target": "Charlie Chaplin",
+            "inbound": 431
+          },
+          {
+            "start": "Nikola Tesla",
+            "target": "Michael Jackson",
+            "inbound": 687
+          },
+          {
+            "start": "Ludwig van Beethoven",
+            "target": "Mohammad Hatta",
+            "inbound": 891
+          },
+          {
+            "start": "Wolfgang Amadeus Mozart",
+            "target": "Albert Einstein",
+            "inbound": 893
+          },
+          {
+            "start": "Thomas Edison",
+            "target": "Mohammad Hatta",
+            "inbound": 891
+          },
+          {
+            "start": "Pramoedya Ananta Toer",
+            "target": "Albert Einstein",
+            "inbound": 893
+          },
+          {
+            "start": "Freddie Mercury",
+            "target": "Ismail Marzuki",
+            "inbound": 359
+          },
+          {
+            "start": "Gajah Mada",
+            "target": "Michael Jackson",
+            "inbound": 687
+          },
+          {
+            "start": "Ismail Marzuki",
+            "target": "Charlie Chaplin",
+            "inbound": 431
+          },
+          {
+            "start": "B. J. Habibie",
+            "target": "Michael Jackson",
+            "inbound": 687
+          },
+          {
+            "start": "Nikola Tesla",
+            "target": "Isaac Newton",
+            "inbound": 385
+          },
+          {
+            "start": "Hayam Wuruk",
+            "target": "Mohammad Hatta",
+            "inbound": 891
+          },
+          {
+            "start": "Charlie Chaplin",
+            "target": "Michael Jackson",
+            "inbound": 687
+          },
+          {
+            "start": "Freddie Mercury",
+            "target": "B. J. Habibie",
+            "inbound": 648
+          },
+          {
+            "start": "Nikola Tesla",
+            "target": "Mohammad Hatta",
+            "inbound": 891
+          },
+          {
+            "start": "Gajah Mada",
+            "target": "Isaac Newton",
+            "inbound": 385
+          },
+          {
+            "start": "Pramoedya Ananta Toer",
+            "target": "B. J. Habibie",
+            "inbound": 648
+          },
+          {
+            "start": "Raden Saleh",
+            "target": "Isaac Newton",
+            "inbound": 385
+          }
+        ],
+        "hard": [
+          {
+            "start": "Mohammad Hatta",
+            "target": "Raden Saleh",
+            "inbound": 145
+          },
+          {
+            "start": "Walt Disney",
+            "target": "Ludwig van Beethoven",
+            "inbound": 241
+          },
+          {
+            "start": "Wolfgang Amadeus Mozart",
+            "target": "Pablo Picasso",
+            "inbound": 157
+          },
+          {
+            "start": "Susi Susanti",
+            "target": "Gajah Mada",
+            "inbound": 205
+          },
+          {
+            "start": "B. J. Habibie",
+            "target": "Wolfgang Amadeus Mozart",
+            "inbound": 192
+          },
+          {
+            "start": "Michael Jackson",
+            "target": "Pablo Picasso",
+            "inbound": 157
+          },
+          {
+            "start": "Ismail Marzuki",
+            "target": "Thomas Edison",
+            "inbound": 131
+          },
+          {
+            "start": "Lionel Messi",
+            "target": "Chairil Anwar",
+            "inbound": 94
+          },
+          {
+            "start": "Albert Einstein",
+            "target": "Pablo Picasso",
+            "inbound": 157
+          },
+          {
+            "start": "Pablo Picasso",
+            "target": "Nikola Tesla",
+            "inbound": 141
+          },
+          {
+            "start": "Raden Saleh",
+            "target": "Ludwig van Beethoven",
+            "inbound": 241
+          },
+          {
+            "start": "B. J. Habibie",
+            "target": "Vincent van Gogh",
+            "inbound": 223
+          },
+          {
+            "start": "Charles Darwin",
+            "target": "Ludwig van Beethoven",
+            "inbound": 241
+          },
+          {
+            "start": "Freddie Mercury",
+            "target": "Thomas Edison",
+            "inbound": 131
+          },
+          {
+            "start": "Lionel Messi",
+            "target": "Gajah Mada",
+            "inbound": 205
+          },
+          {
+            "start": "Nikola Tesla",
+            "target": "Affandi",
+            "inbound": 76
+          },
+          {
+            "start": "Charles Darwin",
+            "target": "Wage Rudolf Soepratman",
+            "inbound": 287
+          },
+          {
+            "start": "Hayam Wuruk",
+            "target": "Raden Saleh",
+            "inbound": 145
+          },
+          {
+            "start": "Raden Saleh",
+            "target": "Steve Jobs",
+            "inbound": 230
+          },
+          {
+            "start": "Charlie Chaplin",
+            "target": "Thomas Edison",
+            "inbound": 131
+          },
+          {
+            "start": "Ludwig van Beethoven",
+            "target": "Nikola Tesla",
+            "inbound": 141
+          },
+          {
+            "start": "Soekarno",
+            "target": "Thomas Edison",
+            "inbound": 131
+          },
+          {
+            "start": "Vincent van Gogh",
+            "target": "Leonardo da Vinci",
+            "inbound": 233
+          },
+          {
+            "start": "Lionel Messi",
+            "target": "Hayam Wuruk",
+            "inbound": 212
+          },
+          {
+            "start": "Wolfgang Amadeus Mozart",
+            "target": "Chairil Anwar",
+            "inbound": 94
+          },
+          {
+            "start": "Isaac Newton",
+            "target": "Cut Nyak Dhien",
+            "inbound": 295
+          },
+          {
+            "start": "Albert Einstein",
+            "target": "Chairil Anwar",
+            "inbound": 94
+          },
+          {
+            "start": "Isaac Newton",
+            "target": "Ludwig van Beethoven",
+            "inbound": 241
+          },
+          {
+            "start": "Albert Einstein",
+            "target": "Thomas Edison",
+            "inbound": 131
+          },
+          {
+            "start": "Michael Jackson",
+            "target": "Affandi",
+            "inbound": 76
+          },
+          {
+            "start": "Chairil Anwar",
+            "target": "Gajah Mada",
+            "inbound": 205
+          },
+          {
+            "start": "Soekarno",
+            "target": "Pablo Picasso",
+            "inbound": 157
+          },
+          {
+            "start": "Pramoedya Ananta Toer",
+            "target": "Wolfgang Amadeus Mozart",
+            "inbound": 192
+          },
+          {
+            "start": "Lionel Messi",
+            "target": "Raden Saleh",
+            "inbound": 145
+          },
+          {
+            "start": "Rudy Hartono",
+            "target": "Affandi",
+            "inbound": 76
+          },
+          {
+            "start": "Freddie Mercury",
+            "target": "Cut Nyak Dhien",
+            "inbound": 295
+          },
+          {
+            "start": "Ki Hadjar Dewantara",
+            "target": "Galileo Galilei",
+            "inbound": 277
+          },
+          {
+            "start": "Charles Darwin",
+            "target": "Steve Jobs",
+            "inbound": 230
+          },
+          {
+            "start": "Nikola Tesla",
+            "target": "Cut Nyak Dhien",
+            "inbound": 295
+          },
+          {
+            "start": "Marie Curie",
+            "target": "Affandi",
+            "inbound": 76
+          },
+          {
+            "start": "Soekarno",
+            "target": "Gajah Mada",
+            "inbound": 205
+          },
+          {
+            "start": "Nikola Tesla",
+            "target": "Hayam Wuruk",
+            "inbound": 212
+          },
+          {
+            "start": "Freddie Mercury",
+            "target": "Susi Susanti",
+            "inbound": 127
+          },
+          {
+            "start": "Leonardo da Vinci",
+            "target": "Chairil Anwar",
+            "inbound": 94
+          },
+          {
+            "start": "Charlie Chaplin",
+            "target": "Freddie Mercury",
+            "inbound": 107
+          },
+          {
+            "start": "Cut Nyak Dhien",
+            "target": "Wolfgang Amadeus Mozart",
+            "inbound": 192
+          },
+          {
+            "start": "Rudy Hartono",
+            "target": "Pramoedya Ananta Toer",
+            "inbound": 160
+          },
+          {
+            "start": "Isaac Newton",
+            "target": "Wage Rudolf Soepratman",
+            "inbound": 287
+          },
+          {
+            "start": "Leonardo da Vinci",
+            "target": "Hayam Wuruk",
+            "inbound": 212
+          },
+          {
+            "start": "Affandi",
+            "target": "Gajah Mada",
+            "inbound": 205
+          },
+          {
+            "start": "Vincent van Gogh",
+            "target": "Hayam Wuruk",
+            "inbound": 212
+          },
+          {
+            "start": "B. J. Habibie",
+            "target": "Cut Nyak Dhien",
+            "inbound": 295
+          },
+          {
+            "start": "Leonardo da Vinci",
+            "target": "Vincent van Gogh",
+            "inbound": 223
+          },
+          {
+            "start": "Pramoedya Ananta Toer",
+            "target": "Vincent van Gogh",
+            "inbound": 223
+          },
+          {
+            "start": "Freddie Mercury",
+            "target": "Pramoedya Ananta Toer",
+            "inbound": 160
+          },
+          {
+            "start": "Galileo Galilei",
+            "target": "Steve Jobs",
+            "inbound": 230
+          },
+          {
+            "start": "Michael Jackson",
+            "target": "Susi Susanti",
+            "inbound": 127
+          },
+          {
+            "start": "Steve Jobs",
+            "target": "Galileo Galilei",
+            "inbound": 277
+          },
+          {
+            "start": "William Shakespeare",
+            "target": "Steve Jobs",
+            "inbound": 230
+          },
+          {
+            "start": "William Shakespeare",
+            "target": "Leonardo da Vinci",
+            "inbound": 233
+          }
+        ],
+        "professional": [
+          {
+            "start": "Soekarno",
+            "target": "Affandi",
+            "inbound": 76
+          },
+          {
+            "start": "Susi Susanti",
+            "target": "Hayam Wuruk",
+            "inbound": 212
+          },
+          {
+            "start": "Thomas Edison",
+            "target": "Vincent van Gogh",
+            "inbound": 223
+          },
+          {
+            "start": "Isaac Newton",
+            "target": "Affandi",
+            "inbound": 76
+          },
+          {
+            "start": "Lionel Messi",
+            "target": "Ludwig van Beethoven",
+            "inbound": 241
+          },
+          {
+            "start": "Ludwig van Beethoven",
+            "target": "Gajah Mada",
+            "inbound": 205
+          },
+          {
+            "start": "Charlie Chaplin",
+            "target": "Thomas Edison",
+            "inbound": 131
+          },
+          {
+            "start": "Kartini",
+            "target": "Wolfgang Amadeus Mozart",
+            "inbound": 192
+          },
+          {
+            "start": "Lionel Messi",
+            "target": "Cut Nyak Dhien",
+            "inbound": 295
+          },
+          {
+            "start": "Pablo Picasso",
+            "target": "Leonardo da Vinci",
+            "inbound": 233
+          },
+          {
+            "start": "William Shakespeare",
+            "target": "Pramoedya Ananta Toer",
+            "inbound": 160
+          },
+          {
+            "start": "Lionel Messi",
+            "target": "Thomas Edison",
+            "inbound": 131
+          },
+          {
+            "start": "Pablo Picasso",
+            "target": "Wolfgang Amadeus Mozart",
+            "inbound": 192
+          },
+          {
+            "start": "William Shakespeare",
+            "target": "Freddie Mercury",
+            "inbound": 107
+          },
+          {
+            "start": "Charlie Chaplin",
+            "target": "Galileo Galilei",
+            "inbound": 277
+          },
+          {
+            "start": "Wage Rudolf Soepratman",
+            "target": "Vincent van Gogh",
+            "inbound": 223
+          },
+          {
+            "start": "Charlie Chaplin",
+            "target": "Pramoedya Ananta Toer",
+            "inbound": 160
+          },
+          {
+            "start": "Lionel Messi",
+            "target": "Chairil Anwar",
+            "inbound": 94
+          },
+          {
+            "start": "Albert Einstein",
+            "target": "Thomas Edison",
+            "inbound": 131
+          },
+          {
+            "start": "Freddie Mercury",
+            "target": "Chairil Anwar",
+            "inbound": 94
+          },
+          {
+            "start": "Wolfgang Amadeus Mozart",
+            "target": "Freddie Mercury",
+            "inbound": 107
+          },
+          {
+            "start": "Soekarno",
+            "target": "Susi Susanti",
+            "inbound": 127
+          },
+          {
+            "start": "Gajah Mada",
+            "target": "Raden Saleh",
+            "inbound": 145
+          },
+          {
+            "start": "Leonardo da Vinci",
+            "target": "Steve Jobs",
+            "inbound": 230
+          },
+          {
+            "start": "Mohammad Hatta",
+            "target": "Steve Jobs",
+            "inbound": 230
+          },
+          {
+            "start": "Nikola Tesla",
+            "target": "Chairil Anwar",
+            "inbound": 94
+          },
+          {
+            "start": "Michael Jackson",
+            "target": "Leonardo da Vinci",
+            "inbound": 233
+          },
+          {
+            "start": "William Shakespeare",
+            "target": "Gajah Mada",
+            "inbound": 205
+          },
+          {
+            "start": "Affandi",
+            "target": "Pablo Picasso",
+            "inbound": 157
+          },
+          {
+            "start": "Raden Saleh",
+            "target": "Freddie Mercury",
+            "inbound": 107
+          },
+          {
+            "start": "Ismail Marzuki",
+            "target": "Ludwig van Beethoven",
+            "inbound": 241
+          },
+          {
+            "start": "Marie Curie",
+            "target": "Susi Susanti",
+            "inbound": 127
+          },
+          {
+            "start": "Soekarno",
+            "target": "Leonardo da Vinci",
+            "inbound": 233
+          },
+          {
+            "start": "Pramoedya Ananta Toer",
+            "target": "Ludwig van Beethoven",
+            "inbound": 241
+          },
+          {
+            "start": "Charlie Chaplin",
+            "target": "Hayam Wuruk",
+            "inbound": 212
+          },
+          {
+            "start": "Cut Nyak Dhien",
+            "target": "Freddie Mercury",
+            "inbound": 107
+          },
+          {
+            "start": "Pablo Picasso",
+            "target": "Susi Susanti",
+            "inbound": 127
+          },
+          {
+            "start": "B. J. Habibie",
+            "target": "Raden Saleh",
+            "inbound": 145
+          },
+          {
+            "start": "Walt Disney",
+            "target": "Ludwig van Beethoven",
+            "inbound": 241
+          },
+          {
+            "start": "Pablo Picasso",
+            "target": "Pramoedya Ananta Toer",
+            "inbound": 160
+          },
+          {
+            "start": "Ismail Marzuki",
+            "target": "Raden Saleh",
+            "inbound": 145
+          },
+          {
+            "start": "Mohammad Hatta",
+            "target": "Vincent van Gogh",
+            "inbound": 223
+          },
+          {
+            "start": "Isaac Newton",
+            "target": "Gajah Mada",
+            "inbound": 205
+          },
+          {
+            "start": "Nikola Tesla",
+            "target": "Susi Susanti",
+            "inbound": 127
+          },
+          {
+            "start": "B. J. Habibie",
+            "target": "Affandi",
+            "inbound": 76
+          },
+          {
+            "start": "Albert Einstein",
+            "target": "Chairil Anwar",
+            "inbound": 94
+          },
+          {
+            "start": "Vincent van Gogh",
+            "target": "Gajah Mada",
+            "inbound": 205
+          },
+          {
+            "start": "Isaac Newton",
+            "target": "Pramoedya Ananta Toer",
+            "inbound": 160
+          },
+          {
+            "start": "Chairil Anwar",
+            "target": "Cut Nyak Dhien",
+            "inbound": 295
+          },
+          {
+            "start": "Albert Einstein",
+            "target": "Steve Jobs",
+            "inbound": 230
+          },
+          {
+            "start": "William Shakespeare",
+            "target": "Hayam Wuruk",
+            "inbound": 212
+          },
+          {
+            "start": "Michael Jackson",
+            "target": "Wage Rudolf Soepratman",
+            "inbound": 287
+          },
+          {
+            "start": "Wolfgang Amadeus Mozart",
+            "target": "Affandi",
+            "inbound": 76
+          },
+          {
+            "start": "Marie Curie",
+            "target": "Galileo Galilei",
+            "inbound": 277
+          },
+          {
+            "start": "Raden Saleh",
+            "target": "Thomas Edison",
+            "inbound": 131
+          },
+          {
+            "start": "Galileo Galilei",
+            "target": "Hayam Wuruk",
+            "inbound": 212
+          },
+          {
+            "start": "William Shakespeare",
+            "target": "Leonardo da Vinci",
+            "inbound": 233
+          },
+          {
+            "start": "Lionel Messi",
+            "target": "Galileo Galilei",
+            "inbound": 277
+          },
+          {
+            "start": "Wolfgang Amadeus Mozart",
+            "target": "Vincent van Gogh",
+            "inbound": 223
+          },
+          {
+            "start": "Ismail Marzuki",
+            "target": "Nikola Tesla",
+            "inbound": 141
+          }
+        ]
+      },
+      "fallbacks": {
+        "easy": "medium"
+      }
+    },
+    {
+      "id": "bawaan:makanan",
+      "name": "Makanan & Minuman",
+      "description": "Masakan Nusantara, jajanan, bumbu, dan minuman sehari-hari.",
+      "articles": [
+        "Nasi goreng",
+        "Rendang",
+        "Sate",
+        "Bakso",
+        "Gado-gado",
+        "Soto",
+        "Tempe",
+        "Tahu",
+        "Martabak",
+        "Rawon",
+        "Gudeg",
+        "Pempek",
+        "Nasi uduk",
+        "Kerupuk",
+        "Sambal",
+        "Kecap",
+        "Rujak",
+        "Klepon",
+        "Es cendol",
+        "Kopi",
+        "Teh",
+        "Mi instan",
+        "Durian",
+        "Mangga",
+        "Pisang",
+        "Kelapa",
+        "Beras",
+        "Cokelat",
+        "Keju",
+        "Roti",
+        "Piza",
+        "Sushi",
+        "Tumpeng",
+        "Lumpia",
+        "Siomai",
+        "Serabi",
+        "Onde-onde",
+        "Opor ayam",
+        "Coto makassar",
+        "Papeda",
+        "Dodol",
+        "Bika Ambon",
+        "Kue lapis",
+        "Masakan Minang"
+      ],
+      "pairs": {
+        "easy": [],
+        "medium": [
+          {
+            "start": "Coto makassar",
+            "target": "Beras",
+            "inbound": 631
+          },
+          {
+            "start": "Piza",
+            "target": "Cokelat",
+            "inbound": 470
+          },
+          {
+            "start": "Gudeg",
+            "target": "Mangga",
+            "inbound": 324
+          },
+          {
+            "start": "Roti",
+            "target": "Kerupuk",
+            "inbound": 651
+          },
+          {
+            "start": "Teh",
+            "target": "Gudeg",
+            "inbound": 663
+          },
+          {
+            "start": "Masakan Minang",
+            "target": "Teh",
+            "inbound": 551
+          },
+          {
+            "start": "Durian",
+            "target": "Keju",
+            "inbound": 651
+          },
+          {
+            "start": "Klepon",
+            "target": "Mangga",
+            "inbound": 324
+          },
+          {
+            "start": "Beras",
+            "target": "Sambal",
+            "inbound": 698
+          },
+          {
+            "start": "Piza",
+            "target": "Rawon",
+            "inbound": 574
+          },
+          {
+            "start": "Mi instan",
+            "target": "Tumpeng",
+            "inbound": 722
+          },
+          {
+            "start": "Teh",
+            "target": "Sate",
+            "inbound": 724
+          },
+          {
+            "start": "Beras",
+            "target": "Martabak",
+            "inbound": 587
+          },
+          {
+            "start": "Mangga",
+            "target": "Martabak",
+            "inbound": 587
+          },
+          {
+            "start": "Onde-onde",
+            "target": "Mangga",
+            "inbound": 324
+          },
+          {
+            "start": "Keju",
+            "target": "Cokelat",
+            "inbound": 470
+          },
+          {
+            "start": "Sate",
+            "target": "Teh",
+            "inbound": 551
+          },
+          {
+            "start": "Tumpeng",
+            "target": "Kelapa",
+            "inbound": 1210
+          },
+          {
+            "start": "Mangga",
+            "target": "Soto",
+            "inbound": 641
+          },
+          {
+            "start": "Mi instan",
+            "target": "Teh",
+            "inbound": 551
+          },
+          {
+            "start": "Sushi",
+            "target": "Nasi goreng",
+            "inbound": 664
+          },
+          {
+            "start": "Martabak",
+            "target": "Cokelat",
+            "inbound": 470
+          },
+          {
+            "start": "Bika Ambon",
+            "target": "Beras",
+            "inbound": 631
+          },
+          {
+            "start": "Papeda",
+            "target": "Durian",
+            "inbound": 344
+          },
+          {
+            "start": "Sushi",
+            "target": "Sambal",
+            "inbound": 698
+          },
+          {
+            "start": "Piza",
+            "target": "Rendang",
+            "inbound": 667
+          },
+          {
+            "start": "Nasi goreng",
+            "target": "Siomai",
+            "inbound": 554
+          },
+          {
+            "start": "Keju",
+            "target": "Sate",
+            "inbound": 724
+          },
+          {
+            "start": "Onde-onde",
+            "target": "Keju",
+            "inbound": 651
+          },
+          {
+            "start": "Rendang",
+            "target": "Cokelat",
+            "inbound": 470
+          },
+          {
+            "start": "Kue lapis",
+            "target": "Coto makassar",
+            "inbound": 542
+          },
+          {
+            "start": "Es cendol",
+            "target": "Pempek",
+            "inbound": 599
+          },
+          {
+            "start": "Beras",
+            "target": "Durian",
+            "inbound": 344
+          },
+          {
+            "start": "Es cendol",
+            "target": "Sambal",
+            "inbound": 698
+          },
+          {
+            "start": "Papeda",
+            "target": "Keju",
+            "inbound": 651
+          },
+          {
+            "start": "Piza",
+            "target": "Siomai",
+            "inbound": 554
+          },
+          {
+            "start": "Dodol",
+            "target": "Papeda",
+            "inbound": 564
+          },
+          {
+            "start": "Piza",
+            "target": "Bakso",
+            "inbound": 721
+          },
+          {
+            "start": "Kue lapis",
+            "target": "Gado-gado",
+            "inbound": 577
+          },
+          {
+            "start": "Sushi",
+            "target": "Onde-onde",
+            "inbound": 700
+          },
+          {
+            "start": "Es cendol",
+            "target": "Kopi",
+            "inbound": 1496
+          },
+          {
+            "start": "Cokelat",
+            "target": "Nasi goreng",
+            "inbound": 664
+          },
+          {
+            "start": "Es cendol",
+            "target": "Soto",
+            "inbound": 641
+          },
+          {
+            "start": "Durian",
+            "target": "Serabi",
+            "inbound": 695
+          },
+          {
+            "start": "Kerupuk",
+            "target": "Pisang",
+            "inbound": 588
+          },
+          {
+            "start": "Pisang",
+            "target": "Tempe",
+            "inbound": 717
+          },
+          {
+            "start": "Dodol",
+            "target": "Gado-gado",
+            "inbound": 577
+          },
+          {
+            "start": "Mi instan",
+            "target": "Papeda",
+            "inbound": 564
+          },
+          {
+            "start": "Kopi",
+            "target": "Papeda",
+            "inbound": 564
+          },
+          {
+            "start": "Kopi",
+            "target": "Opor ayam",
+            "inbound": 565
+          },
+          {
+            "start": "Dodol",
+            "target": "Opor ayam",
+            "inbound": 565
+          },
+          {
+            "start": "Es cendol",
+            "target": "Gudeg",
+            "inbound": 663
+          },
+          {
+            "start": "Pisang",
+            "target": "Serabi",
+            "inbound": 695
+          },
+          {
+            "start": "Pisang",
+            "target": "Kerupuk",
+            "inbound": 651
+          },
+          {
+            "start": "Tahu",
+            "target": "Rendang",
+            "inbound": 667
+          },
+          {
+            "start": "Siomai",
+            "target": "Durian",
+            "inbound": 344
+          },
+          {
+            "start": "Dodol",
+            "target": "Sambal",
+            "inbound": 698
+          },
+          {
+            "start": "Bika Ambon",
+            "target": "Kelapa",
+            "inbound": 1210
+          },
+          {
+            "start": "Nasi goreng",
+            "target": "Klepon",
+            "inbound": 610
+          },
+          {
+            "start": "Kopi",
+            "target": "Rujak",
+            "inbound": 639
+          }
+        ],
+        "hard": [
+          {
+            "start": "Piza",
+            "target": "Tahu",
+            "inbound": 248
+          },
+          {
+            "start": "Nasi goreng",
+            "target": "Sushi",
+            "inbound": 112
+          },
+          {
+            "start": "Masakan Minang",
+            "target": "Mi instan",
+            "inbound": 102
+          },
+          {
+            "start": "Martabak",
+            "target": "Piza",
+            "inbound": 87
+          },
+          {
+            "start": "Rendang",
+            "target": "Piza",
+            "inbound": 87
+          },
+          {
+            "start": "Papeda",
+            "target": "Dodol",
+            "inbound": 118
+          },
+          {
+            "start": "Rawon",
+            "target": "Mi instan",
+            "inbound": 102
+          },
+          {
+            "start": "Roti",
+            "target": "Kue lapis",
+            "inbound": 73
+          },
+          {
+            "start": "Sushi",
+            "target": "Kue lapis",
+            "inbound": 73
+          },
+          {
+            "start": "Bika Ambon",
+            "target": "Sushi",
+            "inbound": 112
+          },
+          {
+            "start": "Sate",
+            "target": "Tahu",
+            "inbound": 248
+          },
+          {
+            "start": "Coto makassar",
+            "target": "Piza",
+            "inbound": 87
+          },
+          {
+            "start": "Onde-onde",
+            "target": "Kue lapis",
+            "inbound": 73
+          },
+          {
+            "start": "Coto makassar",
+            "target": "Kue lapis",
+            "inbound": 73
+          },
+          {
+            "start": "Nasi goreng",
+            "target": "Piza",
+            "inbound": 87
+          },
+          {
+            "start": "Tumpeng",
+            "target": "Kecap",
+            "inbound": 155
+          },
+          {
+            "start": "Tahu",
+            "target": "Mi instan",
+            "inbound": 102
+          },
+          {
+            "start": "Onde-onde",
+            "target": "Dodol",
+            "inbound": 118
+          },
+          {
+            "start": "Pisang",
+            "target": "Bika Ambon",
+            "inbound": 52
+          },
+          {
+            "start": "Rendang",
+            "target": "Kue lapis",
+            "inbound": 73
+          },
+          {
+            "start": "Gado-gado",
+            "target": "Dodol",
+            "inbound": 118
+          },
+          {
+            "start": "Kelapa",
+            "target": "Mi instan",
+            "inbound": 102
+          },
+          {
+            "start": "Sushi",
+            "target": "Bika Ambon",
+            "inbound": 52
+          },
+          {
+            "start": "Coto makassar",
+            "target": "Kecap",
+            "inbound": 155
+          },
+          {
+            "start": "Dodol",
+            "target": "Bika Ambon",
+            "inbound": 52
+          },
+          {
+            "start": "Keju",
+            "target": "Bika Ambon",
+            "inbound": 52
+          },
+          {
+            "start": "Nasi uduk",
+            "target": "Sushi",
+            "inbound": 112
+          },
+          {
+            "start": "Kopi",
+            "target": "Mi instan",
+            "inbound": 102
+          },
+          {
+            "start": "Soto",
+            "target": "Dodol",
+            "inbound": 118
+          },
+          {
+            "start": "Papeda",
+            "target": "Tahu",
+            "inbound": 248
+          },
+          {
+            "start": "Kerupuk",
+            "target": "Kecap",
+            "inbound": 155
+          },
+          {
+            "start": "Lumpia",
+            "target": "Tahu",
+            "inbound": 248
+          },
+          {
+            "start": "Beras",
+            "target": "Kecap",
+            "inbound": 155
+          },
+          {
+            "start": "Sambal",
+            "target": "Kecap",
+            "inbound": 155
+          }
+        ],
+        "professional": [
+          {
+            "start": "Durian",
+            "target": "Tahu",
+            "inbound": 248
+          },
+          {
+            "start": "Opor ayam",
+            "target": "Piza",
+            "inbound": 87
+          },
+          {
+            "start": "Rawon",
+            "target": "Kecap",
+            "inbound": 155
+          },
+          {
+            "start": "Cokelat",
+            "target": "Bika Ambon",
+            "inbound": 52
+          },
+          {
+            "start": "Piza",
+            "target": "Tahu",
+            "inbound": 248
+          },
+          {
+            "start": "Es cendol",
+            "target": "Sushi",
+            "inbound": 112
+          },
+          {
+            "start": "Pempek",
+            "target": "Tahu",
+            "inbound": 248
+          },
+          {
+            "start": "Dodol",
+            "target": "Mi instan",
+            "inbound": 102
+          },
+          {
+            "start": "Papeda",
+            "target": "Sushi",
+            "inbound": 112
+          },
+          {
+            "start": "Sushi",
+            "target": "Bika Ambon",
+            "inbound": 52
+          },
+          {
+            "start": "Pisang",
+            "target": "Piza",
+            "inbound": 87
+          },
+          {
+            "start": "Dodol",
+            "target": "Tahu",
+            "inbound": 248
+          },
+          {
+            "start": "Papeda",
+            "target": "Tahu",
+            "inbound": 248
+          },
+          {
+            "start": "Kecap",
+            "target": "Dodol",
+            "inbound": 118
+          },
+          {
+            "start": "Bakso",
+            "target": "Mi instan",
+            "inbound": 102
+          },
+          {
+            "start": "Klepon",
+            "target": "Mi instan",
+            "inbound": 102
+          },
+          {
+            "start": "Teh",
+            "target": "Kecap",
+            "inbound": 155
+          },
+          {
+            "start": "Sate",
+            "target": "Dodol",
+            "inbound": 118
+          },
+          {
+            "start": "Pisang",
+            "target": "Mi instan",
+            "inbound": 102
+          },
+          {
+            "start": "Siomai",
+            "target": "Kue lapis",
+            "inbound": 73
+          },
+          {
+            "start": "Kerupuk",
+            "target": "Kecap",
+            "inbound": 155
+          },
+          {
+            "start": "Kue lapis",
+            "target": "Bika Ambon",
+            "inbound": 52
+          },
+          {
+            "start": "Nasi goreng",
+            "target": "Piza",
+            "inbound": 87
+          },
+          {
+            "start": "Kopi",
+            "target": "Sushi",
+            "inbound": 112
+          },
+          {
+            "start": "Gado-gado",
+            "target": "Sushi",
+            "inbound": 112
+          },
+          {
+            "start": "Kecap",
+            "target": "Piza",
+            "inbound": 87
+          },
+          {
+            "start": "Masakan Minang",
+            "target": "Mi instan",
+            "inbound": 102
+          },
+          {
+            "start": "Coto makassar",
+            "target": "Dodol",
+            "inbound": 118
+          },
+          {
+            "start": "Pisang",
+            "target": "Bika Ambon",
+            "inbound": 52
+          },
+          {
+            "start": "Nasi goreng",
+            "target": "Kue lapis",
+            "inbound": 73
+          },
+          {
+            "start": "Teh",
+            "target": "Bika Ambon",
+            "inbound": 52
+          },
+          {
+            "start": "Masakan Minang",
+            "target": "Kue lapis",
+            "inbound": 73
+          },
+          {
+            "start": "Rendang",
+            "target": "Kue lapis",
+            "inbound": 73
+          }
+        ]
+      },
+      "fallbacks": {
+        "easy": "medium"
+      }
+    },
+    {
+      "id": "bawaan:sains",
+      "name": "Sains",
+      "description": "Fisika, kimia, biologi, matematika, dan tata surya.",
+      "articles": [
+        "Fotosintesis",
+        "Gravitasi",
+        "Atom",
+        "Teorema Pythagoras",
+        "Tata Surya",
+        "Bulan",
+        "Matahari",
+        "Mars",
+        "Jupiter",
+        "Saturnus",
+        "Listrik",
+        "Magnet",
+        "Cahaya",
+        "Oksigen",
+        "Karbon dioksida",
+        "Teori relativitas",
+        "Lubang hitam",
+        "Gerhana matahari",
+        "Pelangi",
+        "Kalkulus",
+        "Bilangan prima",
+        "Pi",
+        "Fisika",
+        "Kimia",
+        "Biologi",
+        "Matematika",
+        "Tabel periodik",
+        "Bima Sakti",
+        "Komet"
+      ],
+      "pairs": {
+        "easy": [
+          {
+            "start": "Tata Surya",
+            "target": "Fisika",
+            "inbound": 2637
+          },
+          {
+            "start": "Atom",
+            "target": "Fisika",
+            "inbound": 2637
+          },
+          {
+            "start": "Saturnus",
+            "target": "Fisika",
+            "inbound": 2637
+          },
+          {
+            "start": "Lubang hitam",
+            "target": "Fisika",
+            "inbound": 2637
+          },
+          {
+            "start": "Karbon dioksida",
+            "target": "Matahari",
+            "inbound": 17359
+          },
+          {
+            "start": "Matematika",
+            "target": "Matahari",
+            "inbound": 17359
+          },
+          {
+            "start": "Saturnus",
+            "target": "Matematika",
+            "inbound": 2218
+          },
+          {
+            "start": "Bulan",
+            "target": "Matematika",
+            "inbound": 2218
+          },
+          {
+            "start": "Pi",
+            "target": "Oksigen",
+            "inbound": 8608
+          },
+          {
+            "start": "Magnet",
+            "target": "Matahari",
+            "inbound": 17359
+          },
+          {
+            "start": "Oksigen",
+            "target": "Kimia",
+            "inbound": 2838
+          },
+          {
+            "start": "Matahari",
+            "target": "Kimia",
+            "inbound": 2838
+          },
+          {
+            "start": "Gerhana matahari",
+            "target": "Fisika",
+            "inbound": 2637
+          },
+          {
+            "start": "Lubang hitam",
+            "target": "Kimia",
+            "inbound": 2838
+          },
+          {
+            "start": "Matematika",
+            "target": "Kimia",
+            "inbound": 2838
+          },
+          {
+            "start": "Atom",
+            "target": "Matematika",
+            "inbound": 2218
+          },
+          {
+            "start": "Teori relativitas",
+            "target": "Oksigen",
+            "inbound": 8608
+          },
+          {
+            "start": "Karbon dioksida",
+            "target": "Kimia",
+            "inbound": 2838
+          },
+          {
+            "start": "Listrik",
+            "target": "Oksigen",
+            "inbound": 8608
+          },
+          {
+            "start": "Gravitasi",
+            "target": "Oksigen",
+            "inbound": 8608
+          },
+          {
+            "start": "Teorema Pythagoras",
+            "target": "Matahari",
+            "inbound": 17359
+          }
+        ],
+        "medium": [
+          {
+            "start": "Komet",
+            "target": "Bulan",
+            "inbound": 1075
+          },
+          {
+            "start": "Biologi",
+            "target": "Bulan",
+            "inbound": 1075
+          },
+          {
+            "start": "Teorema Pythagoras",
+            "target": "Mars",
+            "inbound": 706
+          },
+          {
+            "start": "Lubang hitam",
+            "target": "Cahaya",
+            "inbound": 547
+          },
+          {
+            "start": "Lubang hitam",
+            "target": "Tata Surya",
+            "inbound": 606
+          },
+          {
+            "start": "Cahaya",
+            "target": "Bulan",
+            "inbound": 1075
+          },
+          {
+            "start": "Bilangan prima",
+            "target": "Listrik",
+            "inbound": 747
+          },
+          {
+            "start": "Teorema Pythagoras",
+            "target": "Cahaya",
+            "inbound": 547
+          },
+          {
+            "start": "Teorema Pythagoras",
+            "target": "Biologi",
+            "inbound": 1956
+          },
+          {
+            "start": "Bilangan prima",
+            "target": "Saturnus",
+            "inbound": 388
+          },
+          {
+            "start": "Fotosintesis",
+            "target": "Bima Sakti",
+            "inbound": 403
+          },
+          {
+            "start": "Fisika",
+            "target": "Karbon dioksida",
+            "inbound": 1131
+          },
+          {
+            "start": "Bilangan prima",
+            "target": "Bima Sakti",
+            "inbound": 403
+          },
+          {
+            "start": "Kimia",
+            "target": "Mars",
+            "inbound": 706
+          },
+          {
+            "start": "Matematika",
+            "target": "Bulan",
+            "inbound": 1075
+          },
+          {
+            "start": "Matematika",
+            "target": "Bima Sakti",
+            "inbound": 403
+          },
+          {
+            "start": "Bilangan prima",
+            "target": "Karbon dioksida",
+            "inbound": 1131
+          },
+          {
+            "start": "Bilangan prima",
+            "target": "Tata Surya",
+            "inbound": 606
+          },
+          {
+            "start": "Matahari",
+            "target": "Atom",
+            "inbound": 742
+          },
+          {
+            "start": "Tabel periodik",
+            "target": "Karbon dioksida",
+            "inbound": 1131
+          },
+          {
+            "start": "Kimia",
+            "target": "Saturnus",
+            "inbound": 388
+          },
+          {
+            "start": "Pelangi",
+            "target": "Tata Surya",
+            "inbound": 606
+          },
+          {
+            "start": "Karbon dioksida",
+            "target": "Jupiter",
+            "inbound": 534
+          },
+          {
+            "start": "Biologi",
+            "target": "Tabel periodik",
+            "inbound": 365
+          },
+          {
+            "start": "Karbon dioksida",
+            "target": "Gravitasi",
+            "inbound": 491
+          },
+          {
+            "start": "Bulan",
+            "target": "Biologi",
+            "inbound": 1956
+          },
+          {
+            "start": "Magnet",
+            "target": "Fotosintesis",
+            "inbound": 491
+          },
+          {
+            "start": "Matematika",
+            "target": "Cahaya",
+            "inbound": 547
+          },
+          {
+            "start": "Fisika",
+            "target": "Mars",
+            "inbound": 706
+          },
+          {
+            "start": "Pelangi",
+            "target": "Listrik",
+            "inbound": 747
+          },
+          {
+            "start": "Cahaya",
+            "target": "Bima Sakti",
+            "inbound": 403
+          },
+          {
+            "start": "Listrik",
+            "target": "Fotosintesis",
+            "inbound": 491
+          },
+          {
+            "start": "Kalkulus",
+            "target": "Bima Sakti",
+            "inbound": 403
+          },
+          {
+            "start": "Saturnus",
+            "target": "Fotosintesis",
+            "inbound": 491
+          },
+          {
+            "start": "Fotosintesis",
+            "target": "Listrik",
+            "inbound": 747
+          },
+          {
+            "start": "Listrik",
+            "target": "Tabel periodik",
+            "inbound": 365
+          },
+          {
+            "start": "Magnet",
+            "target": "Komet",
+            "inbound": 338
+          },
+          {
+            "start": "Magnet",
+            "target": "Biologi",
+            "inbound": 1956
+          },
+          {
+            "start": "Matematika",
+            "target": "Atom",
+            "inbound": 742
+          },
+          {
+            "start": "Pi",
+            "target": "Tabel periodik",
+            "inbound": 365
+          },
+          {
+            "start": "Saturnus",
+            "target": "Tabel periodik",
+            "inbound": 365
+          },
+          {
+            "start": "Mars",
+            "target": "Atom",
+            "inbound": 742
+          },
+          {
+            "start": "Pi",
+            "target": "Saturnus",
+            "inbound": 388
+          },
+          {
+            "start": "Kalkulus",
+            "target": "Atom",
+            "inbound": 742
+          },
+          {
+            "start": "Gravitasi",
+            "target": "Komet",
+            "inbound": 338
+          },
+          {
+            "start": "Pi",
+            "target": "Jupiter",
+            "inbound": 534
+          },
+          {
+            "start": "Gerhana matahari",
+            "target": "Mars",
+            "inbound": 706
+          },
+          {
+            "start": "Pelangi",
+            "target": "Komet",
+            "inbound": 338
+          },
+          {
+            "start": "Oksigen",
+            "target": "Komet",
+            "inbound": 338
+          },
+          {
+            "start": "Matematika",
+            "target": "Tata Surya",
+            "inbound": 606
+          },
+          {
+            "start": "Magnet",
+            "target": "Jupiter",
+            "inbound": 534
+          },
+          {
+            "start": "Magnet",
+            "target": "Tata Surya",
+            "inbound": 606
+          },
+          {
+            "start": "Gerhana matahari",
+            "target": "Jupiter",
+            "inbound": 534
+          },
+          {
+            "start": "Gravitasi",
+            "target": "Jupiter",
+            "inbound": 534
+          },
+          {
+            "start": "Pelangi",
+            "target": "Gravitasi",
+            "inbound": 491
+          },
+          {
+            "start": "Teorema Pythagoras",
+            "target": "Gravitasi",
+            "inbound": 491
+          },
+          {
+            "start": "Teorema Pythagoras",
+            "target": "Atom",
+            "inbound": 742
+          }
+        ],
+        "hard": [
+          {
+            "start": "Gerhana matahari",
+            "target": "Pelangi",
+            "inbound": 92
+          },
+          {
+            "start": "Tata Surya",
+            "target": "Pelangi",
+            "inbound": 92
+          },
+          {
+            "start": "Atom",
+            "target": "Pelangi",
+            "inbound": 92
+          },
+          {
+            "start": "Bulan",
+            "target": "Bilangan prima",
+            "inbound": 246
+          },
+          {
+            "start": "Kalkulus",
+            "target": "Gerhana matahari",
+            "inbound": 169
+          },
+          {
+            "start": "Gravitasi",
+            "target": "Pelangi",
+            "inbound": 92
+          },
+          {
+            "start": "Cahaya",
+            "target": "Teorema Pythagoras",
+            "inbound": 123
+          },
+          {
+            "start": "Bilangan prima",
+            "target": "Pi",
+            "inbound": 151
+          },
+          {
+            "start": "Karbon dioksida",
+            "target": "Bilangan prima",
+            "inbound": 246
+          },
+          {
+            "start": "Gravitasi",
+            "target": "Teorema Pythagoras",
+            "inbound": 123
+          },
+          {
+            "start": "Matematika",
+            "target": "Pelangi",
+            "inbound": 92
+          },
+          {
+            "start": "Gravitasi",
+            "target": "Teori relativitas",
+            "inbound": 138
+          },
+          {
+            "start": "Kimia",
+            "target": "Lubang hitam",
+            "inbound": 241
+          },
+          {
+            "start": "Bima Sakti",
+            "target": "Teori relativitas",
+            "inbound": 138
+          },
+          {
+            "start": "Karbon dioksida",
+            "target": "Teorema Pythagoras",
+            "inbound": 123
+          },
+          {
+            "start": "Fisika",
+            "target": "Pi",
+            "inbound": 151
+          },
+          {
+            "start": "Komet",
+            "target": "Gerhana matahari",
+            "inbound": 169
+          },
+          {
+            "start": "Komet",
+            "target": "Kalkulus",
+            "inbound": 261
+          },
+          {
+            "start": "Teori relativitas",
+            "target": "Magnet",
+            "inbound": 150
+          },
+          {
+            "start": "Oksigen",
+            "target": "Kalkulus",
+            "inbound": 261
+          },
+          {
+            "start": "Listrik",
+            "target": "Lubang hitam",
+            "inbound": 241
+          },
+          {
+            "start": "Atom",
+            "target": "Teorema Pythagoras",
+            "inbound": 123
+          },
+          {
+            "start": "Teorema Pythagoras",
+            "target": "Magnet",
+            "inbound": 150
+          },
+          {
+            "start": "Gravitasi",
+            "target": "Kalkulus",
+            "inbound": 261
+          },
+          {
+            "start": "Karbon dioksida",
+            "target": "Lubang hitam",
+            "inbound": 241
+          },
+          {
+            "start": "Gravitasi",
+            "target": "Bilangan prima",
+            "inbound": 246
+          },
+          {
+            "start": "Kalkulus",
+            "target": "Teori relativitas",
+            "inbound": 138
+          },
+          {
+            "start": "Saturnus",
+            "target": "Bilangan prima",
+            "inbound": 246
+          },
+          {
+            "start": "Biologi",
+            "target": "Pi",
+            "inbound": 151
+          },
+          {
+            "start": "Kimia",
+            "target": "Pi",
+            "inbound": 151
+          },
+          {
+            "start": "Jupiter",
+            "target": "Pi",
+            "inbound": 151
+          },
+          {
+            "start": "Matahari",
+            "target": "Teori relativitas",
+            "inbound": 138
+          },
+          {
+            "start": "Bulan",
+            "target": "Magnet",
+            "inbound": 150
+          },
+          {
+            "start": "Karbon dioksida",
+            "target": "Magnet",
+            "inbound": 150
+          },
+          {
+            "start": "Biologi",
+            "target": "Magnet",
+            "inbound": 150
+          },
+          {
+            "start": "Fotosintesis",
+            "target": "Lubang hitam",
+            "inbound": 241
+          },
+          {
+            "start": "Oksigen",
+            "target": "Gerhana matahari",
+            "inbound": 169
+          },
+          {
+            "start": "Komet",
+            "target": "Lubang hitam",
+            "inbound": 241
+          },
+          {
+            "start": "Bima Sakti",
+            "target": "Gerhana matahari",
+            "inbound": 169
+          }
+        ],
+        "professional": [
+          {
+            "start": "Biologi",
+            "target": "Magnet",
+            "inbound": 150
+          },
+          {
+            "start": "Atom",
+            "target": "Pi",
+            "inbound": 151
+          },
+          {
+            "start": "Gerhana matahari",
+            "target": "Lubang hitam",
+            "inbound": 241
+          },
+          {
+            "start": "Teori relativitas",
+            "target": "Pelangi",
+            "inbound": 92
+          },
+          {
+            "start": "Fotosintesis",
+            "target": "Teori relativitas",
+            "inbound": 138
+          },
+          {
+            "start": "Cahaya",
+            "target": "Kalkulus",
+            "inbound": 261
+          },
+          {
+            "start": "Mars",
+            "target": "Magnet",
+            "inbound": 150
+          },
+          {
+            "start": "Teori relativitas",
+            "target": "Kalkulus",
+            "inbound": 261
+          },
+          {
+            "start": "Pelangi",
+            "target": "Teori relativitas",
+            "inbound": 138
+          },
+          {
+            "start": "Oksigen",
+            "target": "Bilangan prima",
+            "inbound": 246
+          },
+          {
+            "start": "Magnet",
+            "target": "Pi",
+            "inbound": 151
+          },
+          {
+            "start": "Tata Surya",
+            "target": "Teorema Pythagoras",
+            "inbound": 123
+          },
+          {
+            "start": "Pi",
+            "target": "Magnet",
+            "inbound": 150
+          },
+          {
+            "start": "Bulan",
+            "target": "Pelangi",
+            "inbound": 92
+          },
+          {
+            "start": "Gerhana matahari",
+            "target": "Pi",
+            "inbound": 151
+          },
+          {
+            "start": "Matahari",
+            "target": "Lubang hitam",
+            "inbound": 241
+          },
+          {
+            "start": "Matahari",
+            "target": "Pelangi",
+            "inbound": 92
+          },
+          {
+            "start": "Teorema Pythagoras",
+            "target": "Pelangi",
+            "inbound": 92
+          },
+          {
+            "start": "Biologi",
+            "target": "Bilangan prima",
+            "inbound": 246
+          },
+          {
+            "start": "Jupiter",
+            "target": "Lubang hitam",
+            "inbound": 241
+          },
+          {
+            "start": "Matahari",
+            "target": "Teori relativitas",
+            "inbound": 138
+          },
+          {
+            "start": "Bilangan prima",
+            "target": "Pi",
+            "inbound": 151
+          },
+          {
+            "start": "Bulan",
+            "target": "Lubang hitam",
+            "inbound": 241
+          },
+          {
+            "start": "Bilangan prima",
+            "target": "Gerhana matahari",
+            "inbound": 169
+          },
+          {
+            "start": "Komet",
+            "target": "Kalkulus",
+            "inbound": 261
+          },
+          {
+            "start": "Magnet",
+            "target": "Gerhana matahari",
+            "inbound": 169
+          },
+          {
+            "start": "Mars",
+            "target": "Teorema Pythagoras",
+            "inbound": 123
+          },
+          {
+            "start": "Mars",
+            "target": "Kalkulus",
+            "inbound": 261
+          },
+          {
+            "start": "Gravitasi",
+            "target": "Kalkulus",
+            "inbound": 261
+          },
+          {
+            "start": "Matahari",
+            "target": "Teorema Pythagoras",
+            "inbound": 123
+          },
+          {
+            "start": "Bima Sakti",
+            "target": "Teorema Pythagoras",
+            "inbound": 123
+          },
+          {
+            "start": "Kimia",
+            "target": "Lubang hitam",
+            "inbound": 241
+          },
+          {
+            "start": "Cahaya",
+            "target": "Gerhana matahari",
+            "inbound": 169
+          },
+          {
+            "start": "Jupiter",
+            "target": "Bilangan prima",
+            "inbound": 246
+          }
+        ]
+      },
+      "fallbacks": {}
+    },
+    {
+      "id": "bawaan:sejarah",
+      "name": "Sejarah",
+      "description": "Kerajaan, peristiwa, dan bangunan bersejarah.",
+      "articles": [
+        "Majapahit",
+        "Sriwijaya",
+        "Borobudur",
+        "Candi Prambanan",
+        "Proklamasi Kemerdekaan Indonesia",
+        "Sumpah Pemuda",
+        "Singasari",
+        "Tarumanagara",
+        "Mesir Kuno",
+        "Piramida Agung Giza",
+        "Kekaisaran Romawi",
+        "Tembok Besar Tiongkok",
+        "Revolusi Industri",
+        "Renaisans",
+        "RMS Titanic",
+        "Apollo 11",
+        "Konferensi Asia–Afrika",
+        "Jalur Sutra",
+        "Viking",
+        "Stonehenge",
+        "Machu Picchu",
+        "Koloseum",
+        "Benteng Rotterdam"
+      ],
+      "pairs": {
+        "easy": [],
+        "medium": [
+          {
+            "start": "Apollo 11",
+            "target": "Renaisans",
+            "inbound": 749
+          },
+          {
+            "start": "Candi Prambanan",
+            "target": "Viking",
+            "inbound": 350
+          },
+          {
+            "start": "Tarumanagara",
+            "target": "Borobudur",
+            "inbound": 682
+          },
+          {
+            "start": "Kekaisaran Romawi",
+            "target": "Renaisans",
+            "inbound": 749
+          },
+          {
+            "start": "Tembok Besar Tiongkok",
+            "target": "Candi Prambanan",
+            "inbound": 577
+          },
+          {
+            "start": "Machu Picchu",
+            "target": "Sriwijaya",
+            "inbound": 701
+          },
+          {
+            "start": "Renaisans",
+            "target": "Borobudur",
+            "inbound": 682
+          },
+          {
+            "start": "Renaisans",
+            "target": "Viking",
+            "inbound": 350
+          },
+          {
+            "start": "Revolusi Industri",
+            "target": "Sriwijaya",
+            "inbound": 701
+          },
+          {
+            "start": "Renaisans",
+            "target": "Sriwijaya",
+            "inbound": 701
+          },
+          {
+            "start": "Tembok Besar Tiongkok",
+            "target": "Borobudur",
+            "inbound": 682
+          },
+          {
+            "start": "Koloseum",
+            "target": "Jalur Sutra",
+            "inbound": 357
+          },
+          {
+            "start": "Benteng Rotterdam",
+            "target": "Mesir Kuno",
+            "inbound": 1194
+          },
+          {
+            "start": "Candi Prambanan",
+            "target": "Proklamasi Kemerdekaan Indonesia",
+            "inbound": 1138
+          },
+          {
+            "start": "Candi Prambanan",
+            "target": "Tarumanagara",
+            "inbound": 313
+          },
+          {
+            "start": "Viking",
+            "target": "Sriwijaya",
+            "inbound": 701
+          },
+          {
+            "start": "Revolusi Industri",
+            "target": "Tarumanagara",
+            "inbound": 313
+          },
+          {
+            "start": "Mesir Kuno",
+            "target": "Borobudur",
+            "inbound": 682
+          },
+          {
+            "start": "Mesir Kuno",
+            "target": "Jalur Sutra",
+            "inbound": 357
+          },
+          {
+            "start": "Candi Prambanan",
+            "target": "Mesir Kuno",
+            "inbound": 1194
+          },
+          {
+            "start": "Jalur Sutra",
+            "target": "Tarumanagara",
+            "inbound": 313
+          },
+          {
+            "start": "Majapahit",
+            "target": "Revolusi Industri",
+            "inbound": 650
+          },
+          {
+            "start": "Proklamasi Kemerdekaan Indonesia",
+            "target": "Viking",
+            "inbound": 350
+          },
+          {
+            "start": "Machu Picchu",
+            "target": "Mesir Kuno",
+            "inbound": 1194
+          },
+          {
+            "start": "Benteng Rotterdam",
+            "target": "Majapahit",
+            "inbound": 1383
+          },
+          {
+            "start": "RMS Titanic",
+            "target": "Proklamasi Kemerdekaan Indonesia",
+            "inbound": 1138
+          },
+          {
+            "start": "RMS Titanic",
+            "target": "Tarumanagara",
+            "inbound": 313
+          },
+          {
+            "start": "Piramida Agung Giza",
+            "target": "Borobudur",
+            "inbound": 682
+          },
+          {
+            "start": "Piramida Agung Giza",
+            "target": "Jalur Sutra",
+            "inbound": 357
+          },
+          {
+            "start": "Piramida Agung Giza",
+            "target": "Sriwijaya",
+            "inbound": 701
+          },
+          {
+            "start": "Koloseum",
+            "target": "Proklamasi Kemerdekaan Indonesia",
+            "inbound": 1138
+          },
+          {
+            "start": "Majapahit",
+            "target": "Proklamasi Kemerdekaan Indonesia",
+            "inbound": 1138
+          },
+          {
+            "start": "Konferensi Asia–Afrika",
+            "target": "Viking",
+            "inbound": 350
+          },
+          {
+            "start": "RMS Titanic",
+            "target": "Revolusi Industri",
+            "inbound": 650
+          },
+          {
+            "start": "Stonehenge",
+            "target": "Majapahit",
+            "inbound": 1383
+          },
+          {
+            "start": "Stonehenge",
+            "target": "Revolusi Industri",
+            "inbound": 650
+          },
+          {
+            "start": "Apollo 11",
+            "target": "Majapahit",
+            "inbound": 1383
+          },
+          {
+            "start": "Apollo 11",
+            "target": "Jalur Sutra",
+            "inbound": 357
+          }
+        ],
+        "hard": [
+          {
+            "start": "Mesir Kuno",
+            "target": "Sumpah Pemuda",
+            "inbound": 157
+          },
+          {
+            "start": "Koloseum",
+            "target": "Apollo 11",
+            "inbound": 151
+          },
+          {
+            "start": "Renaisans",
+            "target": "Sumpah Pemuda",
+            "inbound": 157
+          },
+          {
+            "start": "RMS Titanic",
+            "target": "Sumpah Pemuda",
+            "inbound": 157
+          },
+          {
+            "start": "Stonehenge",
+            "target": "Sumpah Pemuda",
+            "inbound": 157
+          },
+          {
+            "start": "RMS Titanic",
+            "target": "Tembok Besar Tiongkok",
+            "inbound": 135
+          },
+          {
+            "start": "Viking",
+            "target": "Piramida Agung Giza",
+            "inbound": 67
+          },
+          {
+            "start": "Singasari",
+            "target": "RMS Titanic",
+            "inbound": 150
+          },
+          {
+            "start": "Viking",
+            "target": "Tembok Besar Tiongkok",
+            "inbound": 135
+          },
+          {
+            "start": "Machu Picchu",
+            "target": "Konferensi Asia–Afrika",
+            "inbound": 228
+          },
+          {
+            "start": "Konferensi Asia–Afrika",
+            "target": "RMS Titanic",
+            "inbound": 150
+          },
+          {
+            "start": "Sumpah Pemuda",
+            "target": "Stonehenge",
+            "inbound": 62
+          },
+          {
+            "start": "Candi Prambanan",
+            "target": "Apollo 11",
+            "inbound": 151
+          },
+          {
+            "start": "Tembok Besar Tiongkok",
+            "target": "Stonehenge",
+            "inbound": 62
+          },
+          {
+            "start": "Borobudur",
+            "target": "Konferensi Asia–Afrika",
+            "inbound": 228
+          },
+          {
+            "start": "Stonehenge",
+            "target": "Tembok Besar Tiongkok",
+            "inbound": 135
+          },
+          {
+            "start": "Stonehenge",
+            "target": "RMS Titanic",
+            "inbound": 150
+          },
+          {
+            "start": "Jalur Sutra",
+            "target": "Konferensi Asia–Afrika",
+            "inbound": 228
+          },
+          {
+            "start": "Proklamasi Kemerdekaan Indonesia",
+            "target": "Tembok Besar Tiongkok",
+            "inbound": 135
+          },
+          {
+            "start": "Apollo 11",
+            "target": "Piramida Agung Giza",
+            "inbound": 67
+          },
+          {
+            "start": "Mesir Kuno",
+            "target": "Konferensi Asia–Afrika",
+            "inbound": 228
+          },
+          {
+            "start": "Proklamasi Kemerdekaan Indonesia",
+            "target": "Piramida Agung Giza",
+            "inbound": 67
+          },
+          {
+            "start": "Piramida Agung Giza",
+            "target": "Apollo 11",
+            "inbound": 151
+          },
+          {
+            "start": "Proklamasi Kemerdekaan Indonesia",
+            "target": "Apollo 11",
+            "inbound": 151
+          },
+          {
+            "start": "Revolusi Industri",
+            "target": "Piramida Agung Giza",
+            "inbound": 67
+          },
+          {
+            "start": "Jalur Sutra",
+            "target": "Singasari",
+            "inbound": 292
+          },
+          {
+            "start": "Kekaisaran Romawi",
+            "target": "Singasari",
+            "inbound": 292
+          },
+          {
+            "start": "Candi Prambanan",
+            "target": "Singasari",
+            "inbound": 292
+          },
+          {
+            "start": "Mesir Kuno",
+            "target": "Singasari",
+            "inbound": 292
+          }
+        ],
+        "professional": [
+          {
+            "start": "Sumpah Pemuda",
+            "target": "Piramida Agung Giza",
+            "inbound": 67
+          },
+          {
+            "start": "RMS Titanic",
+            "target": "Konferensi Asia–Afrika",
+            "inbound": 228
+          },
+          {
+            "start": "Majapahit",
+            "target": "Apollo 11",
+            "inbound": 151
+          },
+          {
+            "start": "Tarumanagara",
+            "target": "Apollo 11",
+            "inbound": 151
+          },
+          {
+            "start": "Kekaisaran Romawi",
+            "target": "Sumpah Pemuda",
+            "inbound": 157
+          },
+          {
+            "start": "Piramida Agung Giza",
+            "target": "RMS Titanic",
+            "inbound": 150
+          },
+          {
+            "start": "Machu Picchu",
+            "target": "Piramida Agung Giza",
+            "inbound": 67
+          },
+          {
+            "start": "Stonehenge",
+            "target": "Sumpah Pemuda",
+            "inbound": 157
+          },
+          {
+            "start": "RMS Titanic",
+            "target": "Sumpah Pemuda",
+            "inbound": 157
+          },
+          {
+            "start": "Revolusi Industri",
+            "target": "RMS Titanic",
+            "inbound": 150
+          },
+          {
+            "start": "Konferensi Asia–Afrika",
+            "target": "Stonehenge",
+            "inbound": 62
+          },
+          {
+            "start": "Proklamasi Kemerdekaan Indonesia",
+            "target": "Apollo 11",
+            "inbound": 151
+          },
+          {
+            "start": "Majapahit",
+            "target": "RMS Titanic",
+            "inbound": 150
+          },
+          {
+            "start": "Jalur Sutra",
+            "target": "Piramida Agung Giza",
+            "inbound": 67
+          },
+          {
+            "start": "Apollo 11",
+            "target": "Piramida Agung Giza",
+            "inbound": 67
+          },
+          {
+            "start": "Sriwijaya",
+            "target": "Konferensi Asia–Afrika",
+            "inbound": 228
+          },
+          {
+            "start": "Proklamasi Kemerdekaan Indonesia",
+            "target": "Tembok Besar Tiongkok",
+            "inbound": 135
+          },
+          {
+            "start": "Apollo 11",
+            "target": "Tembok Besar Tiongkok",
+            "inbound": 135
+          },
+          {
+            "start": "Renaisans",
+            "target": "Stonehenge",
+            "inbound": 62
+          },
+          {
+            "start": "Machu Picchu",
+            "target": "Singasari",
+            "inbound": 292
+          },
+          {
+            "start": "Renaisans",
+            "target": "Singasari",
+            "inbound": 292
+          },
+          {
+            "start": "Majapahit",
+            "target": "Konferensi Asia–Afrika",
+            "inbound": 228
+          },
+          {
+            "start": "Kekaisaran Romawi",
+            "target": "Singasari",
+            "inbound": 292
+          },
+          {
+            "start": "Candi Prambanan",
+            "target": "Sumpah Pemuda",
+            "inbound": 157
+          },
+          {
+            "start": "Singasari",
+            "target": "Stonehenge",
+            "inbound": 62
+          },
+          {
+            "start": "Koloseum",
+            "target": "Singasari",
+            "inbound": 292
+          },
+          {
+            "start": "Stonehenge",
+            "target": "Konferensi Asia–Afrika",
+            "inbound": 228
+          },
+          {
+            "start": "Koloseum",
+            "target": "Tembok Besar Tiongkok",
+            "inbound": 135
+          },
+          {
+            "start": "Tarumanagara",
+            "target": "Tembok Besar Tiongkok",
+            "inbound": 135
+          },
+          {
+            "start": "Kekaisaran Romawi",
+            "target": "Tembok Besar Tiongkok",
+            "inbound": 135
+          }
+        ]
+      },
+      "fallbacks": {
+        "easy": "medium"
+      }
+    },
+    {
+      "id": "bawaan:olahraga",
+      "name": "Olahraga",
+      "description": "Cabang olahraga, kejuaraan, dan pesta olahraga.",
+      "articles": [
+        "Sepak bola",
+        "Bulu tangkis",
+        "Bola basket",
+        "Bola voli",
+        "Tenis",
+        "Pencak silat",
+        "Berenang",
+        "Atletik",
+        "Olimpiade",
+        "Piala Dunia FIFA",
+        "Pesta Olahraga Asia",
+        "Pesta Olahraga Asia Tenggara",
+        "Catur",
+        "Formula Satu",
+        "Tenis meja",
+        "Sepak takraw",
+        "Golf",
+        "Panahan",
+        "Karate",
+        "Taekwondo",
+        "Tinju",
+        "Maraton",
+        "Selancar",
+        "Piala Thomas",
+        "Liga Utama Inggris",
+        "Panjat tebing"
+      ],
+      "pairs": {
+        "easy": [
+          {
+            "start": "Panahan",
+            "target": "Sepak bola",
+            "inbound": 24743
+          },
+          {
+            "start": "Tenis meja",
+            "target": "Sepak bola",
+            "inbound": 24743
+          },
+          {
+            "start": "Taekwondo",
+            "target": "Sepak bola",
+            "inbound": 24743
+          },
+          {
+            "start": "Catur",
+            "target": "Sepak bola",
+            "inbound": 24743
+          },
+          {
+            "start": "Atletik",
+            "target": "Formula Satu",
+            "inbound": 2270
+          },
+          {
+            "start": "Selancar",
+            "target": "Bulu tangkis",
+            "inbound": 2435
+          },
+          {
+            "start": "Bola basket",
+            "target": "Bulu tangkis",
+            "inbound": 2435
+          },
+          {
+            "start": "Karate",
+            "target": "Bulu tangkis",
+            "inbound": 2435
+          },
+          {
+            "start": "Olimpiade",
+            "target": "Sepak bola",
+            "inbound": 24743
+          },
+          {
+            "start": "Bola voli",
+            "target": "Bulu tangkis",
+            "inbound": 2435
+          },
+          {
+            "start": "Tenis",
+            "target": "Formula Satu",
+            "inbound": 2270
+          },
+          {
+            "start": "Tinju",
+            "target": "Bulu tangkis",
+            "inbound": 2435
+          },
+          {
+            "start": "Olimpiade",
+            "target": "Formula Satu",
+            "inbound": 2270
+          },
+          {
+            "start": "Tenis meja",
+            "target": "Formula Satu",
+            "inbound": 2270
+          },
+          {
+            "start": "Karate",
+            "target": "Formula Satu",
+            "inbound": 2270
+          }
+        ],
+        "medium": [
+          {
+            "start": "Tenis meja",
+            "target": "Liga Utama Inggris",
+            "inbound": 1428
+          },
+          {
+            "start": "Panahan",
+            "target": "Catur",
+            "inbound": 432
+          },
+          {
+            "start": "Tenis meja",
+            "target": "Catur",
+            "inbound": 432
+          },
+          {
+            "start": "Maraton",
+            "target": "Piala Dunia FIFA",
+            "inbound": 1456
+          },
+          {
+            "start": "Piala Thomas",
+            "target": "Taekwondo",
+            "inbound": 532
+          },
+          {
+            "start": "Sepak bola",
+            "target": "Piala Thomas",
+            "inbound": 322
+          },
+          {
+            "start": "Karate",
+            "target": "Pencak silat",
+            "inbound": 352
+          },
+          {
+            "start": "Selancar",
+            "target": "Tenis",
+            "inbound": 1118
+          },
+          {
+            "start": "Sepak takraw",
+            "target": "Golf",
+            "inbound": 309
+          },
+          {
+            "start": "Atletik",
+            "target": "Piala Dunia FIFA",
+            "inbound": 1456
+          },
+          {
+            "start": "Liga Utama Inggris",
+            "target": "Pencak silat",
+            "inbound": 352
+          },
+          {
+            "start": "Bulu tangkis",
+            "target": "Liga Utama Inggris",
+            "inbound": 1428
+          },
+          {
+            "start": "Berenang",
+            "target": "Pesta Olahraga Asia Tenggara",
+            "inbound": 323
+          },
+          {
+            "start": "Maraton",
+            "target": "Liga Utama Inggris",
+            "inbound": 1428
+          },
+          {
+            "start": "Liga Utama Inggris",
+            "target": "Bola voli",
+            "inbound": 690
+          },
+          {
+            "start": "Catur",
+            "target": "Pencak silat",
+            "inbound": 352
+          },
+          {
+            "start": "Berenang",
+            "target": "Pesta Olahraga Asia",
+            "inbound": 395
+          },
+          {
+            "start": "Olimpiade",
+            "target": "Piala Dunia FIFA",
+            "inbound": 1456
+          },
+          {
+            "start": "Piala Dunia FIFA",
+            "target": "Golf",
+            "inbound": 309
+          },
+          {
+            "start": "Catur",
+            "target": "Bola basket",
+            "inbound": 1226
+          },
+          {
+            "start": "Sepak bola",
+            "target": "Taekwondo",
+            "inbound": 532
+          },
+          {
+            "start": "Panahan",
+            "target": "Karate",
+            "inbound": 524
+          },
+          {
+            "start": "Maraton",
+            "target": "Pesta Olahraga Asia",
+            "inbound": 395
+          },
+          {
+            "start": "Panahan",
+            "target": "Taekwondo",
+            "inbound": 532
+          },
+          {
+            "start": "Pesta Olahraga Asia",
+            "target": "Catur",
+            "inbound": 432
+          },
+          {
+            "start": "Sepak bola",
+            "target": "Pesta Olahraga Asia",
+            "inbound": 395
+          },
+          {
+            "start": "Formula Satu",
+            "target": "Tenis",
+            "inbound": 1118
+          },
+          {
+            "start": "Panahan",
+            "target": "Piala Dunia FIFA",
+            "inbound": 1456
+          },
+          {
+            "start": "Maraton",
+            "target": "Bola voli",
+            "inbound": 690
+          },
+          {
+            "start": "Tenis",
+            "target": "Pencak silat",
+            "inbound": 352
+          },
+          {
+            "start": "Atletik",
+            "target": "Pencak silat",
+            "inbound": 352
+          },
+          {
+            "start": "Panahan",
+            "target": "Tenis",
+            "inbound": 1118
+          },
+          {
+            "start": "Bola basket",
+            "target": "Tenis meja",
+            "inbound": 1213
+          },
+          {
+            "start": "Olimpiade",
+            "target": "Taekwondo",
+            "inbound": 532
+          },
+          {
+            "start": "Sepak bola",
+            "target": "Karate",
+            "inbound": 524
+          },
+          {
+            "start": "Formula Satu",
+            "target": "Atletik",
+            "inbound": 510
+          },
+          {
+            "start": "Berenang",
+            "target": "Golf",
+            "inbound": 309
+          },
+          {
+            "start": "Bola basket",
+            "target": "Piala Thomas",
+            "inbound": 322
+          },
+          {
+            "start": "Golf",
+            "target": "Pesta Olahraga Asia Tenggara",
+            "inbound": 323
+          },
+          {
+            "start": "Selancar",
+            "target": "Bola basket",
+            "inbound": 1226
+          },
+          {
+            "start": "Olimpiade",
+            "target": "Pesta Olahraga Asia Tenggara",
+            "inbound": 323
+          },
+          {
+            "start": "Bola basket",
+            "target": "Golf",
+            "inbound": 309
+          },
+          {
+            "start": "Pesta Olahraga Asia",
+            "target": "Taekwondo",
+            "inbound": 532
+          },
+          {
+            "start": "Tenis meja",
+            "target": "Bola voli",
+            "inbound": 690
+          },
+          {
+            "start": "Berenang",
+            "target": "Piala Thomas",
+            "inbound": 322
+          },
+          {
+            "start": "Tinju",
+            "target": "Piala Thomas",
+            "inbound": 322
+          },
+          {
+            "start": "Selancar",
+            "target": "Atletik",
+            "inbound": 510
+          },
+          {
+            "start": "Bulu tangkis",
+            "target": "Atletik",
+            "inbound": 510
+          },
+          {
+            "start": "Selancar",
+            "target": "Tinju",
+            "inbound": 721
+          },
+          {
+            "start": "Formula Satu",
+            "target": "Karate",
+            "inbound": 524
+          },
+          {
+            "start": "Maraton",
+            "target": "Tinju",
+            "inbound": 721
+          },
+          {
+            "start": "Karate",
+            "target": "Olimpiade",
+            "inbound": 1562
+          },
+          {
+            "start": "Sepak takraw",
+            "target": "Pesta Olahraga Asia Tenggara",
+            "inbound": 323
+          },
+          {
+            "start": "Tinju",
+            "target": "Tenis meja",
+            "inbound": 1213
+          },
+          {
+            "start": "Panjat tebing",
+            "target": "Tinju",
+            "inbound": 721
+          },
+          {
+            "start": "Formula Satu",
+            "target": "Bola voli",
+            "inbound": 690
+          },
+          {
+            "start": "Panjat tebing",
+            "target": "Bola voli",
+            "inbound": 690
+          },
+          {
+            "start": "Tenis",
+            "target": "Pesta Olahraga Asia Tenggara",
+            "inbound": 323
+          },
+          {
+            "start": "Berenang",
+            "target": "Olimpiade",
+            "inbound": 1562
+          }
+        ],
+        "hard": [
+          {
+            "start": "Atletik",
+            "target": "Maraton",
+            "inbound": 108
+          },
+          {
+            "start": "Sepak takraw",
+            "target": "Selancar",
+            "inbound": 132
+          },
+          {
+            "start": "Golf",
+            "target": "Panahan",
+            "inbound": 273
+          },
+          {
+            "start": "Sepak takraw",
+            "target": "Berenang",
+            "inbound": 167
+          },
+          {
+            "start": "Panahan",
+            "target": "Selancar",
+            "inbound": 132
+          },
+          {
+            "start": "Piala Thomas",
+            "target": "Panjat tebing",
+            "inbound": 104
+          },
+          {
+            "start": "Olimpiade",
+            "target": "Panahan",
+            "inbound": 273
+          },
+          {
+            "start": "Tenis meja",
+            "target": "Panahan",
+            "inbound": 273
+          },
+          {
+            "start": "Selancar",
+            "target": "Panjat tebing",
+            "inbound": 104
+          },
+          {
+            "start": "Sepak takraw",
+            "target": "Panahan",
+            "inbound": 273
+          },
+          {
+            "start": "Maraton",
+            "target": "Berenang",
+            "inbound": 167
+          },
+          {
+            "start": "Formula Satu",
+            "target": "Panjat tebing",
+            "inbound": 104
+          },
+          {
+            "start": "Tenis meja",
+            "target": "Panjat tebing",
+            "inbound": 104
+          },
+          {
+            "start": "Bola basket",
+            "target": "Panjat tebing",
+            "inbound": 104
+          },
+          {
+            "start": "Bulu tangkis",
+            "target": "Berenang",
+            "inbound": 167
+          },
+          {
+            "start": "Bola voli",
+            "target": "Sepak takraw",
+            "inbound": 105
+          },
+          {
+            "start": "Tenis",
+            "target": "Selancar",
+            "inbound": 132
+          },
+          {
+            "start": "Tenis meja",
+            "target": "Berenang",
+            "inbound": 167
+          },
+          {
+            "start": "Liga Utama Inggris",
+            "target": "Selancar",
+            "inbound": 132
+          },
+          {
+            "start": "Atletik",
+            "target": "Berenang",
+            "inbound": 167
+          },
+          {
+            "start": "Liga Utama Inggris",
+            "target": "Maraton",
+            "inbound": 108
+          },
+          {
+            "start": "Formula Satu",
+            "target": "Sepak takraw",
+            "inbound": 105
+          },
+          {
+            "start": "Pesta Olahraga Asia",
+            "target": "Maraton",
+            "inbound": 108
+          },
+          {
+            "start": "Formula Satu",
+            "target": "Maraton",
+            "inbound": 108
+          }
+        ],
+        "professional": [
+          {
+            "start": "Atletik",
+            "target": "Berenang",
+            "inbound": 167
+          },
+          {
+            "start": "Karate",
+            "target": "Panjat tebing",
+            "inbound": 104
+          },
+          {
+            "start": "Sepak takraw",
+            "target": "Selancar",
+            "inbound": 132
+          },
+          {
+            "start": "Tinju",
+            "target": "Maraton",
+            "inbound": 108
+          },
+          {
+            "start": "Pesta Olahraga Asia Tenggara",
+            "target": "Selancar",
+            "inbound": 132
+          },
+          {
+            "start": "Golf",
+            "target": "Sepak takraw",
+            "inbound": 105
+          },
+          {
+            "start": "Piala Thomas",
+            "target": "Sepak takraw",
+            "inbound": 105
+          },
+          {
+            "start": "Bulu tangkis",
+            "target": "Panahan",
+            "inbound": 273
+          },
+          {
+            "start": "Tenis meja",
+            "target": "Panahan",
+            "inbound": 273
+          },
+          {
+            "start": "Tenis meja",
+            "target": "Sepak takraw",
+            "inbound": 105
+          },
+          {
+            "start": "Panjat tebing",
+            "target": "Berenang",
+            "inbound": 167
+          },
+          {
+            "start": "Bola voli",
+            "target": "Maraton",
+            "inbound": 108
+          },
+          {
+            "start": "Taekwondo",
+            "target": "Panahan",
+            "inbound": 273
+          },
+          {
+            "start": "Bulu tangkis",
+            "target": "Berenang",
+            "inbound": 167
+          },
+          {
+            "start": "Bola voli",
+            "target": "Sepak takraw",
+            "inbound": 105
+          },
+          {
+            "start": "Karate",
+            "target": "Maraton",
+            "inbound": 108
+          },
+          {
+            "start": "Taekwondo",
+            "target": "Selancar",
+            "inbound": 132
+          },
+          {
+            "start": "Atletik",
+            "target": "Panjat tebing",
+            "inbound": 104
+          },
+          {
+            "start": "Tinju",
+            "target": "Berenang",
+            "inbound": 167
+          },
+          {
+            "start": "Catur",
+            "target": "Maraton",
+            "inbound": 108
+          },
+          {
+            "start": "Maraton",
+            "target": "Selancar",
+            "inbound": 132
+          },
+          {
+            "start": "Piala Dunia FIFA",
+            "target": "Panahan",
+            "inbound": 273
+          },
+          {
+            "start": "Sepak bola",
+            "target": "Selancar",
+            "inbound": 132
+          },
+          {
+            "start": "Formula Satu",
+            "target": "Panahan",
+            "inbound": 273
+          },
+          {
+            "start": "Tenis meja",
+            "target": "Berenang",
+            "inbound": 167
+          },
+          {
+            "start": "Piala Thomas",
+            "target": "Panjat tebing",
+            "inbound": 104
+          },
+          {
+            "start": "Olimpiade",
+            "target": "Panjat tebing",
+            "inbound": 104
+          }
+        ]
+      },
+      "fallbacks": {}
+    },
+    {
+      "id": "bawaan:budaya",
+      "name": "Budaya",
+      "description": "Seni tradisi, musik, bahasa, cerita, dan hiburan.",
+      "articles": [
+        "Batik",
+        "Wayang",
+        "Gamelan",
+        "Angklung",
+        "Keris",
+        "Kecak",
+        "Tari Pendet",
+        "Kebaya",
+        "Songket",
+        "Ondel-ondel",
+        "Dangdut",
+        "Keroncong",
+        "Jaipongan",
+        "Rumah Gadang",
+        "Tongkonan",
+        "Sasando",
+        "Kolintang",
+        "Laskar Pelangi (novel)",
+        "Si Unyil",
+        "Doraemon",
+        "Harry Potter",
+        "Star Wars",
+        "The Beatles",
+        "Gitar",
+        "Piano",
+        "Biola",
+        "Bahasa Indonesia",
+        "Bahasa Inggris",
+        "Bahasa Jawa",
+        "Bahasa Sunda",
+        "Komik",
+        "Anime",
+        "Museum Nasional Indonesia",
+        "Taman Mini Indonesia Indah",
+        "Pantun",
+        "Wayang kulit",
+        "Ramayana",
+        "Mahabharata",
+        "Pinisi"
+      ],
+      "pairs": {
+        "easy": [
+          {
+            "start": "Ondel-ondel",
+            "target": "Bahasa Inggris",
+            "inbound": 28840
+          },
+          {
+            "start": "Sasando",
+            "target": "Bahasa Inggris",
+            "inbound": 28840
+          },
+          {
+            "start": "Ramayana",
+            "target": "Anime",
+            "inbound": 2727
+          },
+          {
+            "start": "Si Unyil",
+            "target": "Anime",
+            "inbound": 2727
+          },
+          {
+            "start": "Sasando",
+            "target": "Anime",
+            "inbound": 2727
+          },
+          {
+            "start": "Kolintang",
+            "target": "Bahasa Indonesia",
+            "inbound": 10435
+          },
+          {
+            "start": "Jaipongan",
+            "target": "Anime",
+            "inbound": 2727
+          },
+          {
+            "start": "Doraemon",
+            "target": "Bahasa Inggris",
+            "inbound": 28840
+          },
+          {
+            "start": "Kecak",
+            "target": "Anime",
+            "inbound": 2727
+          },
+          {
+            "start": "Harry Potter",
+            "target": "Bahasa Jawa",
+            "inbound": 4869
+          },
+          {
+            "start": "Tari Pendet",
+            "target": "Bahasa Inggris",
+            "inbound": 28840
+          },
+          {
+            "start": "Gamelan",
+            "target": "Bahasa Inggris",
+            "inbound": 28840
+          },
+          {
+            "start": "Museum Nasional Indonesia",
+            "target": "Bahasa Jawa",
+            "inbound": 4869
+          },
+          {
+            "start": "Sasando",
+            "target": "Bahasa Jawa",
+            "inbound": 4869
+          },
+          {
+            "start": "Jaipongan",
+            "target": "Bahasa Jawa",
+            "inbound": 4869
+          },
+          {
+            "start": "Biola",
+            "target": "Bahasa Jawa",
+            "inbound": 4869
+          },
+          {
+            "start": "Museum Nasional Indonesia",
+            "target": "Bahasa Indonesia",
+            "inbound": 10435
+          },
+          {
+            "start": "Ondel-ondel",
+            "target": "Bahasa Indonesia",
+            "inbound": 10435
+          },
+          {
+            "start": "Tongkonan",
+            "target": "Bahasa Indonesia",
+            "inbound": 10435
+          },
+          {
+            "start": "Ramayana",
+            "target": "Bahasa Indonesia",
+            "inbound": 10435
+          }
+        ],
+        "medium": [
+          {
+            "start": "Piano",
+            "target": "Ramayana",
+            "inbound": 672
+          },
+          {
+            "start": "Piano",
+            "target": "Wayang kulit",
+            "inbound": 339
+          },
+          {
+            "start": "Bahasa Inggris",
+            "target": "Kecak",
+            "inbound": 308
+          },
+          {
+            "start": "Bahasa Inggris",
+            "target": "Dangdut",
+            "inbound": 1031
+          },
+          {
+            "start": "Star Wars",
+            "target": "Gitar",
+            "inbound": 1704
+          },
+          {
+            "start": "Piano",
+            "target": "Star Wars",
+            "inbound": 381
+          },
+          {
+            "start": "Si Unyil",
+            "target": "Wayang kulit",
+            "inbound": 339
+          },
+          {
+            "start": "Bahasa Jawa",
+            "target": "Gamelan",
+            "inbound": 645
+          },
+          {
+            "start": "Wayang",
+            "target": "Gitar",
+            "inbound": 1704
+          },
+          {
+            "start": "Bahasa Inggris",
+            "target": "Biola",
+            "inbound": 554
+          },
+          {
+            "start": "Gitar",
+            "target": "Museum Nasional Indonesia",
+            "inbound": 581
+          },
+          {
+            "start": "Si Unyil",
+            "target": "Komik",
+            "inbound": 416
+          },
+          {
+            "start": "Komik",
+            "target": "Wayang",
+            "inbound": 667
+          },
+          {
+            "start": "Keris",
+            "target": "Wayang kulit",
+            "inbound": 339
+          },
+          {
+            "start": "Star Wars",
+            "target": "Angklung",
+            "inbound": 447
+          },
+          {
+            "start": "Star Wars",
+            "target": "Komik",
+            "inbound": 416
+          },
+          {
+            "start": "Kolintang",
+            "target": "Piano",
+            "inbound": 1315
+          },
+          {
+            "start": "Bahasa Sunda",
+            "target": "Gitar",
+            "inbound": 1704
+          },
+          {
+            "start": "Pinisi",
+            "target": "The Beatles",
+            "inbound": 795
+          },
+          {
+            "start": "Sasando",
+            "target": "Museum Nasional Indonesia",
+            "inbound": 581
+          },
+          {
+            "start": "Komik",
+            "target": "Angklung",
+            "inbound": 447
+          },
+          {
+            "start": "Pinisi",
+            "target": "Gitar",
+            "inbound": 1704
+          },
+          {
+            "start": "Si Unyil",
+            "target": "Batik",
+            "inbound": 607
+          },
+          {
+            "start": "Dangdut",
+            "target": "Wayang",
+            "inbound": 667
+          },
+          {
+            "start": "Laskar Pelangi (novel)",
+            "target": "Piano",
+            "inbound": 1315
+          },
+          {
+            "start": "Kolintang",
+            "target": "Dangdut",
+            "inbound": 1031
+          },
+          {
+            "start": "Kecak",
+            "target": "Harry Potter",
+            "inbound": 312
+          },
+          {
+            "start": "Ondel-ondel",
+            "target": "Star Wars",
+            "inbound": 381
+          },
+          {
+            "start": "Sasando",
+            "target": "Bahasa Sunda",
+            "inbound": 1758
+          },
+          {
+            "start": "Pinisi",
+            "target": "Harry Potter",
+            "inbound": 312
+          },
+          {
+            "start": "Ramayana",
+            "target": "Angklung",
+            "inbound": 447
+          },
+          {
+            "start": "Dangdut",
+            "target": "The Beatles",
+            "inbound": 795
+          },
+          {
+            "start": "Anime",
+            "target": "Wayang",
+            "inbound": 667
+          },
+          {
+            "start": "Keroncong",
+            "target": "Harry Potter",
+            "inbound": 312
+          },
+          {
+            "start": "Kebaya",
+            "target": "Mahabharata",
+            "inbound": 907
+          },
+          {
+            "start": "Sasando",
+            "target": "Wayang",
+            "inbound": 667
+          },
+          {
+            "start": "The Beatles",
+            "target": "Wayang kulit",
+            "inbound": 339
+          },
+          {
+            "start": "Bahasa Jawa",
+            "target": "The Beatles",
+            "inbound": 795
+          },
+          {
+            "start": "Keroncong",
+            "target": "Taman Mini Indonesia Indah",
+            "inbound": 413
+          },
+          {
+            "start": "Laskar Pelangi (novel)",
+            "target": "Taman Mini Indonesia Indah",
+            "inbound": 413
+          },
+          {
+            "start": "Jaipongan",
+            "target": "Harry Potter",
+            "inbound": 312
+          },
+          {
+            "start": "Tongkonan",
+            "target": "Gamelan",
+            "inbound": 645
+          },
+          {
+            "start": "Bahasa Indonesia",
+            "target": "Ramayana",
+            "inbound": 672
+          },
+          {
+            "start": "Bahasa Indonesia",
+            "target": "Wayang kulit",
+            "inbound": 339
+          },
+          {
+            "start": "Kebaya",
+            "target": "Biola",
+            "inbound": 554
+          },
+          {
+            "start": "Kolintang",
+            "target": "Biola",
+            "inbound": 554
+          },
+          {
+            "start": "Doraemon",
+            "target": "Komik",
+            "inbound": 416
+          },
+          {
+            "start": "Doraemon",
+            "target": "Batik",
+            "inbound": 607
+          },
+          {
+            "start": "Angklung",
+            "target": "Biola",
+            "inbound": 554
+          },
+          {
+            "start": "Rumah Gadang",
+            "target": "Harry Potter",
+            "inbound": 312
+          },
+          {
+            "start": "Jaipongan",
+            "target": "Angklung",
+            "inbound": 447
+          },
+          {
+            "start": "Ondel-ondel",
+            "target": "Bahasa Sunda",
+            "inbound": 1758
+          },
+          {
+            "start": "Jaipongan",
+            "target": "Museum Nasional Indonesia",
+            "inbound": 581
+          },
+          {
+            "start": "Songket",
+            "target": "Jaipongan",
+            "inbound": 305
+          },
+          {
+            "start": "Museum Nasional Indonesia",
+            "target": "Dangdut",
+            "inbound": 1031
+          },
+          {
+            "start": "Bahasa Indonesia",
+            "target": "Kecak",
+            "inbound": 308
+          },
+          {
+            "start": "Si Unyil",
+            "target": "Jaipongan",
+            "inbound": 305
+          },
+          {
+            "start": "Rumah Gadang",
+            "target": "Ramayana",
+            "inbound": 672
+          },
+          {
+            "start": "Si Unyil",
+            "target": "Kecak",
+            "inbound": 308
+          },
+          {
+            "start": "Biola",
+            "target": "Kecak",
+            "inbound": 308
+          }
+        ],
+        "hard": [
+          {
+            "start": "Mahabharata",
+            "target": "Tari Pendet",
+            "inbound": 273
+          },
+          {
+            "start": "Taman Mini Indonesia Indah",
+            "target": "Tari Pendet",
+            "inbound": 273
+          },
+          {
+            "start": "Gitar",
+            "target": "Pantun",
+            "inbound": 155
+          },
+          {
+            "start": "Komik",
+            "target": "Kebaya",
+            "inbound": 127
+          },
+          {
+            "start": "Harry Potter",
+            "target": "Rumah Gadang",
+            "inbound": 171
+          },
+          {
+            "start": "Tongkonan",
+            "target": "Songket",
+            "inbound": 153
+          },
+          {
+            "start": "Bahasa Indonesia",
+            "target": "Ondel-ondel",
+            "inbound": 291
+          },
+          {
+            "start": "Wayang",
+            "target": "Tari Pendet",
+            "inbound": 273
+          },
+          {
+            "start": "Bahasa Inggris",
+            "target": "Keroncong",
+            "inbound": 254
+          },
+          {
+            "start": "Piano",
+            "target": "Kebaya",
+            "inbound": 127
+          },
+          {
+            "start": "Tari Pendet",
+            "target": "Doraemon",
+            "inbound": 214
+          },
+          {
+            "start": "Tongkonan",
+            "target": "Ondel-ondel",
+            "inbound": 291
+          },
+          {
+            "start": "Museum Nasional Indonesia",
+            "target": "Sasando",
+            "inbound": 71
+          },
+          {
+            "start": "Bahasa Inggris",
+            "target": "Doraemon",
+            "inbound": 214
+          },
+          {
+            "start": "Keris",
+            "target": "Tari Pendet",
+            "inbound": 273
+          },
+          {
+            "start": "Pinisi",
+            "target": "Doraemon",
+            "inbound": 214
+          },
+          {
+            "start": "Kecak",
+            "target": "Tongkonan",
+            "inbound": 99
+          },
+          {
+            "start": "Bahasa Jawa",
+            "target": "Sasando",
+            "inbound": 71
+          },
+          {
+            "start": "Biola",
+            "target": "Doraemon",
+            "inbound": 214
+          },
+          {
+            "start": "Keris",
+            "target": "Keroncong",
+            "inbound": 254
+          },
+          {
+            "start": "Bahasa Inggris",
+            "target": "Sasando",
+            "inbound": 71
+          },
+          {
+            "start": "The Beatles",
+            "target": "Kebaya",
+            "inbound": 127
+          },
+          {
+            "start": "Si Unyil",
+            "target": "Ondel-ondel",
+            "inbound": 291
+          },
+          {
+            "start": "Biola",
+            "target": "Rumah Gadang",
+            "inbound": 171
+          },
+          {
+            "start": "Gitar",
+            "target": "Keroncong",
+            "inbound": 254
+          },
+          {
+            "start": "Pinisi",
+            "target": "Kebaya",
+            "inbound": 127
+          },
+          {
+            "start": "Dangdut",
+            "target": "Kebaya",
+            "inbound": 127
+          },
+          {
+            "start": "Komik",
+            "target": "Doraemon",
+            "inbound": 214
+          },
+          {
+            "start": "Kolintang",
+            "target": "Ondel-ondel",
+            "inbound": 291
+          },
+          {
+            "start": "Songket",
+            "target": "Tongkonan",
+            "inbound": 99
+          },
+          {
+            "start": "Kecak",
+            "target": "Pinisi",
+            "inbound": 135
+          },
+          {
+            "start": "Gitar",
+            "target": "Tongkonan",
+            "inbound": 99
+          },
+          {
+            "start": "Anime",
+            "target": "Pinisi",
+            "inbound": 135
+          },
+          {
+            "start": "Taman Mini Indonesia Indah",
+            "target": "Pinisi",
+            "inbound": 135
+          },
+          {
+            "start": "Museum Nasional Indonesia",
+            "target": "Pantun",
+            "inbound": 155
+          },
+          {
+            "start": "Mahabharata",
+            "target": "Keroncong",
+            "inbound": 254
+          },
+          {
+            "start": "Star Wars",
+            "target": "Keroncong",
+            "inbound": 254
+          },
+          {
+            "start": "Anime",
+            "target": "Ondel-ondel",
+            "inbound": 291
+          },
+          {
+            "start": "Angklung",
+            "target": "Songket",
+            "inbound": 153
+          },
+          {
+            "start": "Harry Potter",
+            "target": "Kolintang",
+            "inbound": 71
+          },
+          {
+            "start": "Anime",
+            "target": "Kolintang",
+            "inbound": 71
+          },
+          {
+            "start": "Taman Mini Indonesia Indah",
+            "target": "Songket",
+            "inbound": 153
+          },
+          {
+            "start": "Taman Mini Indonesia Indah",
+            "target": "Kolintang",
+            "inbound": 71
+          },
+          {
+            "start": "Komik",
+            "target": "Songket",
+            "inbound": 153
+          },
+          {
+            "start": "Keris",
+            "target": "Sasando",
+            "inbound": 71
+          },
+          {
+            "start": "Piano",
+            "target": "Pantun",
+            "inbound": 155
+          },
+          {
+            "start": "Rumah Gadang",
+            "target": "Kolintang",
+            "inbound": 71
+          },
+          {
+            "start": "Star Wars",
+            "target": "Pantun",
+            "inbound": 155
+          },
+          {
+            "start": "Mahabharata",
+            "target": "Pantun",
+            "inbound": 155
+          },
+          {
+            "start": "Dangdut",
+            "target": "Rumah Gadang",
+            "inbound": 171
+          },
+          {
+            "start": "Gitar",
+            "target": "Rumah Gadang",
+            "inbound": 171
+          },
+          {
+            "start": "Bahasa Sunda",
+            "target": "Sasando",
+            "inbound": 71
+          }
+        ],
+        "professional": [
+          {
+            "start": "Pantun",
+            "target": "Tongkonan",
+            "inbound": 99
+          },
+          {
+            "start": "Taman Mini Indonesia Indah",
+            "target": "Ondel-ondel",
+            "inbound": 291
+          },
+          {
+            "start": "Bahasa Inggris",
+            "target": "Rumah Gadang",
+            "inbound": 171
+          },
+          {
+            "start": "Kecak",
+            "target": "Pantun",
+            "inbound": 155
+          },
+          {
+            "start": "Ramayana",
+            "target": "Ondel-ondel",
+            "inbound": 291
+          },
+          {
+            "start": "Wayang kulit",
+            "target": "Keroncong",
+            "inbound": 254
+          },
+          {
+            "start": "Gitar",
+            "target": "Doraemon",
+            "inbound": 214
+          },
+          {
+            "start": "Anime",
+            "target": "Kebaya",
+            "inbound": 127
+          },
+          {
+            "start": "Doraemon",
+            "target": "Ondel-ondel",
+            "inbound": 291
+          },
+          {
+            "start": "Pantun",
+            "target": "Sasando",
+            "inbound": 71
+          },
+          {
+            "start": "Star Wars",
+            "target": "Pantun",
+            "inbound": 155
+          },
+          {
+            "start": "Kebaya",
+            "target": "Doraemon",
+            "inbound": 214
+          },
+          {
+            "start": "Angklung",
+            "target": "Rumah Gadang",
+            "inbound": 171
+          },
+          {
+            "start": "Pinisi",
+            "target": "Doraemon",
+            "inbound": 214
+          },
+          {
+            "start": "Tongkonan",
+            "target": "Sasando",
+            "inbound": 71
+          },
+          {
+            "start": "Sasando",
+            "target": "Pantun",
+            "inbound": 155
+          },
+          {
+            "start": "Bahasa Jawa",
+            "target": "Ondel-ondel",
+            "inbound": 291
+          },
+          {
+            "start": "Sasando",
+            "target": "Pinisi",
+            "inbound": 135
+          },
+          {
+            "start": "Laskar Pelangi (novel)",
+            "target": "Keroncong",
+            "inbound": 254
+          },
+          {
+            "start": "Laskar Pelangi (novel)",
+            "target": "Tari Pendet",
+            "inbound": 273
+          },
+          {
+            "start": "Ramayana",
+            "target": "Rumah Gadang",
+            "inbound": 171
+          },
+          {
+            "start": "Biola",
+            "target": "Songket",
+            "inbound": 153
+          },
+          {
+            "start": "Wayang",
+            "target": "Sasando",
+            "inbound": 71
+          },
+          {
+            "start": "Ondel-ondel",
+            "target": "Songket",
+            "inbound": 153
+          },
+          {
+            "start": "Tongkonan",
+            "target": "Keroncong",
+            "inbound": 254
+          },
+          {
+            "start": "Ramayana",
+            "target": "Keroncong",
+            "inbound": 254
+          },
+          {
+            "start": "Anime",
+            "target": "Pinisi",
+            "inbound": 135
+          },
+          {
+            "start": "Jaipongan",
+            "target": "Doraemon",
+            "inbound": 214
+          },
+          {
+            "start": "Tongkonan",
+            "target": "Kebaya",
+            "inbound": 127
+          },
+          {
+            "start": "Si Unyil",
+            "target": "Tongkonan",
+            "inbound": 99
+          },
+          {
+            "start": "Museum Nasional Indonesia",
+            "target": "Kolintang",
+            "inbound": 71
+          },
+          {
+            "start": "Pinisi",
+            "target": "Keroncong",
+            "inbound": 254
+          },
+          {
+            "start": "Rumah Gadang",
+            "target": "Tari Pendet",
+            "inbound": 273
+          },
+          {
+            "start": "Kolintang",
+            "target": "Tari Pendet",
+            "inbound": 273
+          },
+          {
+            "start": "Star Wars",
+            "target": "Tari Pendet",
+            "inbound": 273
+          },
+          {
+            "start": "Taman Mini Indonesia Indah",
+            "target": "Kolintang",
+            "inbound": 71
+          },
+          {
+            "start": "Wayang kulit",
+            "target": "Pinisi",
+            "inbound": 135
+          },
+          {
+            "start": "Si Unyil",
+            "target": "Kolintang",
+            "inbound": 71
+          },
+          {
+            "start": "Dangdut",
+            "target": "Kebaya",
+            "inbound": 127
+          },
+          {
+            "start": "Star Wars",
+            "target": "Kebaya",
+            "inbound": 127
+          },
+          {
+            "start": "Museum Nasional Indonesia",
+            "target": "Tari Pendet",
+            "inbound": 273
+          },
+          {
+            "start": "Anime",
+            "target": "Kolintang",
+            "inbound": 71
+          },
+          {
+            "start": "Komik",
+            "target": "Songket",
+            "inbound": 153
+          },
+          {
+            "start": "Piano",
+            "target": "Songket",
+            "inbound": 153
+          },
+          {
+            "start": "Ramayana",
+            "target": "Songket",
+            "inbound": 153
+          },
+          {
+            "start": "Jaipongan",
+            "target": "Rumah Gadang",
+            "inbound": 171
+          }
+        ]
+      },
+      "fallbacks": {}
+    },
+    {
+      "id": "bawaan:teknologi",
+      "name": "Teknologi",
+      "description": "Komputer, internet, kendaraan, dan penemuan sehari-hari.",
+      "articles": [
+        "Internet",
+        "Komputer",
+        "Telepon genggam",
+        "Ponsel cerdas",
+        "Google",
+        "Wikipedia",
+        "Mesin uap",
+        "Pesawat terbang",
+        "Kereta api",
+        "Mobil",
+        "Sepeda motor",
+        "Satelit",
+        "Radio",
+        "Televisi",
+        "Kamera",
+        "Robot",
+        "Kecerdasan buatan",
+        "Linux",
+        "Microsoft Windows",
+        "Android (sistem operasi)",
+        "Surel",
+        "WhatsApp",
+        "YouTube",
+        "Lampu pijar",
+        "Baterai listrik",
+        "Panel surya",
+        "Jembatan Nasional Suramadu",
+        "MRT Jakarta",
+        "KRL Commuter Line",
+        "Satelit Palapa",
+        "Python (bahasa pemrograman)",
+        "JavaScript",
+        "Microsoft Excel",
+        "Mesin cetak",
+        "Kalkulator",
+        "Sistem Pemosisi Global",
+        "Bluetooth",
+        "Wi-Fi"
+      ],
+      "pairs": {
+        "easy": [
+          {
+            "start": "Surel",
+            "target": "Wikipedia",
+            "inbound": 4720
+          },
+          {
+            "start": "JavaScript",
+            "target": "Wikipedia",
+            "inbound": 4720
+          },
+          {
+            "start": "Kamera",
+            "target": "YouTube",
+            "inbound": 12516
+          },
+          {
+            "start": "Android (sistem operasi)",
+            "target": "Wikipedia",
+            "inbound": 4720
+          },
+          {
+            "start": "Satelit",
+            "target": "Wikipedia",
+            "inbound": 4720
+          },
+          {
+            "start": "Televisi",
+            "target": "Wikipedia",
+            "inbound": 4720
+          },
+          {
+            "start": "Satelit",
+            "target": "YouTube",
+            "inbound": 12516
+          },
+          {
+            "start": "Panel surya",
+            "target": "YouTube",
+            "inbound": 12516
+          },
+          {
+            "start": "Surel",
+            "target": "YouTube",
+            "inbound": 12516
+          },
+          {
+            "start": "Microsoft Excel",
+            "target": "YouTube",
+            "inbound": 12516
+          }
+        ],
+        "medium": [
+          {
+            "start": "Panel surya",
+            "target": "Kereta api",
+            "inbound": 896
+          },
+          {
+            "start": "Internet",
+            "target": "Kamera",
+            "inbound": 309
+          },
+          {
+            "start": "Radio",
+            "target": "Sepeda motor",
+            "inbound": 567
+          },
+          {
+            "start": "Linux",
+            "target": "Kamera",
+            "inbound": 309
+          },
+          {
+            "start": "Mobil",
+            "target": "Wi-Fi",
+            "inbound": 438
+          },
+          {
+            "start": "Pesawat terbang",
+            "target": "Linux",
+            "inbound": 1031
+          },
+          {
+            "start": "Kamera",
+            "target": "JavaScript",
+            "inbound": 328
+          },
+          {
+            "start": "Baterai listrik",
+            "target": "Linux",
+            "inbound": 1031
+          },
+          {
+            "start": "Mesin cetak",
+            "target": "MRT Jakarta",
+            "inbound": 497
+          },
+          {
+            "start": "Internet",
+            "target": "Bluetooth",
+            "inbound": 336
+          },
+          {
+            "start": "Mesin uap",
+            "target": "Android (sistem operasi)",
+            "inbound": 1245
+          },
+          {
+            "start": "Mobil",
+            "target": "Bluetooth",
+            "inbound": 336
+          },
+          {
+            "start": "Wi-Fi",
+            "target": "Linux",
+            "inbound": 1031
+          },
+          {
+            "start": "Televisi",
+            "target": "Bluetooth",
+            "inbound": 336
+          },
+          {
+            "start": "Mesin uap",
+            "target": "Televisi",
+            "inbound": 1918
+          },
+          {
+            "start": "YouTube",
+            "target": "Kereta api",
+            "inbound": 896
+          },
+          {
+            "start": "Robot",
+            "target": "Pesawat terbang",
+            "inbound": 844
+          },
+          {
+            "start": "Satelit",
+            "target": "JavaScript",
+            "inbound": 328
+          },
+          {
+            "start": "Microsoft Excel",
+            "target": "Bluetooth",
+            "inbound": 336
+          },
+          {
+            "start": "Microsoft Excel",
+            "target": "MRT Jakarta",
+            "inbound": 497
+          },
+          {
+            "start": "Televisi",
+            "target": "Internet",
+            "inbound": 1992
+          },
+          {
+            "start": "Kamera",
+            "target": "Google",
+            "inbound": 1482
+          },
+          {
+            "start": "Panel surya",
+            "target": "Kamera",
+            "inbound": 309
+          },
+          {
+            "start": "Baterai listrik",
+            "target": "Kereta api",
+            "inbound": 896
+          },
+          {
+            "start": "Microsoft Excel",
+            "target": "Kereta api",
+            "inbound": 896
+          },
+          {
+            "start": "Ponsel cerdas",
+            "target": "Sepeda motor",
+            "inbound": 567
+          },
+          {
+            "start": "Android (sistem operasi)",
+            "target": "Televisi",
+            "inbound": 1918
+          },
+          {
+            "start": "WhatsApp",
+            "target": "Kecerdasan buatan",
+            "inbound": 1088
+          },
+          {
+            "start": "Surel",
+            "target": "Televisi",
+            "inbound": 1918
+          },
+          {
+            "start": "Pesawat terbang",
+            "target": "Microsoft Windows",
+            "inbound": 1955
+          },
+          {
+            "start": "Kereta api",
+            "target": "Wi-Fi",
+            "inbound": 438
+          },
+          {
+            "start": "MRT Jakarta",
+            "target": "Pesawat terbang",
+            "inbound": 844
+          },
+          {
+            "start": "Sistem Pemosisi Global",
+            "target": "Komputer",
+            "inbound": 1470
+          },
+          {
+            "start": "Sepeda motor",
+            "target": "Satelit",
+            "inbound": 839
+          },
+          {
+            "start": "Panel surya",
+            "target": "Radio",
+            "inbound": 1036
+          },
+          {
+            "start": "Wikipedia",
+            "target": "Pesawat terbang",
+            "inbound": 844
+          },
+          {
+            "start": "KRL Commuter Line",
+            "target": "Ponsel cerdas",
+            "inbound": 335
+          },
+          {
+            "start": "Microsoft Excel",
+            "target": "Satelit",
+            "inbound": 839
+          },
+          {
+            "start": "Lampu pijar",
+            "target": "Google",
+            "inbound": 1482
+          },
+          {
+            "start": "Radio",
+            "target": "Komputer",
+            "inbound": 1470
+          },
+          {
+            "start": "Mesin cetak",
+            "target": "Satelit",
+            "inbound": 839
+          },
+          {
+            "start": "Satelit Palapa",
+            "target": "Komputer",
+            "inbound": 1470
+          },
+          {
+            "start": "Kalkulator",
+            "target": "Sepeda motor",
+            "inbound": 567
+          },
+          {
+            "start": "Wi-Fi",
+            "target": "Mobil",
+            "inbound": 1041
+          },
+          {
+            "start": "Python (bahasa pemrograman)",
+            "target": "Google",
+            "inbound": 1482
+          },
+          {
+            "start": "Jembatan Nasional Suramadu",
+            "target": "Google",
+            "inbound": 1482
+          },
+          {
+            "start": "Bluetooth",
+            "target": "Kecerdasan buatan",
+            "inbound": 1088
+          },
+          {
+            "start": "Satelit",
+            "target": "Robot",
+            "inbound": 330
+          },
+          {
+            "start": "Sistem Pemosisi Global",
+            "target": "Mobil",
+            "inbound": 1041
+          },
+          {
+            "start": "Jembatan Nasional Suramadu",
+            "target": "Mobil",
+            "inbound": 1041
+          },
+          {
+            "start": "Mesin cetak",
+            "target": "Kecerdasan buatan",
+            "inbound": 1088
+          },
+          {
+            "start": "MRT Jakarta",
+            "target": "Wi-Fi",
+            "inbound": 438
+          },
+          {
+            "start": "MRT Jakarta",
+            "target": "Internet",
+            "inbound": 1992
+          },
+          {
+            "start": "Mesin cetak",
+            "target": "Google",
+            "inbound": 1482
+          },
+          {
+            "start": "Kecerdasan buatan",
+            "target": "JavaScript",
+            "inbound": 328
+          },
+          {
+            "start": "Panel surya",
+            "target": "Microsoft Windows",
+            "inbound": 1955
+          },
+          {
+            "start": "Telepon genggam",
+            "target": "JavaScript",
+            "inbound": 328
+          },
+          {
+            "start": "Sepeda motor",
+            "target": "Linux",
+            "inbound": 1031
+          },
+          {
+            "start": "Komputer",
+            "target": "Android (sistem operasi)",
+            "inbound": 1245
+          },
+          {
+            "start": "Surel",
+            "target": "Radio",
+            "inbound": 1036
+          }
+        ],
+        "hard": [
+          {
+            "start": "JavaScript",
+            "target": "Sistem Pemosisi Global",
+            "inbound": 157
+          },
+          {
+            "start": "WhatsApp",
+            "target": "KRL Commuter Line",
+            "inbound": 290
+          },
+          {
+            "start": "Wikipedia",
+            "target": "Jembatan Nasional Suramadu",
+            "inbound": 134
+          },
+          {
+            "start": "Kecerdasan buatan",
+            "target": "Microsoft Excel",
+            "inbound": 107
+          },
+          {
+            "start": "Python (bahasa pemrograman)",
+            "target": "KRL Commuter Line",
+            "inbound": 290
+          },
+          {
+            "start": "KRL Commuter Line",
+            "target": "Mesin cetak",
+            "inbound": 117
+          },
+          {
+            "start": "Jembatan Nasional Suramadu",
+            "target": "Kalkulator",
+            "inbound": 67
+          },
+          {
+            "start": "Surel",
+            "target": "Microsoft Excel",
+            "inbound": 107
+          },
+          {
+            "start": "Lampu pijar",
+            "target": "Kalkulator",
+            "inbound": 67
+          },
+          {
+            "start": "Kamera",
+            "target": "Mesin cetak",
+            "inbound": 117
+          },
+          {
+            "start": "Mesin cetak",
+            "target": "Kalkulator",
+            "inbound": 67
+          },
+          {
+            "start": "Satelit Palapa",
+            "target": "Sistem Pemosisi Global",
+            "inbound": 157
+          },
+          {
+            "start": "YouTube",
+            "target": "Lampu pijar",
+            "inbound": 120
+          },
+          {
+            "start": "Surel",
+            "target": "WhatsApp",
+            "inbound": 240
+          },
+          {
+            "start": "WhatsApp",
+            "target": "Lampu pijar",
+            "inbound": 120
+          },
+          {
+            "start": "KRL Commuter Line",
+            "target": "Jembatan Nasional Suramadu",
+            "inbound": 134
+          },
+          {
+            "start": "Baterai listrik",
+            "target": "Kalkulator",
+            "inbound": 67
+          },
+          {
+            "start": "Komputer",
+            "target": "Python (bahasa pemrograman)",
+            "inbound": 208
+          },
+          {
+            "start": "Komputer",
+            "target": "KRL Commuter Line",
+            "inbound": 290
+          },
+          {
+            "start": "Mesin uap",
+            "target": "Panel surya",
+            "inbound": 121
+          },
+          {
+            "start": "Robot",
+            "target": "Mesin uap",
+            "inbound": 193
+          },
+          {
+            "start": "Radio",
+            "target": "Lampu pijar",
+            "inbound": 120
+          },
+          {
+            "start": "Komputer",
+            "target": "Mesin uap",
+            "inbound": 193
+          },
+          {
+            "start": "Surel",
+            "target": "Baterai listrik",
+            "inbound": 79
+          },
+          {
+            "start": "Google",
+            "target": "Mesin cetak",
+            "inbound": 117
+          },
+          {
+            "start": "JavaScript",
+            "target": "WhatsApp",
+            "inbound": 240
+          },
+          {
+            "start": "Satelit Palapa",
+            "target": "Kalkulator",
+            "inbound": 67
+          },
+          {
+            "start": "Mobil",
+            "target": "Jembatan Nasional Suramadu",
+            "inbound": 134
+          },
+          {
+            "start": "Robot",
+            "target": "WhatsApp",
+            "inbound": 240
+          },
+          {
+            "start": "Mesin uap",
+            "target": "Microsoft Excel",
+            "inbound": 107
+          },
+          {
+            "start": "Android (sistem operasi)",
+            "target": "Jembatan Nasional Suramadu",
+            "inbound": 134
+          },
+          {
+            "start": "Bluetooth",
+            "target": "Baterai listrik",
+            "inbound": 79
+          },
+          {
+            "start": "Microsoft Excel",
+            "target": "Surel",
+            "inbound": 167
+          },
+          {
+            "start": "Sistem Pemosisi Global",
+            "target": "Mesin uap",
+            "inbound": 193
+          },
+          {
+            "start": "MRT Jakarta",
+            "target": "Baterai listrik",
+            "inbound": 79
+          },
+          {
+            "start": "Kecerdasan buatan",
+            "target": "Sistem Pemosisi Global",
+            "inbound": 157
+          },
+          {
+            "start": "Kamera",
+            "target": "Sistem Pemosisi Global",
+            "inbound": 157
+          },
+          {
+            "start": "Robot",
+            "target": "Lampu pijar",
+            "inbound": 120
+          },
+          {
+            "start": "Mobil",
+            "target": "Python (bahasa pemrograman)",
+            "inbound": 208
+          },
+          {
+            "start": "Python (bahasa pemrograman)",
+            "target": "Microsoft Excel",
+            "inbound": 107
+          },
+          {
+            "start": "YouTube",
+            "target": "Mesin cetak",
+            "inbound": 117
+          },
+          {
+            "start": "JavaScript",
+            "target": "Panel surya",
+            "inbound": 121
+          },
+          {
+            "start": "Python (bahasa pemrograman)",
+            "target": "Surel",
+            "inbound": 167
+          },
+          {
+            "start": "Kereta api",
+            "target": "Panel surya",
+            "inbound": 121
+          },
+          {
+            "start": "Televisi",
+            "target": "Baterai listrik",
+            "inbound": 79
+          },
+          {
+            "start": "Microsoft Windows",
+            "target": "Panel surya",
+            "inbound": 121
+          },
+          {
+            "start": "Wi-Fi",
+            "target": "Panel surya",
+            "inbound": 121
+          }
+        ],
+        "professional": [
+          {
+            "start": "Kamera",
+            "target": "Lampu pijar",
+            "inbound": 120
+          },
+          {
+            "start": "Kamera",
+            "target": "Mesin uap",
+            "inbound": 193
+          },
+          {
+            "start": "Kecerdasan buatan",
+            "target": "Kalkulator",
+            "inbound": 67
+          },
+          {
+            "start": "Mobil",
+            "target": "Python (bahasa pemrograman)",
+            "inbound": 208
+          },
+          {
+            "start": "Google",
+            "target": "Baterai listrik",
+            "inbound": 79
+          },
+          {
+            "start": "Lampu pijar",
+            "target": "Mesin uap",
+            "inbound": 193
+          },
+          {
+            "start": "Telepon genggam",
+            "target": "Lampu pijar",
+            "inbound": 120
+          },
+          {
+            "start": "Robot",
+            "target": "Sistem Pemosisi Global",
+            "inbound": 157
+          },
+          {
+            "start": "Kecerdasan buatan",
+            "target": "Sistem Pemosisi Global",
+            "inbound": 157
+          },
+          {
+            "start": "Linux",
+            "target": "Lampu pijar",
+            "inbound": 120
+          },
+          {
+            "start": "Internet",
+            "target": "Mesin cetak",
+            "inbound": 117
+          },
+          {
+            "start": "Panel surya",
+            "target": "Mesin uap",
+            "inbound": 193
+          },
+          {
+            "start": "Linux",
+            "target": "Sistem Pemosisi Global",
+            "inbound": 157
+          },
+          {
+            "start": "Panel surya",
+            "target": "Kalkulator",
+            "inbound": 67
+          },
+          {
+            "start": "Kamera",
+            "target": "Baterai listrik",
+            "inbound": 79
+          },
+          {
+            "start": "Mesin cetak",
+            "target": "KRL Commuter Line",
+            "inbound": 290
+          },
+          {
+            "start": "Satelit",
+            "target": "KRL Commuter Line",
+            "inbound": 290
+          },
+          {
+            "start": "Panel surya",
+            "target": "Jembatan Nasional Suramadu",
+            "inbound": 134
+          },
+          {
+            "start": "Kereta api",
+            "target": "Mesin cetak",
+            "inbound": 117
+          },
+          {
+            "start": "KRL Commuter Line",
+            "target": "Microsoft Excel",
+            "inbound": 107
+          },
+          {
+            "start": "Surel",
+            "target": "Microsoft Excel",
+            "inbound": 107
+          },
+          {
+            "start": "Satelit Palapa",
+            "target": "Mesin uap",
+            "inbound": 193
+          },
+          {
+            "start": "Wi-Fi",
+            "target": "Panel surya",
+            "inbound": 121
+          },
+          {
+            "start": "Google",
+            "target": "Microsoft Excel",
+            "inbound": 107
+          },
+          {
+            "start": "Lampu pijar",
+            "target": "Kalkulator",
+            "inbound": 67
+          },
+          {
+            "start": "Ponsel cerdas",
+            "target": "Mesin uap",
+            "inbound": 193
+          },
+          {
+            "start": "Wikipedia",
+            "target": "Microsoft Excel",
+            "inbound": 107
+          },
+          {
+            "start": "Android (sistem operasi)",
+            "target": "WhatsApp",
+            "inbound": 240
+          },
+          {
+            "start": "Televisi",
+            "target": "Surel",
+            "inbound": 167
+          },
+          {
+            "start": "Pesawat terbang",
+            "target": "WhatsApp",
+            "inbound": 240
+          },
+          {
+            "start": "Kereta api",
+            "target": "Panel surya",
+            "inbound": 121
+          },
+          {
+            "start": "Mobil",
+            "target": "Kalkulator",
+            "inbound": 67
+          },
+          {
+            "start": "KRL Commuter Line",
+            "target": "Sistem Pemosisi Global",
+            "inbound": 157
+          },
+          {
+            "start": "Microsoft Excel",
+            "target": "Jembatan Nasional Suramadu",
+            "inbound": 134
+          },
+          {
+            "start": "Telepon genggam",
+            "target": "Kalkulator",
+            "inbound": 67
+          },
+          {
+            "start": "Google",
+            "target": "Mesin cetak",
+            "inbound": 117
+          },
+          {
+            "start": "Kecerdasan buatan",
+            "target": "Baterai listrik",
+            "inbound": 79
+          },
+          {
+            "start": "Surel",
+            "target": "KRL Commuter Line",
+            "inbound": 290
+          },
+          {
+            "start": "Wikipedia",
+            "target": "WhatsApp",
+            "inbound": 240
+          },
+          {
+            "start": "Robot",
+            "target": "Python (bahasa pemrograman)",
+            "inbound": 208
+          },
+          {
+            "start": "Mobil",
+            "target": "Sistem Pemosisi Global",
+            "inbound": 157
+          },
+          {
+            "start": "Wi-Fi",
+            "target": "Jembatan Nasional Suramadu",
+            "inbound": 134
+          },
+          {
+            "start": "Telepon genggam",
+            "target": "Python (bahasa pemrograman)",
+            "inbound": 208
+          },
+          {
+            "start": "YouTube",
+            "target": "Mesin cetak",
+            "inbound": 117
+          },
+          {
+            "start": "Jembatan Nasional Suramadu",
+            "target": "Surel",
+            "inbound": 167
+          },
+          {
+            "start": "Jembatan Nasional Suramadu",
+            "target": "Python (bahasa pemrograman)",
+            "inbound": 208
+          },
+          {
+            "start": "Sepeda motor",
+            "target": "Surel",
+            "inbound": 167
+          },
+          {
+            "start": "Kecerdasan buatan",
+            "target": "WhatsApp",
+            "inbound": 240
+          },
+          {
+            "start": "JavaScript",
+            "target": "Baterai listrik",
+            "inbound": 79
+          },
+          {
+            "start": "MRT Jakarta",
+            "target": "Python (bahasa pemrograman)",
+            "inbound": 208
+          },
+          {
+            "start": "Komputer",
+            "target": "Baterai listrik",
+            "inbound": 79
+          },
+          {
+            "start": "Kereta api",
+            "target": "WhatsApp",
+            "inbound": 240
+          }
+        ]
+      },
+      "fallbacks": {}
+    },
+    {
+      "id": "bawaan:alam",
+      "name": "Alam",
+      "description": "Satwa, tumbuhan, gunung, danau, dan taman nasional.",
+      "articles": [
+        "Komodo",
+        "Orang utan",
+        "Harimau sumatra",
+        "Badak jawa",
+        "Gajah sumatra",
+        "Cenderawasih",
+        "Padma raksasa",
+        "Kantong semar",
+        "Anggrek",
+        "Gunung Bromo",
+        "Gunung Merapi",
+        "Gunung Rinjani",
+        "Danau Toba",
+        "Krakatau",
+        "Taman Nasional Komodo",
+        "Taman Nasional Ujung Kulon",
+        "Hutan hujan tropika",
+        "Terumbu karang",
+        "Bakau",
+        "Paus biru",
+        "Hiu paus",
+        "Lumba-lumba",
+        "Penyu hijau",
+        "Bunga matahari",
+        "Beringin",
+        "Bambu",
+        "Jati",
+        "Anoa",
+        "Tarsius (genus)",
+        "Jalak bali",
+        "Elang jawa",
+        "Kanguru",
+        "Panda raksasa",
+        "Penguin",
+        "Kupu-kupu"
+      ],
+      "pairs": {
+        "easy": [],
+        "medium": [
+          {
+            "start": "Bakau",
+            "target": "Gunung Rinjani",
+            "inbound": 473
+          },
+          {
+            "start": "Anggrek",
+            "target": "Jati",
+            "inbound": 339
+          },
+          {
+            "start": "Bambu",
+            "target": "Terumbu karang",
+            "inbound": 656
+          },
+          {
+            "start": "Lumba-lumba",
+            "target": "Kupu-kupu",
+            "inbound": 301
+          },
+          {
+            "start": "Krakatau",
+            "target": "Gunung Merapi",
+            "inbound": 757
+          },
+          {
+            "start": "Paus biru",
+            "target": "Panda raksasa",
+            "inbound": 313
+          },
+          {
+            "start": "Cenderawasih",
+            "target": "Kupu-kupu",
+            "inbound": 301
+          },
+          {
+            "start": "Jalak bali",
+            "target": "Bambu",
+            "inbound": 929
+          },
+          {
+            "start": "Orang utan",
+            "target": "Gunung Rinjani",
+            "inbound": 473
+          },
+          {
+            "start": "Anoa",
+            "target": "Panda raksasa",
+            "inbound": 313
+          },
+          {
+            "start": "Taman Nasional Ujung Kulon",
+            "target": "Gunung Rinjani",
+            "inbound": 473
+          },
+          {
+            "start": "Kupu-kupu",
+            "target": "Danau Toba",
+            "inbound": 766
+          },
+          {
+            "start": "Bunga matahari",
+            "target": "Kupu-kupu",
+            "inbound": 301
+          },
+          {
+            "start": "Anoa",
+            "target": "Bambu",
+            "inbound": 929
+          },
+          {
+            "start": "Gajah sumatra",
+            "target": "Kupu-kupu",
+            "inbound": 301
+          },
+          {
+            "start": "Komodo",
+            "target": "Bambu",
+            "inbound": 929
+          },
+          {
+            "start": "Harimau sumatra",
+            "target": "Gunung Bromo",
+            "inbound": 551
+          },
+          {
+            "start": "Komodo",
+            "target": "Terumbu karang",
+            "inbound": 656
+          },
+          {
+            "start": "Jalak bali",
+            "target": "Gunung Rinjani",
+            "inbound": 473
+          },
+          {
+            "start": "Orang utan",
+            "target": "Jati",
+            "inbound": 339
+          },
+          {
+            "start": "Bunga matahari",
+            "target": "Bambu",
+            "inbound": 929
+          },
+          {
+            "start": "Terumbu karang",
+            "target": "Gunung Merapi",
+            "inbound": 757
+          },
+          {
+            "start": "Danau Toba",
+            "target": "Jati",
+            "inbound": 339
+          },
+          {
+            "start": "Kanguru",
+            "target": "Panda raksasa",
+            "inbound": 313
+          },
+          {
+            "start": "Penguin",
+            "target": "Danau Toba",
+            "inbound": 766
+          },
+          {
+            "start": "Gunung Merapi",
+            "target": "Jati",
+            "inbound": 339
+          },
+          {
+            "start": "Harimau sumatra",
+            "target": "Krakatau",
+            "inbound": 478
+          },
+          {
+            "start": "Gajah sumatra",
+            "target": "Panda raksasa",
+            "inbound": 313
+          },
+          {
+            "start": "Hutan hujan tropika",
+            "target": "Gunung Merapi",
+            "inbound": 757
+          },
+          {
+            "start": "Bakau",
+            "target": "Terumbu karang",
+            "inbound": 656
+          },
+          {
+            "start": "Orang utan",
+            "target": "Panda raksasa",
+            "inbound": 313
+          },
+          {
+            "start": "Jati",
+            "target": "Krakatau",
+            "inbound": 478
+          },
+          {
+            "start": "Krakatau",
+            "target": "Terumbu karang",
+            "inbound": 656
+          },
+          {
+            "start": "Danau Toba",
+            "target": "Krakatau",
+            "inbound": 478
+          },
+          {
+            "start": "Komodo",
+            "target": "Gunung Bromo",
+            "inbound": 551
+          },
+          {
+            "start": "Anggrek",
+            "target": "Gunung Rinjani",
+            "inbound": 473
+          },
+          {
+            "start": "Penguin",
+            "target": "Gunung Merapi",
+            "inbound": 757
+          },
+          {
+            "start": "Orang utan",
+            "target": "Gunung Bromo",
+            "inbound": 551
+          },
+          {
+            "start": "Tarsius (genus)",
+            "target": "Gunung Bromo",
+            "inbound": 551
+          },
+          {
+            "start": "Kanguru",
+            "target": "Gunung Bromo",
+            "inbound": 551
+          },
+          {
+            "start": "Gajah sumatra",
+            "target": "Danau Toba",
+            "inbound": 766
+          }
+        ],
+        "hard": [
+          {
+            "start": "Gajah sumatra",
+            "target": "Anggrek",
+            "inbound": 298
+          },
+          {
+            "start": "Kupu-kupu",
+            "target": "Lumba-lumba",
+            "inbound": 290
+          },
+          {
+            "start": "Cenderawasih",
+            "target": "Kantong semar",
+            "inbound": 169
+          },
+          {
+            "start": "Tarsius (genus)",
+            "target": "Bakau",
+            "inbound": 235
+          },
+          {
+            "start": "Panda raksasa",
+            "target": "Paus biru",
+            "inbound": 136
+          },
+          {
+            "start": "Gunung Merapi",
+            "target": "Badak jawa",
+            "inbound": 59
+          },
+          {
+            "start": "Penguin",
+            "target": "Kanguru",
+            "inbound": 96
+          },
+          {
+            "start": "Lumba-lumba",
+            "target": "Paus biru",
+            "inbound": 136
+          },
+          {
+            "start": "Gunung Rinjani",
+            "target": "Badak jawa",
+            "inbound": 59
+          },
+          {
+            "start": "Tarsius (genus)",
+            "target": "Penyu hijau",
+            "inbound": 109
+          },
+          {
+            "start": "Beringin",
+            "target": "Hutan hujan tropika",
+            "inbound": 187
+          },
+          {
+            "start": "Krakatau",
+            "target": "Cenderawasih",
+            "inbound": 73
+          },
+          {
+            "start": "Jalak bali",
+            "target": "Harimau sumatra",
+            "inbound": 62
+          },
+          {
+            "start": "Penyu hijau",
+            "target": "Taman Nasional Ujung Kulon",
+            "inbound": 172
+          },
+          {
+            "start": "Anoa",
+            "target": "Taman Nasional Komodo",
+            "inbound": 140
+          },
+          {
+            "start": "Lumba-lumba",
+            "target": "Orang utan",
+            "inbound": 127
+          },
+          {
+            "start": "Penyu hijau",
+            "target": "Anggrek",
+            "inbound": 298
+          },
+          {
+            "start": "Beringin",
+            "target": "Orang utan",
+            "inbound": 127
+          },
+          {
+            "start": "Anggrek",
+            "target": "Beringin",
+            "inbound": 145
+          },
+          {
+            "start": "Anoa",
+            "target": "Kantong semar",
+            "inbound": 169
+          },
+          {
+            "start": "Hutan hujan tropika",
+            "target": "Paus biru",
+            "inbound": 136
+          },
+          {
+            "start": "Cenderawasih",
+            "target": "Lumba-lumba",
+            "inbound": 290
+          },
+          {
+            "start": "Lumba-lumba",
+            "target": "Badak jawa",
+            "inbound": 59
+          },
+          {
+            "start": "Penyu hijau",
+            "target": "Badak jawa",
+            "inbound": 59
+          },
+          {
+            "start": "Panda raksasa",
+            "target": "Beringin",
+            "inbound": 145
+          },
+          {
+            "start": "Cenderawasih",
+            "target": "Harimau sumatra",
+            "inbound": 62
+          },
+          {
+            "start": "Taman Nasional Komodo",
+            "target": "Badak jawa",
+            "inbound": 59
+          },
+          {
+            "start": "Penyu hijau",
+            "target": "Bakau",
+            "inbound": 235
+          },
+          {
+            "start": "Kanguru",
+            "target": "Komodo",
+            "inbound": 97
+          },
+          {
+            "start": "Gunung Merapi",
+            "target": "Kanguru",
+            "inbound": 96
+          },
+          {
+            "start": "Gunung Merapi",
+            "target": "Bunga matahari",
+            "inbound": 135
+          },
+          {
+            "start": "Terumbu karang",
+            "target": "Anggrek",
+            "inbound": 298
+          },
+          {
+            "start": "Bambu",
+            "target": "Orang utan",
+            "inbound": 127
+          },
+          {
+            "start": "Danau Toba",
+            "target": "Orang utan",
+            "inbound": 127
+          },
+          {
+            "start": "Tarsius (genus)",
+            "target": "Anggrek",
+            "inbound": 298
+          },
+          {
+            "start": "Penguin",
+            "target": "Komodo",
+            "inbound": 97
+          },
+          {
+            "start": "Taman Nasional Ujung Kulon",
+            "target": "Kantong semar",
+            "inbound": 169
+          },
+          {
+            "start": "Bambu",
+            "target": "Harimau sumatra",
+            "inbound": 62
+          },
+          {
+            "start": "Bambu",
+            "target": "Hutan hujan tropika",
+            "inbound": 187
+          },
+          {
+            "start": "Bunga matahari",
+            "target": "Komodo",
+            "inbound": 97
+          },
+          {
+            "start": "Padma raksasa",
+            "target": "Taman Nasional Komodo",
+            "inbound": 140
+          },
+          {
+            "start": "Bambu",
+            "target": "Kantong semar",
+            "inbound": 169
+          },
+          {
+            "start": "Panda raksasa",
+            "target": "Kanguru",
+            "inbound": 96
+          },
+          {
+            "start": "Hiu paus",
+            "target": "Hutan hujan tropika",
+            "inbound": 187
+          },
+          {
+            "start": "Hiu paus",
+            "target": "Bakau",
+            "inbound": 235
+          },
+          {
+            "start": "Bambu",
+            "target": "Bunga matahari",
+            "inbound": 135
+          },
+          {
+            "start": "Gunung Rinjani",
+            "target": "Hutan hujan tropika",
+            "inbound": 187
+          },
+          {
+            "start": "Padma raksasa",
+            "target": "Komodo",
+            "inbound": 97
+          },
+          {
+            "start": "Taman Nasional Ujung Kulon",
+            "target": "Anoa",
+            "inbound": 198
+          },
+          {
+            "start": "Komodo",
+            "target": "Beringin",
+            "inbound": 145
+          },
+          {
+            "start": "Tarsius (genus)",
+            "target": "Taman Nasional Ujung Kulon",
+            "inbound": 172
+          },
+          {
+            "start": "Penguin",
+            "target": "Kantong semar",
+            "inbound": 169
+          },
+          {
+            "start": "Elang jawa",
+            "target": "Anoa",
+            "inbound": 198
+          },
+          {
+            "start": "Hiu paus",
+            "target": "Kanguru",
+            "inbound": 96
+          },
+          {
+            "start": "Taman Nasional Ujung Kulon",
+            "target": "Paus biru",
+            "inbound": 136
+          },
+          {
+            "start": "Danau Toba",
+            "target": "Harimau sumatra",
+            "inbound": 62
+          },
+          {
+            "start": "Jati",
+            "target": "Bakau",
+            "inbound": 235
+          },
+          {
+            "start": "Orang utan",
+            "target": "Bunga matahari",
+            "inbound": 135
+          },
+          {
+            "start": "Gajah sumatra",
+            "target": "Anoa",
+            "inbound": 198
+          },
+          {
+            "start": "Bakau",
+            "target": "Paus biru",
+            "inbound": 136
+          }
+        ],
+        "professional": [
+          {
+            "start": "Anoa",
+            "target": "Orang utan",
+            "inbound": 127
+          },
+          {
+            "start": "Tarsius (genus)",
+            "target": "Bakau",
+            "inbound": 235
+          },
+          {
+            "start": "Paus biru",
+            "target": "Cenderawasih",
+            "inbound": 73
+          },
+          {
+            "start": "Badak jawa",
+            "target": "Penyu hijau",
+            "inbound": 109
+          },
+          {
+            "start": "Danau Toba",
+            "target": "Taman Nasional Komodo",
+            "inbound": 140
+          },
+          {
+            "start": "Padma raksasa",
+            "target": "Taman Nasional Ujung Kulon",
+            "inbound": 172
+          },
+          {
+            "start": "Anggrek",
+            "target": "Komodo",
+            "inbound": 97
+          },
+          {
+            "start": "Cenderawasih",
+            "target": "Penyu hijau",
+            "inbound": 109
+          },
+          {
+            "start": "Gunung Merapi",
+            "target": "Cenderawasih",
+            "inbound": 73
+          },
+          {
+            "start": "Hutan hujan tropika",
+            "target": "Bakau",
+            "inbound": 235
+          },
+          {
+            "start": "Penyu hijau",
+            "target": "Cenderawasih",
+            "inbound": 73
+          },
+          {
+            "start": "Jalak bali",
+            "target": "Paus biru",
+            "inbound": 136
+          },
+          {
+            "start": "Bakau",
+            "target": "Penguin",
+            "inbound": 126
+          },
+          {
+            "start": "Cenderawasih",
+            "target": "Orang utan",
+            "inbound": 127
+          },
+          {
+            "start": "Kanguru",
+            "target": "Anggrek",
+            "inbound": 298
+          },
+          {
+            "start": "Kantong semar",
+            "target": "Kanguru",
+            "inbound": 96
+          },
+          {
+            "start": "Orang utan",
+            "target": "Bunga matahari",
+            "inbound": 135
+          },
+          {
+            "start": "Gunung Rinjani",
+            "target": "Beringin",
+            "inbound": 145
+          },
+          {
+            "start": "Terumbu karang",
+            "target": "Anggrek",
+            "inbound": 298
+          },
+          {
+            "start": "Orang utan",
+            "target": "Badak jawa",
+            "inbound": 59
+          },
+          {
+            "start": "Hiu paus",
+            "target": "Taman Nasional Komodo",
+            "inbound": 140
+          },
+          {
+            "start": "Paus biru",
+            "target": "Kantong semar",
+            "inbound": 169
+          },
+          {
+            "start": "Taman Nasional Ujung Kulon",
+            "target": "Bunga matahari",
+            "inbound": 135
+          },
+          {
+            "start": "Gunung Rinjani",
+            "target": "Kanguru",
+            "inbound": 96
+          },
+          {
+            "start": "Jati",
+            "target": "Badak jawa",
+            "inbound": 59
+          },
+          {
+            "start": "Krakatau",
+            "target": "Badak jawa",
+            "inbound": 59
+          },
+          {
+            "start": "Kanguru",
+            "target": "Taman Nasional Ujung Kulon",
+            "inbound": 172
+          },
+          {
+            "start": "Krakatau",
+            "target": "Penguin",
+            "inbound": 126
+          },
+          {
+            "start": "Krakatau",
+            "target": "Hutan hujan tropika",
+            "inbound": 187
+          },
+          {
+            "start": "Komodo",
+            "target": "Orang utan",
+            "inbound": 127
+          },
+          {
+            "start": "Anoa",
+            "target": "Bunga matahari",
+            "inbound": 135
+          },
+          {
+            "start": "Terumbu karang",
+            "target": "Beringin",
+            "inbound": 145
+          },
+          {
+            "start": "Beringin",
+            "target": "Kanguru",
+            "inbound": 96
+          },
+          {
+            "start": "Gunung Bromo",
+            "target": "Bunga matahari",
+            "inbound": 135
+          },
+          {
+            "start": "Badak jawa",
+            "target": "Hutan hujan tropika",
+            "inbound": 187
+          },
+          {
+            "start": "Harimau sumatra",
+            "target": "Paus biru",
+            "inbound": 136
+          },
+          {
+            "start": "Bakau",
+            "target": "Anggrek",
+            "inbound": 298
+          },
+          {
+            "start": "Gunung Merapi",
+            "target": "Harimau sumatra",
+            "inbound": 62
+          },
+          {
+            "start": "Penyu hijau",
+            "target": "Bakau",
+            "inbound": 235
+          },
+          {
+            "start": "Kantong semar",
+            "target": "Bunga matahari",
+            "inbound": 135
+          },
+          {
+            "start": "Panda raksasa",
+            "target": "Anoa",
+            "inbound": 198
+          },
+          {
+            "start": "Anggrek",
+            "target": "Anoa",
+            "inbound": 198
+          },
+          {
+            "start": "Hutan hujan tropika",
+            "target": "Taman Nasional Ujung Kulon",
+            "inbound": 172
+          },
+          {
+            "start": "Paus biru",
+            "target": "Hutan hujan tropika",
+            "inbound": 187
+          },
+          {
+            "start": "Taman Nasional Ujung Kulon",
+            "target": "Kantong semar",
+            "inbound": 169
+          },
+          {
+            "start": "Terumbu karang",
+            "target": "Harimau sumatra",
+            "inbound": 62
+          },
+          {
+            "start": "Kupu-kupu",
+            "target": "Komodo",
+            "inbound": 97
+          },
+          {
+            "start": "Terumbu karang",
+            "target": "Anoa",
+            "inbound": 198
+          },
+          {
+            "start": "Lumba-lumba",
+            "target": "Komodo",
+            "inbound": 97
+          },
+          {
+            "start": "Terumbu karang",
+            "target": "Komodo",
+            "inbound": 97
+          },
+          {
+            "start": "Danau Toba",
+            "target": "Lumba-lumba",
+            "inbound": 290
+          },
+          {
+            "start": "Kupu-kupu",
+            "target": "Beringin",
+            "inbound": 145
+          },
+          {
+            "start": "Lumba-lumba",
+            "target": "Harimau sumatra",
+            "inbound": 62
+          },
+          {
+            "start": "Kantong semar",
+            "target": "Penguin",
+            "inbound": 126
+          },
+          {
+            "start": "Jati",
+            "target": "Penyu hijau",
+            "inbound": 109
+          },
+          {
+            "start": "Gunung Merapi",
+            "target": "Beringin",
+            "inbound": 145
+          },
+          {
+            "start": "Gunung Merapi",
+            "target": "Penguin",
+            "inbound": 126
+          },
+          {
+            "start": "Jati",
+            "target": "Lumba-lumba",
+            "inbound": 290
+          },
+          {
+            "start": "Gunung Bromo",
+            "target": "Taman Nasional Komodo",
+            "inbound": 140
+          },
+          {
+            "start": "Jati",
+            "target": "Penguin",
+            "inbound": 126
+          }
+        ]
+      },
+      "fallbacks": {
+        "easy": "medium"
+      }
+    }
+  ]
+}

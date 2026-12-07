@@ -7,6 +7,8 @@ import {
   TIMER_STEP_SEC,
   TURN_SEC_OPTIONS,
 } from '../engine/defaults.js';
+import { THEME_ID_MAX_CHARS } from '../engine/themes.js';
+import type { ThemeInfo } from '../engine/themes.js';
 import type { ClientView } from '../engine/view.js';
 import type { PlayerId, RejectReason } from '../engine/types.js';
 import { normalizeTitle, sameTitle } from '../titles/titles.js';
@@ -78,6 +80,9 @@ export const settingsSchema = z
     turnSec: z.literal(TURN_SEC_OPTIONS),
     // Settings written before the team relay existed have no such field and mean the default.
     teamPlay: z.enum(['serentak', 'estafet']).default('serentak'),
+    // An id only: whether a theme with that id exists is the server's to say. Settings written
+    // before themes existed have no such field and mean Campuran.
+    theme: z.string().min(1).max(THEME_ID_MAX_CHARS).nullable().default(null),
   })
   .refine((settings) => settings.rounds.length === settings.roundCount, {
     message: 'rounds must have one entry per round',
@@ -183,7 +188,8 @@ export type JoinAck =
 export type JourneyAck = { ok: true; journey: Journey } | { ok: false; reason: AckReason };
 
 export type ServerEvents = {
-  hello: (payload: { apiContact: string }) => void;
+  /** What a new connection needs before any room: the API contact and the themes on offer. */
+  hello: (payload: { apiContact: string; themes: ThemeInfo[] }) => void;
   view: (view: ClientView) => void;
   replaced: () => void;
   /** The room was closed by the server; its screens go home. */

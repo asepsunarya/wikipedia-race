@@ -32,6 +32,9 @@ function fakeSocket(reply: (name: string) => unknown = () => ({ ok: true })) {
     failToConnect() {
       handlers.get('connect_error')?.(new Error('xhr poll error'));
     },
+    hello(payload: unknown) {
+      handlers.get('hello')?.(payload);
+    },
     receive(view: unknown) {
       handlers.get('view')?.(view);
     },
@@ -63,6 +66,18 @@ describe('session store connection', () => {
     sessionStorage.clear();
     localStorage.clear();
     history.replaceState(null, '', '/');
+  });
+
+  it('keeps the themes the server offers when it greets the connection', async () => {
+    const { startSession, useSession } = await load();
+    const fake = fakeSocket();
+    startSession(fake.socket);
+    expect(useSession.getState().themes).toEqual([]);
+    const themes = [
+      { id: 'bawaan:alam', name: 'Alam', description: 'Satwa.', articleCount: 35, fallbacks: {} },
+    ];
+    fake.hello({ apiContact: 'kontak@contoh.id', themes });
+    expect(useSession.getState()).toMatchObject({ apiContact: 'kontak@contoh.id', themes });
   });
 
   it('tracks whether the socket is online', async () => {

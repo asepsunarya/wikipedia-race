@@ -21,6 +21,10 @@ export function SettingsSummary({ settings }: { settings: SettingsView }) {
           <dd data-testid="summary-mode">{t.modes[settings.mode]}</dd>
         </div>
         <div>
+          <dt className="label">{t.settings.theme}</dt>
+          <dd data-testid="summary-theme">{settings.theme?.name ?? t.settings.themeMixed}</dd>
+        </div>
+        <div>
           <dt className="label">{t.settings.roundCount}</dt>
           <dd className="num" data-testid="summary-round-count">
             {settings.roundCount}

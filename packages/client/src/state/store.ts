@@ -9,6 +9,7 @@ import type {
   JourneyAck,
   PlayerId,
   ScrollMessage,
+  ThemeInfo,
 } from '@wiki-sprint/shared';
 import { noticeText, t } from '../text/id';
 import { NO_SIGHTINGS, observe } from '../watch/target';
@@ -29,6 +30,8 @@ export type SessionStore = {
   unreachable: boolean;
   notice: string | null;
   apiContact: string;
+  /** The themes a host may choose, as the server listed them when the socket connected. */
+  themes: ThemeInfo[];
   view: ClientView | null;
   clockOffsetMs: number;
   /** Room code from the invite link the page was opened with. */
@@ -153,6 +156,7 @@ export const useSession = create<SessionStore>()((set, get) => {
     unreachable: false,
     notice: null,
     apiContact: DEFAULT_API_CONTACT,
+    themes: [],
     view: null,
     clockOffsetMs: 0,
     invite: null,
@@ -237,7 +241,7 @@ export function startSession(gameSocket: GameSocket): void {
   const invite = roomFromLocation(location.search);
   useSession.setState({ invite, status: addressedSeat() === null ? 'home' : 'connecting' });
 
-  gameSocket.on('hello', ({ apiContact }) => useSession.setState({ apiContact }));
+  gameSocket.on('hello', ({ apiContact, themes }) => useSession.setState({ apiContact, themes }));
   gameSocket.on('view', showView);
   gameSocket.on(WATCH_SCROLL, ({ playerId, step, block, offset }) =>
     useSession.setState((state) => ({

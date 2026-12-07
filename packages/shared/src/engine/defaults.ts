@@ -60,6 +60,7 @@ export function defaultSettings(): SessionSettings {
     rounds: [round(), round(), round()],
     turnSec: 20,
     teamPlay: 'serentak',
+    theme: null,
   };
 }
 

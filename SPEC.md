@@ -427,11 +427,12 @@ ronde yang belum dimainkan).
 | Pengaturan | Pilihan | Bawaan |
 |---|---|---|
 | Mode | Balapan, Tim Lawan Waktu, Estafet, Tim Lawan Tim | Balapan |
+| Tema (satu untuk seluruh sesi) | Campuran, atau salah satu tema bawaan | Campuran |
 | Jumlah ronde | 1 sampai 10 | 3 |
 | Cara mengatur | Sama untuk semua ronde, atau atur per ronde | Sama untuk semua |
 | Kesulitan (per ronde) | Easy, Medium, Hard, Professional | Medium |
 | Timer ronde (per ronde) | 1:00 sampai 10:00, kelipatan 0:30 | Mengikuti kesulitan |
-| Artikel (per ronde) | Acak dari daftar kesulitan, atau pilihan host | Acak |
+| Artikel (per ronde) | Acak dari daftar kesulitan (atau dari tema, bila tema dipilih), atau pilihan host | Acak |
 | Cara main tim (Tim Lawan Tim) | Serentak, Estafet | Serentak |
 | Waktu per giliran (Estafet, dan Tim Lawan Tim dengan cara main Estafet) | 10, 15, 20, atau 30 detik | 20 detik |
 
@@ -448,6 +449,45 @@ Mode dan cara main tim hanya bisa diganti di lobi sebelum ronde pertama atau
 setelah sesi selesai. Cara main tim hanya berlaku di Tim Lawan Tim; di mode
 lain server selalu menyimpannya sebagai Serentak, dan pengaturan yang dikirim
 tanpa nilai ini dianggap Serentak. Nilai lain ditolak server.
+
+### Tema
+
+Tema menentukan dari mana pasangan "acak" diambil. Tanpa tema ("Campuran")
+pasangan diambil dari daftar umum, seperti sebelum tema ada.
+
+- Tema berlaku untuk seluruh sesi, bukan per ronde. Seperti kesulitan, tema
+  boleh diganti di lobi dan di antara ronde; penggantian hanya memengaruhi
+  ronde yang belum dimainkan. Selama ronde berjalan tema tidak bisa diganti.
+- Pengaturan menyimpan **id tema**, bukan namanya. Pengaturan yang dikirim
+  tanpa tema dianggap Campuran. Id yang tidak dikenal server ditolak
+  (`invalid-settings`); id yang bukan teks 1 sampai 64 karakter ditolak sebagai
+  pesan tidak sah.
+- Tema bawaan ada sembilan, satu per kelompok topik daftar kurasi: Geografi,
+  Tokoh, Makanan & Minuman, Sains, Sejarah, Olahraga, Budaya, Teknologi, Alam.
+  Id-nya tetap, berbentuk `bawaan:<kelompok>` (misalnya `bawaan:makanan`).
+- Pasangan tema bawaan disiapkan sebelum rilis dengan aturan yang sama dengan
+  daftar umum (ambang tautan masuk, artikel awal tidak menautkan langsung ke
+  tujuan), tetapi **artikel awal dan tujuan sama-sama dari tema itu**. Karena
+  itu di dalam tema Professional memakai ambang Hard tanpa syarat "kelompok
+  topik berbeda"; tombol Kembali tetap tidak ada.
+- Dalam satu sesi, pasangan tidak diulang, dan artikel tujuan yang sudah
+  pernah jadi tujuan dihindari selama masih ada pilihan lain. Bila semua
+  pasangan tema untuk kesulitan itu sudah terpakai, tema mulai dari awal.
+- Bila sebuah tema punya kurang dari 8 pasangan untuk suatu kesulitan,
+  kesulitan itu dikosongkan dan ronde memakai pasangan dari **kesulitan
+  terdekat di tema yang sama** yang punya pasangan (bila jaraknya sama, yang
+  lebih mudah). Aturan dan timer ronde tetap mengikuti kesulitan yang dipilih
+  host. Server tidak pernah diam-diam mengambil pasangan dari tema lain atau
+  dari daftar umum. Host diberi tahu di bawah pilihan tema bila ronde yang
+  akan dimainkan memakai pasangan dari kesulitan lain.
+- Pasangan pilihan host untuk sebuah ronde tetap dipakai apa adanya, walaupun
+  artikelnya di luar tema.
+- Semua pemain dan layar presenter melihat nama tema: di ringkasan pengaturan
+  pemain, dan di baris atas lobi presenter (misalnya "Balapan · Tema Makanan &
+  Minuman · 3 ronde"). Daftar tema yang bisa dipilih (id, nama, keterangan,
+  jumlah artikel) dikirim server saat browser tersambung; pasangannya tidak
+  pernah dikirim ke browser.
+- Tema buatan pengguna belum ada di versi ini.
 
 ### Tingkat kesulitan
 
@@ -638,6 +678,7 @@ Uji alur:         npm run test:e2e -- --trace off
 Lint / format:    npm run lint  /  npm run format
 Cek tipe:         npm run typecheck
 Buat daftar:      npm run pools:build
+Buat tema:        npm run themes:build
 ```
 
 ## Project Structure
@@ -649,10 +690,11 @@ packages/
     protocol/     → skema pesan klien↔server (zod) dan tipe bersama
     titles/       → normalisasi dan perbandingan judul artikel
   server/
-    data/         → pools.json (hasil skrip, ikut di-commit)
+    data/         → pools.json dan themes.json (hasil skrip, ikut di-commit)
     src/rooms/    → siklus hidup ruang, koneksi, masa tenggang, host
     src/transport/→ Socket.IO: terima pesan, kirim tampilan per pemain
     src/pools/    → pemilihan pasangan artikel
+    src/themes/   → sumber tema dan pemilihan pasangan dari tema
   client/src/
     screens/      → lobi, pembukaan, bermain, hasil ronde, hasil akhir
     presenter/    → tata letak layar presenter untuk tiap tahap
@@ -662,8 +704,10 @@ packages/
     text/         → semua teks antarmuka berbahasa Indonesia
 scripts/
   build-pools.ts  → memeriksa daftar kurasi dan menulis pools.json
+  build-themes.ts → menyusun tema bawaan dari daftar kurasi dan menulis themes.json
 data/
-  seed-articles.json → daftar judul kurasi beserta kelompok topiknya
+  seed-articles.json → daftar judul kurasi beserta kelompok topiknya, dan nama
+                       serta keterangan tema tiap kelompok
 e2e/              → uji Playwright dan contoh HTML Wikipedia untuk tiruan API
 docs/adr/         → catatan keputusan arsitektur
 SPEC.md           → dokumen ini
@@ -719,12 +763,12 @@ export function applyMove(
 | Unit | Vitest | Mesin aturan tiap mode, skor, giliran Estafet, syarat akhir ronde, `selectView`, normalisasi judul, penggolongan tautan, pembersihan HTML |
 | Integrasi | Vitest + klien Socket.IO | Buat dan masuk ruang, masa tenggang, pindah host, masuk terlambat, penolakan pesan tidak sah |
 | Alur lengkap | Playwright, 2–3 konteks browser | Satu sesi penuh di tiap mode, pengaturan per ronde, ronde buatan host, muat ulang di tengah ronde, layar 360 px, satu sesi dengan host sebagai layar presenter |
-| Data | Skrip + Vitest | `pools.json` memenuhi ambang dan jumlah minimal |
+| Data | Skrip + Vitest | `pools.json` memenuhi ambang dan jumlah minimal; pasangan tiap tema di `themes.json` tetap di dalam temanya |
 
 - Uji alur lengkap memakai API Wikipedia tiruan dari contoh HTML yang disimpan
   di repo. Uji tidak pernah memanggil Wikipedia asli.
-- Hanya `npm run pools:build` yang memanggil Wikipedia asli, dan dijalankan
-  manual.
+- Hanya `npm run pools:build` dan `npm run themes:build` yang memanggil
+  Wikipedia asli, dan dijalankan manual.
 - Setiap aturan di bagian "Aturan permainan" punya minimal satu uji unit yang
   gagal bila aturannya dilanggar.
 

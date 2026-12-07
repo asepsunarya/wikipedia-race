@@ -23,6 +23,7 @@ export default defineConfig({
       PORT: String(PORT),
       BASE_PATH,
       POOLS_FILE: 'e2e/fixtures/pools.e2e.json',
+      THEMES_FILE: 'e2e/fixtures/themes.e2e.json',
     },
   },
 });

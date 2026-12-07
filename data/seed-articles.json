@@ -332,5 +332,43 @@
       "Penguin",
       "Kupu-kupu"
     ]
+  },
+  "themes": {
+    "geografi": {
+      "name": "Geografi",
+      "description": "Kota, pulau, negara, gunung, dan laut di Indonesia dan dunia."
+    },
+    "tokoh": {
+      "name": "Tokoh",
+      "description": "Ilmuwan, seniman, pahlawan, dan atlet yang dikenal luas."
+    },
+    "makanan": {
+      "name": "Makanan & Minuman",
+      "description": "Masakan Nusantara, jajanan, bumbu, dan minuman sehari-hari."
+    },
+    "sains": {
+      "name": "Sains",
+      "description": "Fisika, kimia, biologi, matematika, dan tata surya."
+    },
+    "sejarah": {
+      "name": "Sejarah",
+      "description": "Kerajaan, peristiwa, dan bangunan bersejarah."
+    },
+    "olahraga": {
+      "name": "Olahraga",
+      "description": "Cabang olahraga, kejuaraan, dan pesta olahraga."
+    },
+    "budaya": {
+      "name": "Budaya",
+      "description": "Seni tradisi, musik, bahasa, cerita, dan hiburan."
+    },
+    "teknologi": {
+      "name": "Teknologi",
+      "description": "Komputer, internet, kendaraan, dan penemuan sehari-hari."
+    },
+    "alam": {
+      "name": "Alam",
+      "description": "Satwa, tumbuhan, gunung, danau, dan taman nasional."
+    }
   }
 }

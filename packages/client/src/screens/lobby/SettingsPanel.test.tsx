@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { selectView } from '@wiki-sprint/shared';
-import type { ClientView, SessionSettings } from '@wiki-sprint/shared';
+import type { ClientView, SessionSettings, ThemeInfo } from '@wiki-sprint/shared';
 import { T0, lobby } from '@wiki-sprint/shared/testkit';
 import type { ClientAck } from '../../state/connection';
 import { useSession } from '../../state/store';
@@ -204,6 +204,130 @@ describe('SettingsPanel', () => {
       );
       expect(together.querySelector('[data-testid="summary-turn"]')).toBeNull();
       expect(guest({}).querySelector('[data-testid="summary-team-play"]')).toBeNull();
+    });
+  });
+
+  describe('theme', () => {
+    const THEMES: ThemeInfo[] = [
+      {
+        id: 'bawaan:makanan',
+        name: 'Makanan & Minuman',
+        description: 'Masakan Nusantara dan minuman sehari-hari.',
+        articleCount: 44,
+        fallbacks: { easy: 'medium' },
+      },
+      {
+        id: 'bawaan:olahraga',
+        name: 'Olahraga',
+        description: 'Cabang olahraga dan kejuaraan.',
+        articleCount: 26,
+        fallbacks: {},
+      },
+    ];
+    const themedView = (viewerId: string, settings: Partial<SessionSettings> = {}): ClientView =>
+      selectView(
+        {
+          ...lobby(['Rani', 'Bimo'], { theme: 'bawaan:makanan', ...settings }),
+          themeName: 'Makanan & Minuman',
+        },
+        viewerId,
+        T0,
+      );
+    const chooser = (container: HTMLElement) =>
+      container.querySelector<HTMLElement>('[data-testid="theme"]')!;
+    const hint = (container: HTMLElement) =>
+      container.querySelector('[data-testid="theme-hint"]')!.textContent;
+
+    function offerThemes(themes = THEMES): void {
+      useSession.setState({ themes });
+      cleanups.push(() => useSession.setState({ themes: [] }));
+    }
+
+    it('is a select right after the mode, offering Campuran first and then every theme', () => {
+      fakeServer();
+      offerThemes();
+      const { container } = mount(viewWith());
+      const select = chooser(container).querySelector('select')!;
+      expect(chooser(container).querySelector('label')?.textContent).toBe(t.settings.theme);
+      expect([...select.options].map((o) => [o.value, o.textContent])).toEqual([
+        ['', t.settings.themeMixed],
+        ['bawaan:makanan', 'Makanan & Minuman'],
+        ['bawaan:olahraga', 'Olahraga'],
+      ]);
+      expect(select.value).toBe('');
+      expect(hint(container)).toBe(t.settings.themeMixedHint);
+      const groups = [...container.querySelectorAll('fieldset, [data-testid="theme"]')];
+      expect(groups.indexOf(chooser(container))).toBe(1);
+      expect(groups[0]?.querySelector('legend')?.textContent).toBe(t.settings.mode);
+    });
+
+    it('choosing a theme sends its id and shows its description and size at once', async () => {
+      const server = fakeServer();
+      offerThemes();
+      const panel = mount(viewWith());
+      panel.select(t.settings.theme, 'bawaan:olahraga');
+      expect(server.sent[0]).toMatchObject({ mode: 'balapan', theme: 'bawaan:olahraga' });
+      expect(chooser(panel.container).querySelector('select')!.value).toBe('bawaan:olahraga');
+      expect(hint(panel.container)).toBe(
+        t.settings.themeHint('Cabang olahraga dan kejuaraan.', 26),
+      );
+      await server.answer({ ok: true });
+      panel.select(t.settings.theme, '');
+      expect(server.sent[1]).toMatchObject({ theme: null });
+    });
+
+    it('goes back to the theme the server holds when the change is refused', async () => {
+      const server = fakeServer();
+      offerThemes();
+      const panel = mount(themedView('rani'));
+      panel.select(t.settings.theme, 'bawaan:olahraga');
+      await server.answer({ ok: false, reason: 'invalid-settings' });
+      expect(chooser(panel.container).querySelector('select')!.value).toBe('bawaan:makanan');
+      expect(panel.container.querySelector('[role="alert"]')?.textContent).toBe(
+        t.settings.rejected,
+      );
+    });
+
+    it('says which difficulty of the rounds the theme has no pairs for', () => {
+      fakeServer();
+      offerThemes();
+      const easy = { difficulty: 'easy' as const, timerSec: null, pair: null };
+      const panel = mount(themedView('rani'));
+      expect(hint(panel.container)).toBe(
+        t.settings.themeHint('Masakan Nusantara dan minuman sehari-hari.', 44),
+      );
+      panel.show(themedView('rani', { rounds: [easy, easy, easy] }));
+      expect(hint(panel.container)).toContain(
+        t.settings.themeFallback(t.difficulties.easy, t.difficulties.medium),
+      );
+    });
+
+    it('still shows the chosen theme by name before the list of themes has arrived', () => {
+      fakeServer();
+      const { container } = mount(themedView('rani'));
+      const select = chooser(container).querySelector('select')!;
+      expect(select.value).toBe('bawaan:makanan');
+      expect(select.selectedOptions[0]?.textContent).toBe('Makanan & Minuman');
+    });
+
+    it('can be changed between rounds, where the mode cannot', () => {
+      fakeServer();
+      offerThemes();
+      const { container } = mount({ ...viewWith(), phase: 'round-result' });
+      expect(chooser(container)).not.toBeNull();
+      expect(container.textContent).not.toContain(t.modes.estafet);
+    });
+
+    it('a guest reads the theme in the summary, Campuran when there is none', () => {
+      const themed = mount(themedView('bimo')).container;
+      expect(themed.querySelector('[data-testid="summary-theme"]')?.textContent).toBe(
+        'Makanan & Minuman',
+      );
+      expect(themed.querySelector('select')).toBeNull();
+      const mixed = mount(selectView(lobby(['Rani', 'Bimo']), 'bimo', T0)).container;
+      expect(mixed.querySelector('[data-testid="summary-theme"]')?.textContent).toBe(
+        t.settings.themeMixed,
+      );
     });
   });
 });

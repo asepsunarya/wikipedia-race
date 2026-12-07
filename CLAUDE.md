@@ -32,6 +32,7 @@ every session, so keep it short and current. Long workflows live in
 | Lint / format   | `npm run lint` / `npm run format`                              |
 | Type check      | `npm run typecheck`                                            |
 | Build pools     | `npm run pools:build`                                          |
+| Build themes    | `npm run themes:build`                                         |
 
 Starter tooling, already working (`make help` lists everything):
 
@@ -54,10 +55,11 @@ packages/
     protocol/     → client/server message schemas (zod) and shared types
     titles/       → article title normalisation and comparison
   server/
-    data/         → pools.json (script output, committed)
+    data/         → pools.json, themes.json (script output, committed)
     src/rooms/    → room lifecycle, connections, grace period, host
     src/transport/→ Socket.IO: receive messages, send per-player views
     src/pools/    → article pair selection
+    src/themes/   → theme sources and drawing a pair from a theme
   client/src/
     screens/      → lobby, intro, playing, round result, final result
     presenter/    → presenter layouts for each phase
@@ -66,6 +68,7 @@ packages/
     text/         → all Indonesian UI text
 scripts/
   build-pools.ts  → validates the curated list and writes pools.json
+  build-themes.ts → builds the built-in themes and writes themes.json
 data/
   seed-articles.json → curated titles with their topic groups
 e2e/              → Playwright tests and saved Wikipedia HTML for the API mock

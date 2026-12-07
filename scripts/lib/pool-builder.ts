@@ -4,7 +4,13 @@ import type { PoolPair } from '../../packages/server/src/pools/pools.js';
 
 export type SeedInfo = { title: string; group: string; inbound: number; links: string[] };
 
-export type BuildOptions = { perDifficulty: number; maxUsePerTitle: number; seed: number };
+export type BuildOptions = {
+  perDifficulty: number;
+  maxUsePerTitle: number;
+  seed: number;
+  /** Seeds of one topic group, as a theme has, cannot cross groups; the general pools must. */
+  professionalCrossesGroups?: boolean;
+};
 
 const DIFFICULTIES: readonly Difficulty[] = ['easy', 'medium', 'hard', 'professional'];
 
@@ -28,7 +34,11 @@ function shuffle<T>(items: T[], rng: () => number): T[] {
   return out;
 }
 
-function candidates(seeds: SeedInfo[], difficulty: Difficulty): [SeedInfo, SeedInfo][] {
+function candidates(
+  seeds: SeedInfo[],
+  difficulty: Difficulty,
+  crossGroups: boolean,
+): [SeedInfo, SeedInfo][] {
   const band = difficulty === 'professional' ? 'hard' : difficulty;
   const out: [SeedInfo, SeedInfo][] = [];
   for (const target of seeds) {
@@ -36,7 +46,7 @@ function candidates(seeds: SeedInfo[], difficulty: Difficulty): [SeedInfo, SeedI
     for (const start of seeds) {
       if (sameTitle(start.title, target.title)) continue;
       if (start.links.some((link) => sameTitle(link, target.title))) continue;
-      if (difficulty === 'professional' && start.group === target.group) continue;
+      if (crossGroups && difficulty === 'professional' && start.group === target.group) continue;
       out.push([start, target]);
     }
   }
@@ -45,12 +55,13 @@ function candidates(seeds: SeedInfo[], difficulty: Difficulty): [SeedInfo, SeedI
 
 export function buildPairs(seeds: SeedInfo[], opts: BuildOptions): Record<Difficulty, PoolPair[]> {
   const rng = mulberry32(opts.seed);
+  const crossGroups = opts.professionalCrossesGroups ?? true;
   const result = {} as Record<Difficulty, PoolPair[]>;
   for (const difficulty of DIFFICULTIES) {
     const uses = new Map<string, number>();
     const usedUp = (title: string) => (uses.get(title) ?? 0) >= opts.maxUsePerTitle;
     const pairs: PoolPair[] = [];
-    for (const [start, target] of shuffle(candidates(seeds, difficulty), rng)) {
+    for (const [start, target] of shuffle(candidates(seeds, difficulty, crossGroups), rng)) {
       if (pairs.length >= opts.perDifficulty) break;
       if (usedUp(start.title) || usedUp(target.title)) continue;
       uses.set(start.title, (uses.get(start.title) ?? 0) + 1);

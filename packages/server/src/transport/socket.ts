@@ -26,8 +26,10 @@ import {
 import type {
   Ack,
   AckReason,
+  ArticlePair,
   ClientMessageName,
   ClientView,
+  Difficulty,
   EngineResult,
   JoinAck,
   JourneyAck,
@@ -40,6 +42,8 @@ import type {
 import type { RoomStore } from '../rooms/room-store.js';
 import { pickPair } from '../pools/pools.js';
 import type { Pools } from '../pools/pools.js';
+import { pickThemePair, themeOffers } from '../themes/themes.js';
+import type { ThemeSource } from '../themes/themes.js';
 import { ViewDelivery } from './views.js';
 
 export const RATE_LIMIT_MESSAGES = 20;
@@ -76,6 +80,7 @@ type Binding = { code: string; playerId: PlayerId };
 export type TransportDeps = {
   rooms: RoomStore;
   pools: Pools;
+  themes: ThemeSource;
   apiContact: string;
   now: () => number;
   rng: Rng;
@@ -94,7 +99,7 @@ export function attachTransport(
   io: Server<ClientEvents, ServerEvents>,
   deps: TransportDeps,
 ): Transport {
-  const { rooms, pools, now, rng, log } = deps;
+  const { rooms, pools, themes, now, rng, log } = deps;
   const bindings = new WeakMap<GameSocket, Binding>();
   const closedRoom = new WeakSet<GameSocket>();
   const sockets = new Map<string, Map<PlayerId, GameSocket>>();
@@ -240,7 +245,9 @@ export function attachTransport(
       case 'host:presenter':
         return setPresenter(state, actor, (data as Data<'host:presenter'>).on, rng);
       case 'host:settings':
-        return updateSettings(state, actor, (data as Data<'host:settings'>).settings, rng);
+        return updateSettings(state, actor, (data as Data<'host:settings'>).settings, rng, (id) =>
+          themes.get(id),
+        );
       case 'host:start':
       case 'host:next':
         return startNextRound(state, actor);
@@ -264,8 +271,18 @@ export function attachTransport(
     const blocked = startBlockedReason(state);
     if (blocked !== null) return { ok: false, reason: blocked };
     const cfg = effectiveRoundConfig(state.settings, state.history.length);
-    const pair = cfg.pair ?? pickPair(pools, cfg.difficulty, state.usedPairs, rng);
+    const pair = cfg.pair ?? randomPair(state, cfg.difficulty);
+    // A theme that can no longer be drawn from stops the round; another theme never stands in.
+    if (pair === null) return { ok: false, reason: 'invalid-settings' };
     return startRound(state, actorId, pair, now(), rng);
+  }
+
+  /** The pair of a round the host left to chance: from the session's theme, or the general pools. */
+  function randomPair(state: SessionState, difficulty: Difficulty): ArticlePair | null {
+    const theme = state.settings.theme;
+    return theme === null
+      ? pickPair(pools, difficulty, state.usedPairs, rng)
+      : pickThemePair(themes, theme, difficulty, state.usedPairs, rng);
   }
 
   /** The room a socket sits in as it is now, or why it has none. */
@@ -447,7 +464,7 @@ export function attachTransport(
     const sent: number[] = [];
     const journeys: number[] = [];
     delivery.watch(socket);
-    socket.emit('hello', { apiContact: deps.apiContact });
+    socket.emit('hello', { apiContact: deps.apiContact, themes: themeOffers(themes) });
     for (const name of MESSAGE_NAMES) {
       socket.on(name, (payload: unknown, ack?: unknown) => {
         const reply =

@@ -40,17 +40,18 @@ Vite; buka alamat yang dicetak Vite. Dalam mode ini jalur dasarnya `/`.
 
 ## Perintah
 
-| Perintah              | Fungsi                                                             |
-| --------------------- | ------------------------------------------------------------------ |
-| `npm run dev`         | Server dan klien dengan muat ulang otomatis                        |
-| `npm run build`       | Membangun `shared`, `server`, dan klien (hasil di `dist`)          |
-| `npm start`           | Menjalankan hasil build                                            |
-| `npm test`            | Uji unit dan integrasi (Vitest)                                    |
-| `npm run test:e2e`    | Uji alur lengkap di browser (Playwright, memakai Wikipedia tiruan) |
-| `npm run lint`        | ESLint dan pemeriksaan format Prettier                             |
-| `npm run format`      | Merapikan format dengan Prettier                                   |
-| `npm run typecheck`   | Pemeriksaan tipe seluruh paket, skrip, dan e2e                     |
-| `npm run pools:build` | Menyusun ulang daftar pasangan artikel (lihat di bawah)            |
+| Perintah               | Fungsi                                                             |
+| ---------------------- | ------------------------------------------------------------------ |
+| `npm run dev`          | Server dan klien dengan muat ulang otomatis                        |
+| `npm run build`        | Membangun `shared`, `server`, dan klien (hasil di `dist`)          |
+| `npm start`            | Menjalankan hasil build                                            |
+| `npm test`             | Uji unit dan integrasi (Vitest)                                    |
+| `npm run test:e2e`     | Uji alur lengkap di browser (Playwright, memakai Wikipedia tiruan) |
+| `npm run lint`         | ESLint dan pemeriksaan format Prettier                             |
+| `npm run format`       | Merapikan format dengan Prettier                                   |
+| `npm run typecheck`    | Pemeriksaan tipe seluruh paket, skrip, dan e2e                     |
+| `npm run pools:build`  | Menyusun ulang daftar pasangan artikel (lihat di bawah)            |
+| `npm run themes:build` | Menyusun ulang tema bawaan dan pasangannya (lihat di bawah)        |
 
 Uji e2e membangun dan menjalankan servernya sendiri di port 4173. Bila Chromium
 bawaan Playwright tidak terpasang, tunjuk browser yang ada lewat
@@ -84,13 +85,14 @@ Server membaca variabel ini dari lingkungan proses. Berkas `.env` tidak dibaca.
 
 ### Variabel lingkungan
 
-| Variabel      | Bawaan                            | Arti                                                                                                                                                                 |
-| ------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `HOST`        | `0.0.0.0`                         | Alamat yang didengarkan server. Kalau diisi tidak boleh kosong.                                                                                                      |
-| `PORT`        | `3001`                            | Port server. Harus bilangan bulat 1 sampai 65535, kalau tidak server tidak mau mulai.                                                                                |
-| `BASE_PATH`   | `/`                               | Jalur dasar. Garis miring di awal dan akhir ditambahkan bila belum ada.                                                                                              |
-| `API_CONTACT` | `https://booster.id`              | Kontak pengelola pada header `Api-User-Agent` yang dikirim browser pemain ke Wikipedia. Tidak boleh kosong; hanya huruf Latin-1, kalau tidak server tidak mau mulai. |
-| `POOLS_FILE`  | `packages/server/data/pools.json` | Opsional. Letak daftar pasangan artikel; dipakai uji.                                                                                                                |
+| Variabel      | Bawaan                             | Arti                                                                                                                                                                 |
+| ------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HOST`        | `0.0.0.0`                          | Alamat yang didengarkan server. Kalau diisi tidak boleh kosong.                                                                                                      |
+| `PORT`        | `3001`                             | Port server. Harus bilangan bulat 1 sampai 65535, kalau tidak server tidak mau mulai.                                                                                |
+| `BASE_PATH`   | `/`                                | Jalur dasar. Garis miring di awal dan akhir ditambahkan bila belum ada.                                                                                              |
+| `API_CONTACT` | `https://booster.id`               | Kontak pengelola pada header `Api-User-Agent` yang dikirim browser pemain ke Wikipedia. Tidak boleh kosong; hanya huruf Latin-1, kalau tidak server tidak mau mulai. |
+| `POOLS_FILE`  | `packages/server/data/pools.json`  | Opsional. Letak daftar pasangan artikel; dipakai uji.                                                                                                                |
+| `THEMES_FILE` | `packages/server/data/themes.json` | Opsional. Letak tema bawaan dan pasangannya; dipakai uji.                                                                                                            |
 
 Tidak ada rahasia di konfigurasi ini.
 
@@ -167,6 +169,26 @@ pasangan. Wikipedia membatasi permintaan (HTTP 429) dari sebagian mesin, jadi
 skrip berjeda, mundur bertahap, dan menyimpan tembolok di `data/.cache/`
 sehingga bisa dijalankan ulang untuk melanjutkan. Kontak pada header
 permintaan diambil dari `API_CONTACT`.
+
+### Tema bawaan
+
+Host bisa memilih tema; pasangan acak lalu diambil dari artikel tema itu saja.
+Sembilan tema bawaan (satu per kelompok topik di `data/seed-articles.json`,
+yang juga memuat nama dan keterangan tiap tema di bagian `themes`) disimpan
+bersama pasangannya di `packages/server/data/themes.json`. Setelah mengubah
+daftar kurasi, susun ulang juga temanya:
+
+```bash
+npm run themes:build
+```
+
+Skrip ini memakai pemeriksaan dan tembolok yang sama dengan `pools:build`,
+jadi setelah `pools:build` ia tidak perlu memanggil Wikipedia lagi. Dengan
+`WIKI_OFFLINE=1` ia hanya membaca tembolok dan gagal bila ada yang belum
+tersimpan. Kesulitan yang punya kurang dari 8 pasangan di sebuah tema
+dikosongkan dan dicatat di `fallbacks`; ronde dengan kesulitan itu memakai
+pasangan dari kesulitan terdekat di tema yang sama. Lihat
+`docs/adr/0007-tema.md`.
 
 ## Uji coba sebelum retro
 

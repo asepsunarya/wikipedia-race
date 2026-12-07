@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSettings, settingsSchema } from '@wiki-sprint/shared';
-import type { SessionSettings, SettingsView } from '@wiki-sprint/shared';
+import type { SessionSettings, SettingsView, ThemeInfo } from '@wiki-sprint/shared';
 import { ArticleError } from '../article/api';
 import type { Article } from '../article/api';
 import {
   formatTimer,
   previewView,
   sameSettings,
+  themeFallbacks,
   timerOptions,
   toSettings,
   validatePair,
@@ -95,6 +96,7 @@ describe('settings draft', () => {
       perRound: true,
       turnSec: 15,
       teamPlay: 'serentak',
+      theme: { id: 'bawaan:makanan', name: 'Makanan & Minuman' },
       rounds: [
         {
           difficulty: 'easy',
@@ -118,6 +120,7 @@ describe('settings draft', () => {
       perRound: true,
       turnSec: 15,
       teamPlay: 'serentak',
+      theme: 'bawaan:makanan',
       rounds: [
         { difficulty: 'easy', timerSec: null, pair: null },
         { difficulty: 'hard', timerSec: 90, pair: { start: 'Alfa', target: 'Zeta' } },
@@ -182,5 +185,61 @@ describe('settings draft', () => {
     expect(withMode(relay, 'tim-lawan-tim').teamPlay).toBe('estafet');
     for (const mode of ['balapan', 'tim-lawan-waktu', 'estafet'] as const)
       expect(withMode(relay, mode)).toMatchObject({ mode, teamPlay: 'serentak' });
+  });
+
+  describe('theme', () => {
+    const MAKANAN: ThemeInfo = {
+      id: 'bawaan:makanan',
+      name: 'Makanan & Minuman',
+      description: 'Masakan dan minuman.',
+      articleCount: 44,
+      fallbacks: { easy: 'medium', professional: 'hard' },
+    };
+    const themed: SessionSettings = { ...defaultSettings(), theme: MAKANAN.id };
+
+    it('travels as an id and is shown by the name the list of themes gives it', () => {
+      expect(previewView(defaultSettings(), [MAKANAN]).theme).toBeNull();
+      expect(previewView(themed, [MAKANAN]).theme).toEqual({
+        id: 'bawaan:makanan',
+        name: 'Makanan & Minuman',
+      });
+      expect(previewView(themed).theme).toEqual({ id: MAKANAN.id, name: MAKANAN.id });
+      expect(toSettings(previewView(themed, [MAKANAN])).theme).toBe('bawaan:makanan');
+      expect(toSettings(previewView(defaultSettings())).theme).toBeNull();
+      expect(settingsSchema.safeParse(toSettings(previewView(themed, [MAKANAN]))).success).toBe(
+        true,
+      );
+    });
+
+    it('tells settings apart by theme and survives every other edit', () => {
+      expect(sameSettings(themed, defaultSettings())).toBe(false);
+      expect(sameSettings(themed, { ...themed })).toBe(true);
+      expect(withMode(themed, 'estafet').theme).toBe(MAKANAN.id);
+      expect(withRoundCount(themed, 5).theme).toBe(MAKANAN.id);
+      expect(withPerRound(themed, true).theme).toBe(MAKANAN.id);
+      expect(withRound(themed, 0, { difficulty: 'hard' }).theme).toBe(MAKANAN.id);
+    });
+
+    it('lists the fallbacks of the difficulties the rounds still to play draw at', () => {
+      const view = (s: SessionSettings) => previewView(s, [MAKANAN]);
+      expect(themeFallbacks(view(themed), MAKANAN)).toEqual([]);
+      const easy = withRound(themed, 0, { difficulty: 'easy' });
+      expect(themeFallbacks(view(easy), MAKANAN)).toEqual([{ wanted: 'easy', used: 'medium' }]);
+      const each = withRound(
+        withRound(withPerRound(easy, true), 1, { difficulty: 'professional' }),
+        2,
+        { pair: { start: 'Alfa', target: 'Zeta' } },
+      );
+      expect(themeFallbacks(view(each), MAKANAN)).toEqual([
+        { wanted: 'easy', used: 'medium' },
+        { wanted: 'professional', used: 'hard' },
+      ]);
+      // The first round was played, and the third has a pair picked by hand: neither draws.
+      expect(themeFallbacks(view(each), MAKANAN, 1)).toEqual([
+        { wanted: 'professional', used: 'hard' },
+      ]);
+      const picked = withRound(each, 1, { pair: { start: 'Alfa', target: 'Zeta' } });
+      expect(themeFallbacks(view(picked), MAKANAN, 1)).toEqual([]);
+    });
   });
 });

@@ -75,6 +75,13 @@ export const t = {
     betweenHeading: 'Ronde berikutnya',
     betweenHint: 'Ubah ronde yang belum dimainkan sebelum lanjut.',
     mode: 'Mode',
+    theme: 'Tema',
+    themeMixed: 'Campuran',
+    themeMixedHint: 'Pasangan acak diambil dari semua topik.',
+    themeHint: (description: string, articles: number) => `${description} ${articles} artikel.`,
+    themeFallback: (wanted: string, used: string) =>
+      `Tema ini belum punya pasangan ${wanted}, jadi ronde ${wanted} memakai pasangan ${used}.`,
+    themeLine: (name: string) => `Tema ${name}`,
     roundCount: 'Jumlah ronde',
     arrange: 'Cara mengatur',
     sameForAll: 'Sama untuk semua ronde',
@@ -342,6 +349,20 @@ export function modeLine(settings: { mode: Mode; teamPlay: TeamPlay }): string {
   return settings.mode === 'tim-lawan-tim' && settings.teamPlay === 'estafet'
     ? `${t.modes[settings.mode]} · ${t.teamPlays.estafet}`
     : t.modes[settings.mode];
+}
+
+/** The session in one line for the lobby: mode, theme when one is set, and the number of rounds. */
+export function lobbyLine(settings: {
+  mode: Mode;
+  teamPlay: TeamPlay;
+  theme: { name: string } | null;
+  roundCount: number;
+}): string {
+  return [
+    modeLine(settings),
+    ...(settings.theme === null ? [] : [t.settings.themeLine(settings.theme.name)]),
+    t.presenter.rounds(settings.roundCount),
+  ].join(' · ');
 }
 
 export function settingsNoticeText(reason: FailureReason): string {

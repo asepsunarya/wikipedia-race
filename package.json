@@ -17,6 +17,7 @@
     "build": "tsc -b packages/shared/tsconfig.build.json packages/server/tsconfig.build.json && npm run build -w @wiki-sprint/client",
     "start": "node packages/server/dist/main.js",
     "pools:build": "tsx --tsconfig tsconfig.base.json scripts/build-pools.ts",
+    "themes:build": "tsx --tsconfig tsconfig.base.json scripts/build-themes.ts",
     "test:e2e": "playwright test"
   },
   "devDependencies": {

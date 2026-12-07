@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { nameSchema } from '@wiki-sprint/shared';
 import {
+  lobbyLine,
   nameNoticeText,
   noticeText,
   presenterNoticeText,
@@ -72,5 +73,24 @@ describe('team notices', () => {
     expect(teamNoticeText('wrong-phase')).toBe(t.teams.wrongPhase);
     expect(teamNoticeText('not-host')).toBe(t.teams.notHost);
     expect(teamNoticeText('offline')).toBe(t.notice.offline);
+  });
+});
+
+describe('lobbyLine', () => {
+  const base = { mode: 'balapan', teamPlay: 'serentak', theme: null, roundCount: 3 } as const;
+
+  it('names the mode and the rounds, and the theme when one is set', () => {
+    expect(lobbyLine(base)).toBe('Balapan · 3 ronde');
+    expect(lobbyLine({ ...base, theme: { name: 'Makanan & Minuman' } })).toBe(
+      'Balapan · Tema Makanan & Minuman · 3 ronde',
+    );
+    expect(
+      lobbyLine({
+        mode: 'tim-lawan-tim',
+        teamPlay: 'estafet',
+        theme: { name: 'Olahraga' },
+        roundCount: 5,
+      }),
+    ).toBe('Tim Lawan Tim · Estafet · Tema Olahraga · 5 ronde');
   });
 });

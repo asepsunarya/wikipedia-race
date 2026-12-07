@@ -25,6 +25,7 @@ describe('defaults', () => {
       rounds: [round, round, round],
       turnSec: 20,
       teamPlay: 'serentak',
+      theme: null,
     });
   });
 

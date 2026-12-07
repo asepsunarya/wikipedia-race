@@ -1,5 +1,6 @@
 import { MAX_PLAYERS, defaultSettings } from './defaults.js';
 import { assignTeams, smallerTeam } from './teams.js';
+import type { ThemeLookup } from './themes.js';
 import type {
   EngineResult,
   Phase,
@@ -24,6 +25,7 @@ export function createSession(
     hostId: host.id,
     players: [newPlayer(host, now)],
     settings: defaultSettings(),
+    themeName: null,
     round: null,
     history: [],
     relayOrder: [],
@@ -118,15 +120,28 @@ export function setPresenter(
   };
 }
 
+const noThemes: ThemeLookup = () => undefined;
+
+/**
+ * `findTheme` answers for the theme the settings name; a theme it does not know is refused.
+ * Like the difficulty, the theme may change between rounds: it only decides pairs not yet drawn.
+ */
 export function updateSettings(
   state: SessionState,
   actorId: PlayerId,
   requested: SessionSettings,
   rng: Rng,
+  findTheme: ThemeLookup = noThemes,
 ): EngineResult {
   if (actorId !== state.hostId) return { ok: false, reason: 'not-host' };
   if (!SETTINGS_PHASES.includes(state.phase)) return { ok: false, reason: 'wrong-phase' };
-  const settings = withTeamPlay(requested);
+  const theme = requested.theme === null ? null : findTheme(requested.theme);
+  if (theme === undefined) return { ok: false, reason: 'invalid-settings' };
+  const themed = { ...state, themeName: theme?.name ?? null };
+  return applySettings(themed, withTeamPlay(requested), rng);
+}
+
+function applySettings(state: SessionState, settings: SessionSettings, rng: Rng): EngineResult {
   if (state.phase === 'round-result') {
     if (settings.mode !== state.settings.mode || settings.teamPlay !== state.settings.teamPlay)
       return { ok: false, reason: 'wrong-phase' };

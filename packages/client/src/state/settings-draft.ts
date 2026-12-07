@@ -8,10 +8,12 @@ import {
 } from '@wiki-sprint/shared';
 import type {
   ArticlePair,
+  Difficulty,
   Mode,
   RoundConfig,
   SessionSettings,
   SettingsView,
+  ThemeInfo,
 } from '@wiki-sprint/shared';
 import { ArticleError } from '../article/api';
 import type { Article } from '../article/api';
@@ -28,6 +30,7 @@ export function toSettings(view: SettingsView): SessionSettings {
     perRound: view.perRound,
     turnSec: view.turnSec,
     teamPlay: view.teamPlay,
+    theme: view.theme?.id ?? null,
     rounds: view.rounds.map((round) => ({
       difficulty: round.difficulty,
       timerSec: round.timerSec,
@@ -36,14 +39,19 @@ export function toSettings(view: SettingsView): SessionSettings {
   };
 }
 
-/** What the panel shows for settings the host has chosen and the server has not confirmed yet. */
-export function previewView(s: SessionSettings): SettingsView {
+/**
+ * What the panel shows for settings the host has chosen and the server has not confirmed yet.
+ * The settings hold a theme by its id; `themes` is where its name comes from.
+ */
+export function previewView(s: SessionSettings, themes: readonly ThemeInfo[] = []): SettingsView {
+  const theme = themes.find((candidate) => candidate.id === s.theme);
   return {
     mode: s.mode,
     roundCount: s.roundCount,
     perRound: s.perRound,
     turnSec: s.turnSec,
     teamPlay: s.teamPlay,
+    theme: s.theme === null ? null : { id: s.theme, name: theme?.name ?? s.theme },
     rounds: s.rounds.map((round) => ({
       difficulty: round.difficulty,
       timerSec: round.timerSec,
@@ -61,6 +69,7 @@ export function sameSettings(a: SessionSettings, b: SessionSettings): boolean {
     a.perRound === b.perRound &&
     a.turnSec === b.turnSec &&
     a.teamPlay === b.teamPlay &&
+    a.theme === b.theme &&
     a.rounds.length === b.rounds.length &&
     a.rounds.every((round, i) => {
       const other = b.rounds[i]!;
@@ -121,6 +130,25 @@ export function withPerRound(
       i >= firstEditable || (!perRound && i === 0) ? { ...round, ...shared } : round,
     ),
   };
+}
+
+/**
+ * The difficulties of the rounds still to play that the theme has no pairs for, each with the
+ * difficulty its pairs come from instead. A round with a hand-picked pair draws nothing.
+ */
+export function themeFallbacks(
+  settings: SettingsView,
+  theme: ThemeInfo,
+  firstEditable = 0,
+): { wanted: Difficulty; used: Difficulty }[] {
+  const drawn = settings.perRound
+    ? settings.rounds.filter((round, i) => i >= firstEditable && round.pairKind === 'random')
+    : settings.rounds.slice(0, 1);
+  const wanted = [...new Set(drawn.map((round) => round.difficulty))];
+  return wanted.flatMap((difficulty) => {
+    const used = theme.fallbacks[difficulty];
+    return used === undefined ? [] : [{ wanted: difficulty, used }];
+  });
 }
 
 export function timerOptions(): number[] {

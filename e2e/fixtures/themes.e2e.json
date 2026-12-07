@@ -1,0 +1,36 @@
+{
+  "generatedAt": "2026-01-01T00:00:00.000Z",
+  "minPairs": 1,
+  "themes": [
+    {
+      "id": "bawaan:uji-akhir",
+      "name": "Huruf Akhir",
+      "description": "Tema uji: Beta, Gama, Epsilon, dan Zeta.",
+      "articles": ["Beta", "Gama", "Epsilon", "Zeta"],
+      "pairs": {
+        "easy": [],
+        "medium": [
+          { "start": "Beta", "target": "Zeta", "inbound": 400 },
+          { "start": "Gama", "target": "Epsilon", "inbound": 400 },
+          { "start": "Zeta", "target": "Beta", "inbound": 400 }
+        ],
+        "hard": [],
+        "professional": []
+      },
+      "fallbacks": { "easy": "medium", "hard": "medium", "professional": "medium" }
+    },
+    {
+      "id": "bawaan:uji-awal",
+      "name": "Huruf Awal",
+      "description": "Tema uji: Alfa dan Delta.",
+      "articles": ["Alfa", "Delta"],
+      "pairs": {
+        "easy": [],
+        "medium": [],
+        "hard": [{ "start": "Delta", "target": "Alfa", "inbound": 100 }],
+        "professional": []
+      },
+      "fallbacks": { "easy": "hard", "medium": "hard", "professional": "hard" }
+    }
+  ]
+}
