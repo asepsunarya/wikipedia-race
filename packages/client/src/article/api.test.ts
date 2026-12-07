@@ -1,0 +1,168 @@
+import { describe, expect, it, vi } from 'vitest';
+import { ArticleError, fetchArticle, searchTitles, type ApiDeps } from './api';
+
+const json = (body: unknown, init?: ResponseInit) =>
+  new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+    ...init,
+  });
+const deps = (fetchImpl: typeof fetch): ApiDeps => ({
+  apiContact: 'https://booster.id',
+  fetchImpl,
+  sleep: async () => {},
+});
+const mockFetch = (impl: () => Promise<Response>) => vi.fn<typeof fetch>(impl);
+
+describe('fetchArticle', () => {
+  it('asks id.wikipedia.org for the parsed article and identifies itself', async () => {
+    const fetchImpl = mockFetch(async () =>
+      json({ parse: { title: 'Apa Itu?', displaytitle: '<i>Apa Itu?</i>', text: '<p>x</p>' } }),
+    );
+    const article = await fetchArticle('apa_Itu?', { apiContact: 'https://booster.id', fetchImpl });
+    const [url, init] = fetchImpl.mock.calls[0]!;
+    const parsed = new URL(url as string);
+    expect(parsed.origin + parsed.pathname).toBe('https://id.wikipedia.org/w/api.php');
+    expect(Object.fromEntries(parsed.searchParams)).toMatchObject({
+      action: 'parse',
+      page: 'apa_Itu?',
+      prop: 'text|displaytitle',
+      redirects: '1',
+      format: 'json',
+      formatversion: '2',
+      origin: '*',
+    });
+    expect(new Headers(init!.headers).get('Api-User-Agent')).toBe(
+      'WikiSprint/1.0 (https://booster.id)',
+    );
+    expect(article).toEqual({ title: 'Apa Itu?', displayTitle: 'Apa Itu?', html: '<p>x</p>' });
+  });
+
+  it('reports a missing article without retrying', async () => {
+    const fetchImpl = mockFetch(async () => json({ error: { code: 'missingtitle' } }));
+    await expect(fetchArticle('Tidak Ada', deps(fetchImpl))).rejects.toMatchObject({
+      kind: 'missing',
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports an answer without article text as bad-response', async () => {
+    const fetchImpl = mockFetch(async () => json({ unexpected: true }));
+    await expect(fetchArticle('Beta', deps(fetchImpl))).rejects.toMatchObject({
+      kind: 'bad-response',
+    });
+  });
+
+  it('reports a non-JSON success body as bad-response', async () => {
+    const fetchImpl = mockFetch(async () => new Response('<html>', { status: 200 }));
+    await expect(fetchArticle('Beta', deps(fetchImpl))).rejects.toBeInstanceOf(ArticleError);
+    await expect(fetchArticle('Beta', deps(fetchImpl))).rejects.toMatchObject({
+      kind: 'bad-response',
+    });
+  });
+
+  it('reports other HTTP failures as bad-response without retrying', async () => {
+    const fetchImpl = mockFetch(async () => new Response('nope', { status: 500 }));
+    await expect(fetchArticle('Beta', deps(fetchImpl))).rejects.toMatchObject({
+      kind: 'bad-response',
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries a plain-text 429 after 1 s, 2 s and 4 s, then gives up', async () => {
+    const sleeps: number[] = [];
+    const fetchImpl = mockFetch(
+      async () => new Response('You are making too many requests', { status: 429 }),
+    );
+    await expect(
+      fetchArticle('Beta', { ...deps(fetchImpl), sleep: async (ms) => void sleeps.push(ms) }),
+    ).rejects.toMatchObject({ kind: 'rate-limited' });
+    expect(sleeps).toEqual([1000, 2000, 4000]);
+    expect(fetchImpl).toHaveBeenCalledTimes(4);
+  });
+
+  it('honours Retry-After, retries network errors, and recovers', async () => {
+    const sleeps: number[] = [];
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response('slow down', { status: 429, headers: { 'Retry-After': '7' } }),
+      )
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(
+        json({ parse: { title: 'Beta', displaytitle: 'Beta', text: '<p>b</p>' } }),
+      );
+    const article = await fetchArticle('Beta', {
+      ...deps(fetchImpl),
+      sleep: async (ms) => void sleeps.push(ms),
+    });
+    expect(article.title).toBe('Beta');
+    expect(sleeps).toEqual([7000, 1000]);
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
+  it('reports a persistent network error as network', async () => {
+    const fetchImpl = mockFetch(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    await expect(fetchArticle('Beta', deps(fetchImpl))).rejects.toMatchObject({ kind: 'network' });
+    expect(fetchImpl).toHaveBeenCalledTimes(4);
+  });
+
+  it('does not retry an aborted request', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const fetchImpl = mockFetch(async () => {
+      throw new DOMException('Aborted', 'AbortError');
+    });
+    await expect(
+      fetchArticle('Beta', { ...deps(fetchImpl), signal: controller.signal }),
+    ).rejects.toMatchObject({ name: 'AbortError' });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes the abort signal to fetch', async () => {
+    const controller = new AbortController();
+    const fetchImpl = mockFetch(async () =>
+      json({ parse: { title: 'Beta', displaytitle: 'Beta', text: '' } }),
+    );
+    await fetchArticle('Beta', { ...deps(fetchImpl), signal: controller.signal });
+    expect(fetchImpl.mock.calls[0]![1]!.signal).toBe(controller.signal);
+  });
+});
+
+describe('searchTitles', () => {
+  it('returns article titles and skips empty queries', async () => {
+    const fetchImpl = mockFetch(async () =>
+      json({
+        query: {
+          prefixsearch: [
+            { ns: 0, title: 'Nasi goreng' },
+            { ns: 0, title: 'Nasi goreng Jawa' },
+          ],
+        },
+      }),
+    );
+    expect(await searchTitles('nasi gor', deps(fetchImpl))).toEqual([
+      'Nasi goreng',
+      'Nasi goreng Jawa',
+    ]);
+    expect(
+      Object.fromEntries(new URL(fetchImpl.mock.calls[0]![0] as string).searchParams),
+    ).toMatchObject({
+      action: 'query',
+      list: 'prefixsearch',
+      pssearch: 'nasi gor',
+      psnamespace: '0',
+      pslimit: '8',
+      origin: '*',
+    });
+    expect(await searchTitles('  ', deps(fetchImpl))).toEqual([]);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns no suggestions when the answer has none', async () => {
+    const fetchImpl = mockFetch(async () => json({ query: {} }));
+    expect(await searchTitles('zzz', deps(fetchImpl))).toEqual([]);
+  });
+});

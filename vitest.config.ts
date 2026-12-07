@@ -6,14 +6,32 @@ const testkitEntry = fileURLToPath(
   new URL('./packages/shared/src/engine/testkit.ts', import.meta.url),
 );
 
+const resolve = {
+  alias: [
+    { find: '@wiki-sprint/shared/testkit', replacement: testkitEntry },
+    { find: /^@wiki-sprint\/shared$/, replacement: sharedEntry },
+  ],
+};
+
 export default defineConfig({
-  resolve: {
-    alias: [
-      { find: '@wiki-sprint/shared/testkit', replacement: testkitEntry },
-      { find: /^@wiki-sprint\/shared$/, replacement: sharedEntry },
-    ],
-  },
+  resolve,
   test: {
-    include: ['packages/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
+    projects: [
+      {
+        resolve,
+        test: {
+          name: 'node',
+          include: ['packages/{shared,server}/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
+        },
+      },
+      {
+        resolve,
+        test: {
+          name: 'client',
+          environment: 'jsdom',
+          include: ['packages/client/**/*.test.{ts,tsx}'],
+        },
+      },
+    ],
   },
 });

@@ -30,7 +30,7 @@ Setiap tugas baru selesai kalau `npm test`, `npm run lint`, dan
 - [x] **Task 7: Daftar pasangan dari Wikipedia**
   - Diterima bila: `packages/server/data/pools.json` berisi minimal 30 pasangan per kesulitan yang memenuhi ambang, tidak bertaut langsung, dan (Professional) beda kelompok topik.
   - Bukti: `npm run pools:build`, `npm test -- packages/server/src/pools`
-- [ ] **Task 8: Klien — modul artikel**
+- [x] **Task 8: Klien — modul artikel**
   - Diterima bila: skrip dan atribut event terbuang; tautan luar, merah, dan bukan artikel tidak bisa diklik; permintaan yang ditolak 429 diulang dengan jeda 1, 2, 4 detik.
   - Bukti: `npm test -- packages/client`
 - [ ] **Task 9: Klien — kerangka aplikasi, beranda, lobi**
