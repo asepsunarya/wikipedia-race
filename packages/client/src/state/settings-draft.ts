@@ -72,31 +72,40 @@ export function withRoundCount(s: SessionSettings, n: number): SessionSettings {
   return { ...s, roundCount: count, rounds };
 }
 
+/**
+ * Edits one round. `firstEditable` is the number of rounds already played; those keep their
+ * configuration. When rounds share one configuration it lives in the first round, so that round
+ * and every round still to be played take the change.
+ */
 export function withRound(
   s: SessionSettings,
   index: number,
   patch: Partial<RoundConfig>,
+  firstEditable = 0,
 ): SessionSettings {
-  return {
-    ...s,
-    rounds: s.rounds.map((round, i) =>
-      !s.perRound || i === index ? { ...round, ...patch } : round,
-    ),
-  };
+  const edited = (i: number) =>
+    s.perRound ? i === index && i >= firstEditable : i === 0 || i >= firstEditable;
+  return { ...s, rounds: s.rounds.map((round, i) => (edited(i) ? { ...round, ...patch } : round)) };
 }
 
-/** Switching to per-round starts every round from the shared configuration the host just saw. */
-export function withPerRound(s: SessionSettings, perRound: boolean): SessionSettings {
-  const shared = s.rounds[0];
-  if (!perRound || shared === undefined) return { ...s, perRound };
+/**
+ * Switching to per-round starts every unplayed round from the shared configuration; switching
+ * back makes the next round's configuration the shared one. Played rounds are left alone.
+ */
+export function withPerRound(
+  s: SessionSettings,
+  perRound: boolean,
+  firstEditable = 0,
+): SessionSettings {
+  const source = s.rounds[perRound ? 0 : firstEditable];
+  if (source === undefined) return { ...s, perRound };
+  const shared = { difficulty: source.difficulty, timerSec: source.timerSec };
   return {
     ...s,
     perRound,
-    rounds: s.rounds.map((round) => ({
-      difficulty: shared.difficulty,
-      timerSec: shared.timerSec,
-      pair: round.pair,
-    })),
+    rounds: s.rounds.map((round, i) =>
+      i >= firstEditable || (!perRound && i === 0) ? { ...round, ...shared } : round,
+    ),
   };
 }
 

@@ -21,11 +21,12 @@ type TitleBoxProps = {
   value: string;
   invalid: boolean;
   describedBy: string | undefined;
+  disabled: boolean;
   onChange: (value: string) => void;
 };
 
 /** A text box that suggests article titles as you type, usable with arrow keys, Enter and Escape. */
-function TitleBox({ label, value, invalid, describedBy, onChange }: TitleBoxProps) {
+function TitleBox({ label, value, invalid, describedBy, disabled, onChange }: TitleBoxProps) {
   const id = useId();
   const listId = `${id}-list`;
   const [options, setOptions] = useState<string[]>([]);
@@ -35,6 +36,7 @@ function TitleBox({ label, value, invalid, describedBy, onChange }: TitleBoxProp
   const [failed, setFailed] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef(0);
+  const searching = useRef(false);
 
   useEffect(
     () => () => {
@@ -48,6 +50,7 @@ function TitleBox({ label, value, invalid, describedBy, onChange }: TitleBoxProp
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = null;
     latest.current++;
+    searching.current = false;
   }
 
   async function search(query: string, ticket: number): Promise<void> {
@@ -56,6 +59,7 @@ function TitleBox({ label, value, invalid, describedBy, onChange }: TitleBoxProp
       found = await searchTitles(query, { apiContact: useSession.getState().apiContact });
     } catch {
       if (ticket !== latest.current) return;
+      searching.current = false;
       setFailed(true);
       setOptions([]);
       setSearched(true);
@@ -63,6 +67,7 @@ function TitleBox({ label, value, invalid, describedBy, onChange }: TitleBoxProp
       return;
     }
     if (ticket !== latest.current) return;
+    searching.current = false;
     setFailed(false);
     setOptions(found);
     setActive(-1);
@@ -82,6 +87,7 @@ function TitleBox({ label, value, invalid, describedBy, onChange }: TitleBoxProp
       return;
     }
     const ticket = latest.current;
+    searching.current = true;
     timer.current = setTimeout(() => void search(text, ticket), SEARCH_DEBOUNCE_MS);
   }
 
@@ -114,9 +120,10 @@ function TitleBox({ label, value, invalid, describedBy, onChange }: TitleBoxProp
       pick(options[active]!);
       return;
     }
-    if (event.key === 'Escape' && open) {
+    if (event.key === 'Escape' && (open || searching.current)) {
       event.preventDefault();
       event.stopPropagation();
+      cancelSearch();
       setOpen(false);
       setActive(-1);
     }
@@ -143,9 +150,13 @@ function TitleBox({ label, value, invalid, describedBy, onChange }: TitleBoxProp
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
         value={value}
+        disabled={disabled}
         onChange={(event) => type(event.target.value)}
         onKeyDown={onKeyDown}
-        onBlur={() => setOpen(false)}
+        onBlur={() => {
+          cancelSearch();
+          setOpen(false);
+        }}
       />
       <ul id={listId} role="listbox" className="options" hidden={!showList}>
         {options.map((title, index) => (
@@ -224,6 +235,7 @@ export function PairPicker({ initial, onUse, onCancel }: PairPickerProps) {
         value={start}
         invalid={rejection === 'start-missing' || rejection === 'same'}
         describedBy={describedBy}
+        disabled={checking}
         onChange={edit(setStart)}
       />
       <TitleBox
@@ -231,6 +243,7 @@ export function PairPicker({ initial, onUse, onCancel }: PairPickerProps) {
         value={target}
         invalid={rejection === 'target-missing' || rejection === 'same'}
         describedBy={describedBy}
+        disabled={checking}
         onChange={edit(setTarget)}
       />
       {rejection !== null && (

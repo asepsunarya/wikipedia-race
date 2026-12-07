@@ -109,6 +109,25 @@ describe('session', () => {
     });
   });
 
+  it('updateSettings in round-result keeps the configuration of rounds already played', () => {
+    const base = lobby(['A', 'B']);
+    const round = (difficulty: 'easy' | 'hard') => ({ difficulty, timerSec: null, pair: null });
+    const before = {
+      ...base.settings,
+      perRound: true,
+      rounds: [round('easy'), round('easy'), round('easy')],
+    };
+    const s = {
+      ...base,
+      phase: 'round-result' as const,
+      history: [{}] as SessionState['history'],
+      settings: before,
+    };
+    const sent = { ...before, rounds: [round('hard'), round('hard'), round('easy')] };
+    const result = ok(updateSettings(s, 'a', sent, seqRng()));
+    expect(result.state.settings.rounds).toEqual([round('easy'), round('hard'), round('easy')]);
+  });
+
   it('setConnected records when a player dropped and clears it on return', () => {
     const s = setConnected(lobby(['A', 'B']), 'b', false, T0 + 5);
     expect(s.players[1]?.disconnectedAt).toBe(T0 + 5);

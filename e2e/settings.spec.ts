@@ -52,7 +52,9 @@ test('host sets rounds one by one; guests see the plan but not a custom pair', a
   await expect(round(guest, 1)).toContainText(t.settings.randomPair);
   await expect(round(guest, 2).getByLabel(t.settings.difficulty)).toHaveValue('professional');
   await expect(round(guest, 2).getByLabel(t.settings.timer)).toHaveValue('');
-  await expect(round(guest, 2).getByLabel(t.settings.timer)).toContainText('5:00');
+  await expect(round(guest, 2).getByLabel(t.settings.timer).locator('option:checked')).toHaveText(
+    t.settings.timerDefault('5:00'),
+  );
   await expect(round(guest, 2)).toContainText(t.settings.hostPair);
   await expect(settings(guest)).not.toContainText('Zeta');
   await expect(guest.getByLabel(t.settings.roundCount)).toBeDisabled();
@@ -144,7 +146,9 @@ test('mode switches in the lobby and shows the turn length for Estafet only', as
   await expect(host.getByLabel(t.settings.turnSec)).toHaveCount(0);
   await settings(host).getByLabel(t.modes.estafet).check();
   await expect(host.getByLabel(t.settings.turnSec)).toHaveValue('20');
-  await expect(settings(host).getByLabel(t.settings.timer)).toContainText('5:00');
+  await expect(settings(host).getByLabel(t.settings.timer).locator('option:checked')).toHaveText(
+    t.settings.timerDefault('5:00'),
+  );
   await host.getByLabel(t.settings.turnSec).selectOption('10');
   await expect(guest.getByLabel(t.settings.turnSec)).toHaveValue('10');
   await expect(guest.getByLabel(t.modes.estafet)).toBeChecked();
@@ -243,4 +247,35 @@ test('the round list fits a 360 px screen with ten rounds', async ({ browser }) 
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('Escape during the search delay cancels the search; boxes lock while the pair is checked', async ({
+  browser,
+}) => {
+  const [host] = await twoPlayersInLobby(browser);
+  let searches = 0;
+  await host.route('https://id.wikipedia.org/**', async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    if (params.get('list') === 'prefixsearch') searches++;
+    if (params.get('action') === 'parse' && params.get('page') === 'Gama')
+      await new Promise((resolve) => setTimeout(resolve, 800));
+    return route.fallback();
+  });
+  await host.getByLabel(t.settings.perRound).check();
+  await openPicker(host, 1);
+
+  const start = host.getByLabel(t.settings.startArticle);
+  await start.pressSequentially('d');
+  await start.press('Escape');
+  await host.waitForTimeout(700);
+  expect(searches).toBe(0);
+  await expect(suggestions(host)).toHaveCount(0);
+  await expect(start).toBeVisible();
+
+  await start.fill('Alfa');
+  await host.getByLabel(t.settings.targetArticle).fill('Gama');
+  await host.getByRole('button', { name: t.settings.usePair }).click();
+  await expect(start).toBeDisabled();
+  await expect(host.getByLabel(t.settings.targetArticle)).toBeDisabled();
+  await expect(round(host, 1)).toContainText('Alfa → Gama');
 });

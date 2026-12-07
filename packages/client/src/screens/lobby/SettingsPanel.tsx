@@ -196,7 +196,7 @@ export function SettingsPanel({ view }: { view: ClientView }) {
             { value: 'each', label: t.settings.perRound },
           ]}
           disabled={!editable}
-          onChange={(value) => void change((s) => withPerRound(s, value === 'each'))}
+          onChange={(value) => void change((s) => withPerRound(s, value === 'each', played))}
         />
       </div>
       <div className="mt-6">
@@ -205,7 +205,7 @@ export function SettingsPanel({ view }: { view: ClientView }) {
           firstRound={played}
           editable={editable}
           onRound={(index, patch: Partial<RoundConfig>) =>
-            void change((s) => withRound(s, index, patch))
+            void change((s) => withRound(s, index, patch, played))
           }
         />
       </div>

@@ -101,5 +101,12 @@ export function updateSettings(
     if (settings.roundCount < state.history.length)
       return { ok: false, reason: 'invalid-settings' };
   }
+  if (state.phase === 'round-result' && settings.perRound) {
+    // Rounds already played keep the configuration they were played with.
+    const rounds = settings.rounds.map((round, i) =>
+      i < state.history.length ? (state.settings.rounds[i] ?? round) : round,
+    );
+    return { ok: true, state: { ...state, settings: { ...settings, rounds } } };
+  }
   return { ok: true, state: { ...state, settings } };
 }

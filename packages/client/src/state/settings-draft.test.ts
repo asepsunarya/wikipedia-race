@@ -45,6 +45,35 @@ describe('settings draft', () => {
     expect(each.rounds.map((r) => r.timerSec)).toEqual([null, null, 90]);
   });
 
+  it('withRound leaves played rounds alone, and moves the shared slot with the unplayed ones', () => {
+    const each = { ...defaultSettings(), perRound: true };
+    expect(withRound(each, 0, { difficulty: 'hard' }, 1).rounds.map((r) => r.difficulty)).toEqual([
+      'medium',
+      'medium',
+      'medium',
+    ]);
+    const shared = withRound(defaultSettings(), 2, { difficulty: 'hard' }, 2);
+    expect(shared.rounds.map((r) => r.difficulty)).toEqual(['hard', 'medium', 'hard']);
+  });
+
+  it('withPerRound only reshapes rounds that are not played yet', () => {
+    const rounds = ['easy', 'hard', 'medium'] as const;
+    const planned = {
+      ...defaultSettings(),
+      perRound: true,
+      rounds: rounds.map((difficulty) => ({ difficulty, timerSec: null, pair: null })),
+    };
+    const shared = withPerRound(planned, false, 1);
+    expect(shared.perRound).toBe(false);
+    expect(shared.rounds.map((r) => r.difficulty)).toEqual(['hard', 'hard', 'hard']);
+    const back = withPerRound(withRound(shared, 1, { timerSec: 90 }, 1), true, 1);
+    expect(back.rounds.map((r) => [r.difficulty, r.timerSec])).toEqual([
+      ['hard', 90],
+      ['hard', 90],
+      ['hard', 90],
+    ]);
+  });
+
   it('withPerRound starts the per-round plan from the shared configuration', () => {
     const shared = withRound(withRoundCount(defaultSettings(), 4), 0, {
       difficulty: 'easy',
