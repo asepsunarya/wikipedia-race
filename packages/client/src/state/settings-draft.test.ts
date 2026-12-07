@@ -97,6 +97,7 @@ describe('settings draft', () => {
       turnSec: 15,
       teamPlay: 'serentak',
       theme: { id: 'bawaan:makanan', name: 'Makanan & Minuman' },
+      hints: false,
       rounds: [
         {
           difficulty: 'easy',
@@ -121,6 +122,7 @@ describe('settings draft', () => {
       turnSec: 15,
       teamPlay: 'serentak',
       theme: 'bawaan:makanan',
+      hints: false,
       rounds: [
         { difficulty: 'easy', timerSec: null, pair: null },
         { difficulty: 'hard', timerSec: 90, pair: { start: 'Alfa', target: 'Zeta' } },

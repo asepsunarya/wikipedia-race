@@ -102,6 +102,31 @@ describe('message schemas', () => {
     );
   });
 
+  it('settingsSchema allows hints unless told otherwise, also for settings written before them', () => {
+    const base = defaultSettings();
+    expect(settingsSchema.parse(base).hints).toBe(true);
+    expect(settingsSchema.parse({ ...base, hints: false }).hints).toBe(false);
+    const older: Record<string, unknown> = { ...base };
+    delete older.hints;
+    expect(clientMessages['host:settings'].parse({ settings: older }).settings.hints).toBe(true);
+    for (const bad of ['ya', 1, null])
+      expect(settingsSchema.safeParse({ ...base, hints: bad }).success, String(bad)).toBe(false);
+  });
+
+  it('hint:request names the round and the step, like a move', () => {
+    const schema = clientMessages['hint:request'];
+    expect(schema.parse({ round: 2, step: 5 })).toEqual({ round: 2, step: 5 });
+    expect(schema.parse({ round: 0, step: 0, title: 'Gama' })).toEqual({ round: 0, step: 0 });
+    for (const bad of [
+      {},
+      { round: 0 },
+      { step: 0 },
+      { round: -1, step: 0 },
+      { round: 0, step: 1.5 },
+    ])
+      expect(schema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+  });
+
   it('settingsSchema takes a theme id or null, and means Campuran when the field is missing', () => {
     const base = defaultSettings();
     expect(settingsSchema.parse(base).theme).toBeNull();
@@ -133,6 +158,7 @@ describe('message schemas', () => {
 
   it('lists every client message', () => {
     expect(Object.keys(clientMessages).sort()).toEqual([
+      'hint:request',
       'host:again',
       'host:endRound',
       'host:finish',

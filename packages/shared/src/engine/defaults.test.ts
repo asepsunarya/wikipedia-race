@@ -26,6 +26,7 @@ describe('defaults', () => {
       turnSec: 20,
       teamPlay: 'serentak',
       theme: null,
+      hints: true,
     });
   });
 

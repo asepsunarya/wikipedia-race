@@ -39,6 +39,7 @@ describe('selectView', () => {
       steps: 2,
       arrived: false,
       dropped: false,
+      hinted: false,
       current: null,
       route: null,
     });
@@ -77,12 +78,37 @@ describe('selectView', () => {
           steps: 1,
           arrived: true,
           dropped: false,
+          hinted: false,
           current: 'Epsilon',
           route: ['Alfa', 'Epsilon'],
         },
-        { playerId: 'b', steps: 1, arrived: false, dropped: false, current: 'Beta', route: null },
-        { playerId: 'c', steps: 2, arrived: false, dropped: false, current: 'Delta', route: null },
-        { playerId: 'd', steps: 1, arrived: true, dropped: false, current: 'Epsilon', route: null },
+        {
+          playerId: 'b',
+          steps: 1,
+          arrived: false,
+          dropped: false,
+          hinted: false,
+          current: 'Beta',
+          route: null,
+        },
+        {
+          playerId: 'c',
+          steps: 2,
+          arrived: false,
+          dropped: false,
+          hinted: false,
+          current: 'Delta',
+          route: null,
+        },
+        {
+          playerId: 'd',
+          steps: 1,
+          arrived: true,
+          dropped: false,
+          hinted: false,
+          current: 'Epsilon',
+          route: null,
+        },
       ]);
       expect(JSON.stringify(selectView(s, 'a', NOW))).not.toContain('Gama');
     });

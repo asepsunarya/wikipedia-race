@@ -21,7 +21,8 @@ export type LinkMark = { title: string; label: string };
  * Renders a sanitised article. Article links report their title; links to a
  * section scroll to it inside this article only, never through the document,
  * because the ids come from Wikipedia. Without `onFollow` article links do
- * nothing. Links to `mark`'s title carry its label. A new article opens at the
+ * nothing. Links to `mark`'s title carry its label. Links to `highlight` stand
+ * out, and the first of them is scrolled into view. A new article opens at the
  * top of the page, unless the article sits in a pane of its own (`ownsPage` false).
  */
 export function ArticleView({
@@ -29,12 +30,14 @@ export function ArticleView({
   onFollow,
   disabled,
   mark = null,
+  highlight = null,
   ownsPage = true,
 }: {
   article: Article;
   onFollow?: (title: string) => void;
   disabled: boolean;
   mark?: LinkMark | null;
+  highlight?: string | null;
   ownsPage?: boolean;
 }) {
   const body = useRef<HTMLDivElement>(null);
@@ -71,6 +74,20 @@ export function ArticleView({
       else link.removeAttribute('data-mark');
     }
   }, [html, markTitle, markLabel]);
+
+  useEffect(() => {
+    let first = true;
+    for (const link of body.current?.querySelectorAll('[data-wiki-title]') ?? []) {
+      const title = link.getAttribute('data-wiki-title') ?? '';
+      if (highlight === null || !sameTitle(title, highlight)) {
+        link.removeAttribute('data-hint');
+        continue;
+      }
+      link.setAttribute('data-hint', '');
+      if (first) link.scrollIntoView?.({ block: 'center' });
+      first = false;
+    }
+  }, [html, highlight]);
 
   function activate(target: EventTarget): boolean {
     const container = body.current;

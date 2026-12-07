@@ -1,6 +1,7 @@
 import { normalizeTitle, sameTitle } from '../titles/titles.js';
 import { GRACE_MS, INTRO_MS, effectiveRoundConfig, isTeamRelay, pairKey } from './defaults.js';
-import { balapanPoints } from './scoring.js';
+import { balapanScores } from './scoring.js';
+import type { ArrivalFacts } from './scoring.js';
 import { moveRelay, passTurn, planRelay, planTeamRelays, relayTraveler } from './relay.js';
 import { completeTeams, relayWinner, roundTeams, roundWinner, teamsOf } from './teams.js';
 import { travel } from './travel.js';
@@ -15,6 +16,7 @@ import type {
   Rng,
   RouteRecord,
   RoundOutcome,
+  RoundScore,
   RoundState,
   SessionState,
   Traveler,
@@ -95,6 +97,7 @@ export function startRound(
         participants,
         dropped: [],
         arrivals: [],
+        hinted: [],
         travelers: estafet || teamRelay ? {} : travelers,
         relay: plan.relay,
         teamRelays: teamPlan.teamRelays,
@@ -143,6 +146,32 @@ export function applyMove(
   const settled = arrived ? settledBy(withMove) : null;
   if (settled !== null) return { ok: true, state: finishRound(withMove, settled, now), arrived };
   return { ok: true, state: withMove, arrived };
+}
+
+/**
+ * Records that a racing player took the round's one hint. Balapan only, and only while the host
+ * allows hints. The hint itself is looked up outside the engine; this is called once a link was
+ * found, so a lookup that finds nothing uses nothing up.
+ */
+export function takeHint(state: SessionState, playerId: PlayerId, now: number): EngineResult {
+  const round = state.round;
+  if (state.phase !== 'playing' || round === null) return { ok: false, reason: 'not-playing' };
+  if (round.endsAt !== null && now >= round.endsAt) return { ok: false, reason: 'not-playing' };
+  if (!hintsAllowed(state)) return { ok: false, reason: 'hint-disabled' };
+  const traveler = round.travelers[playerId];
+  if (traveler === undefined || round.dropped.includes(playerId))
+    return { ok: false, reason: 'inactive' };
+  if (traveler.arrivedAt !== null) return { ok: false, reason: 'already-arrived' };
+  if (round.hinted.includes(playerId)) return { ok: false, reason: 'hint-used' };
+  return {
+    ok: true,
+    state: { ...state, round: { ...round, hinted: [...round.hinted, playerId] } },
+  };
+}
+
+/** Whether a round of this session offers the hint: Balapan, with the host's setting on. */
+export function hintsAllowed(state: SessionState): boolean {
+  return state.settings.mode === 'balapan' && state.settings.hints;
 }
 
 /**
@@ -201,6 +230,23 @@ function routeRecord(traveler: Traveler): RouteRecord {
   };
 }
 
+/** Every participant's Balapan score, from their route, their arrival time and the hint. */
+function roundScores(round: RoundState): Record<PlayerId, RoundScore> {
+  const startedAt = round.startedAt;
+  const arrivals: Record<PlayerId, ArrivalFacts> = {};
+  for (const id of round.arrivals) {
+    const traveler = round.travelers[id];
+    if (traveler === undefined || traveler.arrivedAt === null) continue;
+    arrivals[id] = {
+      steps: traveler.route.length - 1,
+      tookMs: startedAt === null ? 0 : Math.max(0, traveler.arrivedAt - startedAt),
+      hinted: round.hinted.includes(id),
+    };
+  }
+  const durationMs = startedAt === null || round.endsAt === null ? 0 : round.endsAt - startedAt;
+  return balapanScores(round.participants, arrivals, durationMs);
+}
+
 function finishRound(
   state: SessionState,
   endedBy: RoundOutcome['endedBy'],
@@ -232,18 +278,21 @@ function finishRound(
             a: routeRecord(round.teamRelays.a.traveler),
             b: routeRecord(round.teamRelays.b.traveler),
           },
-    points:
-      state.settings.mode === 'balapan'
-        ? balapanPoints(
-            round.participants,
-            round.arrivals,
-            round.index === state.settings.roundCount - 1,
-          )
-        : {},
+    points: {},
+    scores: {},
+    multiplier: 1,
+    hinted: [],
     success: SHARED_GOAL_MODES.includes(state.settings.mode) ? endedBy === 'complete' : null,
     winner: null,
     teams: null,
   };
+  if (state.settings.mode === 'balapan') {
+    outcome.scores = roundScores(round);
+    outcome.multiplier = round.index === state.settings.roundCount - 1 ? 2 : 1;
+    outcome.hinted = round.hinted;
+    for (const [id, score] of Object.entries(outcome.scores))
+      outcome.points[id] = score.total * outcome.multiplier;
+  }
   if (state.settings.mode === 'tim-lawan-tim') {
     outcome.teams = roundTeams(state, round);
     outcome.winner =

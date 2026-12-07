@@ -31,6 +31,7 @@ export function toSettings(view: SettingsView): SessionSettings {
     turnSec: view.turnSec,
     teamPlay: view.teamPlay,
     theme: view.theme?.id ?? null,
+    hints: view.hints,
     rounds: view.rounds.map((round) => ({
       difficulty: round.difficulty,
       timerSec: round.timerSec,
@@ -52,6 +53,7 @@ export function previewView(s: SessionSettings, themes: readonly ThemeInfo[] = [
     turnSec: s.turnSec,
     teamPlay: s.teamPlay,
     theme: s.theme === null ? null : { id: s.theme, name: theme?.name ?? s.theme },
+    hints: s.hints,
     rounds: s.rounds.map((round) => ({
       difficulty: round.difficulty,
       timerSec: round.timerSec,
@@ -70,6 +72,7 @@ export function sameSettings(a: SessionSettings, b: SessionSettings): boolean {
     a.turnSec === b.turnSec &&
     a.teamPlay === b.teamPlay &&
     a.theme === b.theme &&
+    a.hints === b.hints &&
     a.rounds.length === b.rounds.length &&
     a.rounds.every((round, i) => {
       const other = b.rounds[i]!;

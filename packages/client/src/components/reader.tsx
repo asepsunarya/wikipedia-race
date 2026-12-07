@@ -2,8 +2,9 @@ import type { Ref } from 'react';
 import type { ClientView } from '@wiki-sprint/shared';
 import { ArticleView } from '../article/ArticleView';
 import type { LinkMark } from '../article/ArticleView';
-import { fetchArticle } from '../article/api';
+import { fetchArticle, linkingTo } from '../article/api';
 import { createArticleCache } from '../article/cache';
+import { createHintFinder } from '../article/hint';
 import type { NavError, NavState, Navigator } from '../article/navigator';
 import { LAST_SECONDS_MS, formatClock, useRemainingMs } from '../state/clock';
 import { useSession } from '../state/store';
@@ -14,6 +15,14 @@ import { ClockIcon } from './icons';
 export const articles = createArticleCache((title) =>
   fetchArticle(title, { apiContact: useSession.getState().apiContact }),
 );
+
+// Hints are looked up by the player's own browser, the way it loads the articles themselves.
+// The articles it opens to check a link go through the cache, so following the hint is quick.
+export const hints = createHintFinder({
+  load: (title) => articles.get(title),
+  linkingTo: (titles, target, signal) =>
+    linkingTo(titles, target, { apiContact: useSession.getState().apiContact, signal }),
+});
 
 function errorText(error: NavError): string {
   if (error.kind === 'offline') return t.article.offline;
@@ -97,12 +106,14 @@ export function ArticleColumn({
   nav,
   onFollow,
   mark = null,
+  highlight = null,
   ownsPage = true,
   ref,
 }: {
   nav: NavState;
   onFollow?: (title: string) => void;
   mark?: LinkMark | null;
+  highlight?: string | null;
   ownsPage?: boolean;
   ref?: Ref<HTMLDivElement>;
 }) {
@@ -118,6 +129,7 @@ export function ArticleColumn({
           disabled={nav.pending !== null}
           onFollow={onFollow}
           mark={mark}
+          highlight={highlight}
           ownsPage={ownsPage}
         />
       )}

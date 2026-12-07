@@ -26,6 +26,7 @@ export type SessionSettings = {
   turnSec: TurnSec;
   teamPlay: TeamPlay; // hanya Tim Lawan Tim; mode lain selalu 'serentak'
   theme: string | null; // id tema; null berarti Campuran, daftar pasangan umum
+  hints: boolean; // hanya Balapan: pemain boleh meminta satu petunjuk per ronde
 };
 export type Player = {
   id: PlayerId;
@@ -56,11 +57,24 @@ export type RoundState = {
   participants: PlayerId[];
   dropped: PlayerId[];
   arrivals: PlayerId[];
+  hinted: PlayerId[]; // hanya Balapan: yang sudah memakai petunjuk di ronde ini
   travelers: Record<PlayerId, Traveler>; // kosong di Estafet dan estafet antar-tim
   relay: RelayState | null; // hanya Estafet
   teamRelays: Record<TeamId, RelayState> | null; // hanya estafet antar-tim
 };
 export type RouteRecord = { route: string[]; steps: number; arrived: boolean };
+/**
+ * One player's Balapan score for a round, in parts that add up: `steps + time - penalty` is
+ * `total`, the score before the last round doubles it. `tookMs` is how long the player took to
+ * arrive, null when they did not.
+ */
+export type RoundScore = {
+  steps: number;
+  time: number;
+  penalty: number;
+  total: number;
+  tookMs: number | null;
+};
 export type RoundOutcome = {
   index: number;
   mode: Mode;
@@ -73,7 +87,10 @@ export type RoundOutcome = {
   routes: Record<PlayerId, RouteRecord>; // kosong di Estafet dan estafet antar-tim
   relayRoute: RouteRecord | null; // hanya Estafet
   teamRoutes: Record<TeamId, RouteRecord> | null; // hanya estafet antar-tim
-  points: Record<PlayerId, number>; // hanya Balapan
+  points: Record<PlayerId, number>; // hanya Balapan: skor ronde setelah pengali
+  scores: Record<PlayerId, RoundScore>; // hanya Balapan: rincian skor sebelum pengali
+  multiplier: 1 | 2; // 2 di ronde terakhir Balapan
+  hinted: PlayerId[]; // hanya Balapan: yang memakai petunjuk
   success: boolean | null; // Tim Lawan Waktu, Estafet
   winner: TeamId | 'draw' | null; // Tim Lawan Tim
   teams: Record<PlayerId, TeamId> | null; // Tim Lawan Tim
@@ -106,7 +123,9 @@ export type RejectReason =
   | 'own-turn'
   | 'back-disabled'
   | 'nothing-to-go-back'
-  | 'step-limit';
+  | 'step-limit'
+  | 'hint-disabled'
+  | 'hint-used';
 export type EngineResult = { ok: true; state: SessionState } | { ok: false; reason: RejectReason };
 export type Move = { via: 'link'; toTitle: string } | { via: 'back' };
 export type MoveResult =

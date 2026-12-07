@@ -61,6 +61,7 @@ export function defaultSettings(): SessionSettings {
     turnSec: 20,
     teamPlay: 'serentak',
     theme: null,
+    hints: true,
   };
 }
 

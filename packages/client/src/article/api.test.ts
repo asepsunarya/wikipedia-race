@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ArticleError, fetchArticle, searchTitles, type ApiDeps } from './api';
+import { ArticleError, fetchArticle, linkingTo, searchTitles, type ApiDeps } from './api';
 
 const json = (body: unknown, init?: ResponseInit) =>
   new Response(JSON.stringify(body), {
@@ -188,5 +188,66 @@ describe('searchTitles', () => {
   it('returns no suggestions when the answer has none', async () => {
     const fetchImpl = mockFetch(async () => json({ query: {} }));
     expect(await searchTitles('zzz', deps(fetchImpl))).toEqual([]);
+  });
+});
+
+describe('linkingTo', () => {
+  it('asks which of the titles link to the target, in one query', async () => {
+    const fetchImpl = mockFetch(async () =>
+      json({
+        query: {
+          pages: [
+            { title: 'Beta' },
+            { title: 'Gama', links: [{ ns: 0, title: 'Zeta' }] },
+            { title: 'Tidak Ada', missing: true },
+          ],
+        },
+      }),
+    );
+    expect(await linkingTo(['Beta', 'Gama', 'Tidak Ada'], 'Zeta', deps(fetchImpl))).toEqual([
+      'Gama',
+    ]);
+    const [url, init] = fetchImpl.mock.calls[0]!;
+    expect(Object.fromEntries(new URL(url as string).searchParams)).toMatchObject({
+      action: 'query',
+      prop: 'links',
+      titles: 'Beta|Gama|Tidak Ada',
+      pltitles: 'Zeta',
+      pllimit: 'max',
+      redirects: '1',
+      origin: '*',
+    });
+    expect(new Headers(init!.headers).get('Api-User-Agent')).toBe(
+      'WikiSprint/1.0 (https://booster.id)',
+    );
+  });
+
+  it('answers with the titles as they were asked, through normalisation and redirects', async () => {
+    const fetchImpl = mockFetch(async () =>
+      json({
+        query: {
+          normalized: [{ from: 'beta_lama', to: 'Beta lama' }],
+          redirects: [{ from: 'Beta lama', to: 'Beta' }],
+          pages: [
+            { title: 'Beta', links: [{ ns: 0, title: 'Zeta' }] },
+            { title: 'Gama', links: [{ ns: 0, title: 'Zeta' }] },
+            { title: 'Delta' },
+          ],
+        },
+      }),
+    );
+    expect(await linkingTo(['Delta', 'Gama', 'beta_lama'], 'Zeta', deps(fetchImpl))).toEqual([
+      'Gama',
+      'beta_lama',
+    ]);
+  });
+
+  it('asks nothing for no titles, and reports an API error', async () => {
+    const fetchImpl = mockFetch(async () => json({ error: { code: 'toomanyvalues' } }));
+    expect(await linkingTo([], 'Zeta', deps(fetchImpl))).toEqual([]);
+    expect(fetchImpl).not.toHaveBeenCalled();
+    await expect(linkingTo(['Beta'], 'Zeta', deps(fetchImpl))).rejects.toMatchObject({
+      kind: 'bad-response',
+    });
   });
 });

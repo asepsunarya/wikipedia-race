@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { articleUrl } from '@wiki-sprint/shared';
-import type { ClientView, PlayerId, RoundOutcome, TeamId } from '@wiki-sprint/shared';
+import type { ClientView, PlayerId, RoundOutcome, RoundScore, TeamId } from '@wiki-sprint/shared';
 import { Avatar } from '../components/Avatar';
-import { playerName } from '../components/Board';
+import { HintTag, playerName } from '../components/Board';
 import { PresenterChoice } from '../components/PresenterChoice';
 import { TEAMS, TeamHead, TeamMarker } from '../components/Team';
 import { WatchToggle, canSetWatching } from '../components/WatchToggle';
@@ -20,45 +20,110 @@ function finishOrder(outcome: RoundOutcome): PlayerId[] {
   return [...outcome.arrivals, ...rest];
 }
 
+/**
+ * Balapan: the highest round score first, a tie in the order of arrival, then everyone who did
+ * not arrive in the order they joined the round. Arrivals with the same score share a place, as
+ * equal totals do in the standings; who did not arrive has none.
+ */
+function scoreOrder(outcome: RoundOutcome): { id: PlayerId; place: number | null }[] {
+  const score = (id: PlayerId): number => outcome.scores[id]?.total ?? 0;
+  const arrived = [...outcome.arrivals].sort((x, y) => score(y) - score(x));
+  let place = 0;
+  return [
+    ...arrived.map((id, index) => {
+      if (index === 0 || score(arrived[index - 1]!) !== score(id)) place = index + 1;
+      return { id, place };
+    }),
+    ...outcome.participants
+      .filter((id) => !outcome.arrivals.includes(id))
+      .map((id) => ({ id, place: null })),
+  ];
+}
+
+/** The three parts of a round score, as they add up to it; on the last round, that it doubles. */
+function ScoreParts({ score, doubled }: { score: RoundScore; doubled: boolean }) {
+  return (
+    <p className="score-parts" data-testid="score-parts">
+      <span>{t.result.parts.steps(score.steps)}</span>
+      <span>{t.result.parts.time(score.time)}</span>
+      {score.penalty > 0 && <span>{t.result.parts.hint(score.penalty)}</span>}
+      {doubled && (
+        <span className="num score-doubled" title={t.result.doubledLabel}>
+          {t.result.doubled}
+        </span>
+      )}
+    </p>
+  );
+}
+
+/**
+ * The Balapan round: steps, the time each arrival took, and the points with the parts they are
+ * made of on a line of their own under the row, so the table fits a phone.
+ */
 function PointsTable({ outcome, view }: { outcome: RoundOutcome; view: ClientView }) {
   return (
-    <table className="ruled">
+    <table className="ruled score-table" data-testid="round-scores">
       <thead>
         <tr>
-          <th scope="col" className="w-20">
-            {t.result.place}
+          <th scope="col" className="w-12 sm:w-20">
+            <span className="sm:hidden" aria-hidden="true">
+              {t.final.rankShort}
+            </span>
+            <span className="max-sm:sr-only">{t.result.place}</span>
           </th>
           <th scope="col">{t.result.player}</th>
-          <th scope="col" className="pr-4 text-right">
+          <th scope="col" className="pr-3 text-right">
             {t.result.steps}
+          </th>
+          <th scope="col" className="pr-3 text-right">
+            {t.result.time}
           </th>
           <th scope="col" className="text-right">
             {t.result.points}
           </th>
         </tr>
       </thead>
-      <tbody>
-        {finishOrder(outcome).map((id) => {
-          const place = outcome.arrivals.indexOf(id);
-          return (
-            <tr key={id} className={place === 0 ? 'is-first' : undefined}>
+      {scoreOrder(outcome).map(({ id, place }) => {
+        const score = outcome.scores[id];
+        const arrived = score !== undefined && place !== null;
+        return (
+          <tbody key={id}>
+            <tr className={place === 1 ? 'is-first' : undefined} data-testid="score-row">
               <td>
-                <span className="num rank-badge">{place === -1 ? '–' : place + 1}</span>
+                <span className="num rank-badge">{place ?? '–'}</span>
               </td>
               <td className="w-full wrap-anywhere">
-                <span className="font-medium">{playerName(view.players, id)}</span>
-                {place === -1 && (
-                  <span className="result-note text-muted"> {t.result.notArrived}</span>
+                <span className="score-name font-medium">{playerName(view.players, id)}</span>
+                {outcome.hinted.includes(id) && <HintTag />}
+                {!arrived && <span className="result-note text-muted"> {t.result.notArrived}</span>}
+              </td>
+              <td className="num pr-3 text-right">{outcome.routes[id]?.steps ?? 0}</td>
+              <td className="num pr-3 text-right" data-testid="score-time">
+                {score?.tookMs == null ? (
+                  <>
+                    <span aria-hidden="true">–</span>
+                    <span className="sr-only">{t.result.noTime}</span>
+                  </>
+                ) : (
+                  formatClock(score.tookMs)
                 )}
               </td>
-              <td className="num pr-4 text-right">{outcome.routes[id]?.steps ?? 0}</td>
               <td className="text-right">
-                <span className="num points-pill">{outcome.points[id] ?? 0}</span>
+                <span className="num points-pill" data-testid="round-points">
+                  {outcome.points[id] ?? 0}
+                </span>
               </td>
             </tr>
-          );
-        })}
-      </tbody>
+            {arrived && (
+              <tr className="score-parts-row">
+                <td colSpan={5}>
+                  <ScoreParts score={score} doubled={outcome.multiplier === 2} />
+                </td>
+              </tr>
+            )}
+          </tbody>
+        );
+      })}
     </table>
   );
 }

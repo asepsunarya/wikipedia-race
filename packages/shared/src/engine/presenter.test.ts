@@ -53,8 +53,8 @@ describe('presenter', () => {
   it('a round with a presenter host ends when every player has arrived', () => {
     let s = ok(setPresenter(lobby(['H', 'A', 'B']), 'h', true, seqRng())).state;
     s = tick(ok(startRound(s, 'h', PAIR, T0, seqRng())).state, T0 + INTRO_MS);
-    s = link(link(s, 'a', 'Epsilon'), 'b', 'Epsilon');
-    expect(s.history[0]).toMatchObject({ endedBy: 'complete', points: { a: 2, b: 1 } });
+    s = link(link(s, 'a', 'Epsilon'), 'b', 'Epsilon', NOW + 17_000);
+    expect(s.history[0]).toMatchObject({ endedBy: 'complete', points: { a: 1000, b: 950 } });
     expect(standings(s.history).map((r) => r.playerId)).toEqual(['a', 'b']);
     expect(startRound(s, 'h', { start: 'Beta', target: 'Zeta' }, NOW, seqRng()).ok).toBe(true);
   });
@@ -134,12 +134,12 @@ describe('presenter', () => {
   });
 
   it('a host who played earlier has no standings row while presenter', () => {
-    let s = link(link(playing(['H', 'A', 'B']), 'a', 'Epsilon'), 'h', 'Epsilon');
-    s = ok(endRoundNow(s, 'h', NOW)).state;
+    let s = link(link(playing(['H', 'A', 'B']), 'a', 'Epsilon'), 'h', 'Epsilon', NOW + 17_000);
+    s = ok(endRoundNow(s, 'h', NOW + 17_000)).state;
     expect(standings(s.history).map((r) => r.playerId)).toEqual(['a', 'h', 'b']);
     s = ok(setPresenter(s, 'h', true, seqRng())).state;
     const expected = [
-      { playerId: 'a', points: 3, rank: 1 },
+      { playerId: 'a', points: 1000, rank: 1 },
       { playerId: 'b', points: 0, rank: 2 },
     ];
     const result = sessionResult(s);
@@ -153,8 +153,8 @@ describe('presenter', () => {
     s = ok(setPresenter(s, 'h', false, seqRng())).state;
     const back = sessionResult(s);
     expect(back.mode === 'balapan' && back.standings.map((r) => [r.playerId, r.points])).toEqual([
-      ['a', 3],
-      ['h', 2],
+      ['a', 1000],
+      ['h', 950],
       ['b', 0],
     ]);
   });

@@ -330,4 +330,40 @@ describe('SettingsPanel', () => {
       );
     });
   });
+  describe('hints', () => {
+    const toggle = (container: HTMLElement) => container.querySelector('[data-testid="hints"]');
+
+    it('Balapan has a Petunjuk toggle, Boleh by default; choosing Tidak sends the settings', async () => {
+      const server = fakeServer();
+      const panel = mount(viewWith());
+      expect(toggle(panel.container)?.querySelector('legend')?.textContent).toBe(t.settings.hints);
+      expect(panel.radio(t.settings.hintsOn).checked).toBe(true);
+      expect(toggle(panel.container)?.textContent).toContain(t.settings.hintsHint.on);
+      await panel.click(panel.radio(t.settings.hintsOff));
+      expect(server.sent.map((settings) => settings.hints)).toEqual([false]);
+      expect(panel.radio(t.settings.hintsOff).checked).toBe(true);
+      expect(toggle(panel.container)?.textContent).toContain(t.settings.hintsHint.off);
+      await server.answer({ ok: true });
+      panel.show(viewWith({ hints: false }));
+      expect(panel.radio(t.settings.hintsOff).checked).toBe(true);
+    });
+
+    it('the other modes have no such toggle, and keep the choice untouched', async () => {
+      const server = fakeServer();
+      const panel = mount(viewWith({ hints: false }));
+      await panel.click(panel.radio(t.modes.estafet));
+      expect(toggle(panel.container)).toBeNull();
+      expect(server.sent.at(-1)).toMatchObject({ mode: 'estafet', hints: false });
+    });
+
+    it('a guest reads the choice in the summary, in Balapan only', () => {
+      const guestView = (settings: Partial<SessionSettings>): ClientView =>
+        selectView(lobby(['Rani', 'Bimo'], settings), 'bimo', T0);
+      const summary = (settings: Partial<SessionSettings>) =>
+        mount(guestView(settings)).container.querySelector('[data-testid="summary-hints"]');
+      expect(summary({})?.textContent).toBe(t.settings.hintsOn);
+      expect(summary({ hints: false })?.textContent).toBe(t.settings.hintsOff);
+      expect(summary({ mode: 'tim-lawan-waktu' })).toBeNull();
+    });
+  });
 });

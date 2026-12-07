@@ -4,6 +4,8 @@ import type { ClientView, MoveMessage, PlayerId, RelayView, RoundView } from '@w
 import { createNavigator } from '../article/navigator';
 import type { NavState, Navigator, ServerPosition } from '../article/navigator';
 import { Board } from '../components/Board';
+import { HintButton, HintLine, useHint } from '../components/Hint';
+import type { HintControl } from '../components/Hint';
 import { RelayPanel, relayRole } from '../components/RelayPanel';
 import { RivalStrip, TeamProgress } from '../components/TeamRelay';
 import { useScrollClearance } from '../components/scroll-clearance';
@@ -138,22 +140,28 @@ export function useRelayNavigation(relay: RelayView) {
   return useNavigation(relayPosition, sendRelayMove, relay.steps, relay.trail.at(-1));
 }
 
-/** Target, timer and steps, then Back, the trail and any problem; it stays at the top. */
+/**
+ * Target, timer and steps, then Back, the hint where the round has one, the trail and any
+ * problem; it stays at the top.
+ */
 function ReaderHead({
   round,
   steps,
   trail,
   canGoBack,
   navigation,
+  hint,
 }: {
   round: RoundView;
   steps: number;
   trail: string[];
   canGoBack: boolean;
   navigation: Navigation;
+  hint?: { control: HintControl; used: boolean; ready: boolean };
 }) {
   const { nav, navigator } = navigation;
   const previous = trail.at(-2);
+  const hintBusy = hint?.control.state.kind === 'looking';
   const head = useRef<HTMLDivElement>(null);
   useScrollClearance(head);
   return (
@@ -165,12 +173,17 @@ function ReaderHead({
             <button
               type="button"
               className="btn btn-primary btn-small shrink-0 gap-2"
-              disabled={nav.pending !== null}
-              onClick={() => void navigator?.back(previous)}
+              disabled={nav.pending !== null || hintBusy}
+              onClick={() => {
+                if (hint?.control.busy() !== true) void navigator?.back(previous);
+              }}
             >
               <ArrowLeftIcon />
               {t.play.back}
             </button>
+          )}
+          {hint !== undefined && (
+            <HintButton hint={hint.control} used={hint.used} ready={hint.ready} />
           )}
           <Breadcrumb trail={trail} />
           {nav.pending !== null && nav.article !== null && (
@@ -186,6 +199,11 @@ function ReaderHead({
         ) : (
           <div className="shell empty:hidden">
             <Notice />
+          </div>
+        )}
+        {hint !== undefined && (
+          <div className="shell empty:hidden">
+            <HintLine hint={hint.control} ready={hint.ready} />
           </div>
         )}
       </div>
@@ -215,6 +233,16 @@ function Reader({
     at !== undefined &&
     sameTitle(nav.article.title, at);
   useReportReading(column, me.route.length - 1, settled);
+  const step = me.route.length - 1;
+  const hintUsed = round.board.some((row) => row.playerId === view.you.id && row.hinted);
+  const hint = useHint({
+    round: round.index,
+    step,
+    target: round.pair.target,
+    article: settled ? nav.article : null,
+    previous: me.route.at(-2),
+    used: hintUsed,
+  });
   return (
     <>
       <ReaderHead
@@ -223,9 +251,18 @@ function Reader({
         trail={me.trail}
         canGoBack={round.backAllowed}
         navigation={navigation}
+        hint={round.hints ? { control: hint, used: hintUsed, ready: settled } : undefined}
       />
       <div className="shell play-grid">
-        <ArticleColumn ref={column} nav={nav} onFollow={(title) => void navigator?.follow(title)} />
+        <ArticleColumn
+          ref={column}
+          nav={nav}
+          onFollow={(title) => {
+            // The link a hint is being found for belongs to this article: the player stays on it.
+            if (!hint.busy()) void navigator?.follow(title);
+          }}
+          highlight={hint.state.kind === 'shown' ? hint.state.title : null}
+        />
         <aside className="play-aside">
           <Board
             ref={board}

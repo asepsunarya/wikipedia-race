@@ -1,5 +1,7 @@
 import { t } from '../packages/client/src/text/id';
 import { articleLink, waitForPhase, walkTo } from './helpers/play';
+import { ROUND_PAIR, inRound } from './helpers/round';
+import { expectNoSideScroll } from './helpers/screen';
 import {
   createRoom,
   joinRoom,
@@ -204,7 +206,12 @@ test('host can end a round early and end the session after any round', async ({ 
   const rows = guest.getByTestId('standings').getByRole('row');
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(1)).toContainText('Rani');
-  await expect(rows.nth(1).getByTestId('points')).toHaveText('2');
+  // The only arrival, in the first seconds of a 3-minute round: 500 for the steps and nearly 500
+  // for the time, not doubled because the session ended before its last round.
+  const points = Number(await rows.nth(1).getByTestId('points').innerText());
+  expect(points % 10).toBe(0);
+  expect(points).toBeGreaterThanOrEqual(900);
+  expect(points).toBeLessThanOrEqual(1000);
   await expect(rows.nth(2).getByTestId('points')).toHaveText('0');
 });
 
@@ -230,4 +237,79 @@ test('attribution is visible while reading an article', async ({ browser }) => {
   await startRound(host, guest);
   await expect(host.getByTestId('article-title')).toHaveText('Alfa');
   await expect(host.getByText(t.attribution)).toBeVisible();
+});
+
+test('a player takes the hint, follows the marked link, and pays for it in the round score', async ({
+  browser,
+}) => {
+  const [host, guest] = await inRound(browser, 'balapan', {
+    rounds: 2,
+    prepare: (page) => page.setViewportSize({ width: 390, height: 844 }),
+  });
+  const hint = guest.getByTestId('hint-button');
+  await expect(hint).toHaveText(t.hint.button);
+  await hint.click();
+  await expect(guest.getByTestId('hint-confirm')).toContainText(t.hint.confirm(150));
+  await expectNoSideScroll(guest);
+  await guest.getByRole('button', { name: t.hint.yes }).click();
+
+  // Alfa links to Beta and Gama; only Gama links on to Zeta.
+  await expect(guest.getByTestId('hint-line')).toHaveText(t.hint.found('Gama'));
+  const marked = guest.locator('[data-hint]');
+  await expect(marked).toHaveCount(1);
+  await expect(marked).toHaveText('Gama');
+  await expect(marked).toBeInViewport();
+  await expect(hint).toHaveText(t.hint.used);
+  await expect(hint).toBeDisabled();
+  await expectNoSideScroll(guest);
+
+  // The others learn that the hint was taken, never which link it was.
+  await host.getByRole('button', { name: t.board.show }).click();
+  await expect(boardRow(host, 'Bimo').getByTestId('hint-tag')).toHaveText(t.hint.tag);
+  await expect(boardRow(host, 'Rani').getByTestId('hint-tag')).toHaveCount(0);
+  await expect(host.locator('[data-hint]')).toHaveCount(0);
+  await expect(host.getByTestId('hint-line')).toHaveCount(0);
+
+  await marked.click();
+  await expect(guest.getByTestId('article-title')).toHaveText('Gama');
+  await expect(guest.locator('[data-hint]')).toHaveCount(0);
+  await expect(guest.getByTestId('hint-line')).toHaveCount(0);
+  await expect(hint).toBeDisabled();
+  await articleLink(guest, ROUND_PAIR.target).click();
+  await expect(guest.getByTestId('arrived')).toBeVisible();
+  await walkTo(host, ROUND_PAIR.target);
+
+  for (const page of [host, guest]) {
+    await waitForPhase(page, 'round-result');
+    const scores = page.getByTestId('round-scores');
+    const row = (name: string) => scores.locator('tbody').filter({ hasText: name });
+    await expect(row('Bimo').getByTestId('hint-tag')).toHaveText(t.hint.tag);
+    await expect(row('Rani').getByTestId('hint-tag')).toHaveCount(0);
+    await expect(row('Bimo').getByTestId('score-time')).toHaveText(/^\d:\d\d$/);
+
+    // Both took two steps, so each has the full 500 for steps; Bimo alone pays for the hint.
+    const parts = async (name: string): Promise<string[]> =>
+      row(name).getByTestId('score-parts').locator('span').allInnerTexts();
+    const rani = await parts('Rani');
+    const bimo = await parts('Bimo');
+    expect(rani).toHaveLength(2);
+    expect(bimo).toEqual([t.result.parts.steps(500), bimo[1], t.result.parts.hint(150)]);
+    expect(rani[0]).toBe(t.result.parts.steps(500));
+    const number = (text: string | undefined): number => Number(/\d+/.exec(text ?? '')?.[0]);
+    const total = { Rani: 500 + number(rani[1]), Bimo: 500 + number(bimo[1]) - 150 };
+    for (const name of ['Rani', 'Bimo'] as const) {
+      expect(number(name === 'Rani' ? rani[1] : bimo[1])).toBeGreaterThan(400);
+      await expect(row(name).getByTestId('round-points')).toHaveText(String(total[name]));
+      await expect(
+        page
+          .getByTestId('standings')
+          .getByRole('row')
+          .filter({ hasText: name })
+          .getByTestId('points'),
+      ).toHaveText(String(total[name]));
+    }
+    // The hint costs more than a few seconds of the clock: Rani leads.
+    await expect(scores.getByTestId('score-row').first()).toContainText('Rani');
+    await expectNoSideScroll(page);
+  }
 });

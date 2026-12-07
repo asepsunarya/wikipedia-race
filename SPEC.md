@@ -80,7 +80,8 @@ Semua hal lain di dokumen ini, terutama:
 - Bahasa Wikipedia selain Indonesia.
 - Pemeriksaan di server bahwa setiap klik benar-benar tautan yang sah. Rute
   semua pemain dibuka di akhir ronde; itu satu-satunya pengawasan.
-- Menghitung atau menampilkan rute terpendek.
+- Menghitung atau menampilkan rute terpendek. Petunjuk (lihat "Petunjuk")
+  hanya menunjuk satu tautan dari artikel yang sedang dibuka, bukan sebuah rute.
 - Obrolan teks di dalam game; komunikasi lewat panggilan suara yang sudah ada.
 - Lebih dari dua tim, atau mode yang berganti di tengah sesi.
 - Pendaftaran ke arsip games.booster.id dan konfigurasi server produksi;
@@ -151,7 +152,7 @@ disampaikan ke pemilik produk dan tidak dikoreksi.
 | Sifat | Perorangan | Kooperatif | Kooperatif | Dua tim |
 | Siapa yang bergerak | Semua, sendiri-sendiri, serentak | Semua, sendiri-sendiri, serentak | Satu posisi bersama, pemain bergiliran | Semua, sendiri-sendiri, serentak |
 | Ronde berakhir | Timer habis atau semua pemain aktif sampai | Timer habis atau semua pemain aktif sampai | Timer habis atau tim sampai | Timer habis atau satu tim lengkap sampai |
-| Hasil ronde | Poin menurut urutan sampai | Berhasil bila semua sampai | Berhasil bila tim sampai | Tim yang lengkap sampai lebih dulu menang |
+| Hasil ronde | Poin dari langkah, waktu, dan petunjuk | Berhasil bila semua sampai | Berhasil bila tim sampai | Tim yang lengkap sampai lebih dulu menang |
 | Hasil sesi | Klasemen poin | "Berhasil X dari N ronde" | "Berhasil X dari N ronde" | Tim dengan kemenangan ronde terbanyak |
 | Pemain minimal | 1 (latihan), idealnya 2+ | 1, idealnya 2+ | 1, idealnya 2+ | 2 (tiap tim minimal 1), idealnya 4+ |
 
@@ -164,11 +165,111 @@ lebih dulu menang. Hasil sesi dan pemain minimal tetap sama.
 #### Balapan
 
 - Semua pemain aktif mulai dari artikel awal yang sama pada saat yang sama.
-- Poin ronde: dengan N pemain aktif di awal ronde, yang sampai pertama
-  mendapat N poin, kedua N−1, dan seterusnya. Yang tidak sampai mendapat 0.
+- Poin ronde dihitung dari tiga hal: jumlah langkah, waktu, dan pemakaian
+  petunjuk (lihat "Skor ronde Balapan"). Urutan sampai sendiri tidak memberi
+  poin. Yang tidak sampai, termasuk yang terputus, mendapat 0.
 - Ronde terakhir bernilai dua kali lipat.
+- Sekali per ronde pemain boleh meminta petunjuk (lihat "Petunjuk"), kecuali
+  host mematikannya.
 - Urutan klasemen: total poin, lalu jumlah ronde yang diselesaikan, lalu total
   langkah paling sedikit. Kalau masih sama, peringkat dibagi.
+
+##### Skor ronde Balapan
+
+Untuk pemain yang sampai:
+
+```
+bagian langkah = 500 × (langkah paling sedikit di antara yang sampai ÷ langkah sendiri)
+bagian waktu   = 500 × (sisa waktu ronde saat sampai ÷ lama ronde)
+potongan       = 150 bila memakai petunjuk di ronde itu, selain itu 0
+skor           = maks(50, bagian langkah + bagian waktu − potongan),
+                 dibulatkan ke kelipatan 10 terdekat
+```
+
+- "Langkah paling sedikit" dihitung dari pemain yang sampai di ronde itu,
+  bukan rute terpendek di Wikipedia. Bila hanya satu pemain yang sampai, ia
+  mendapat bagian langkah penuh.
+- Lama ronde adalah timer ronde; sisa waktu dihitung server saat langkah yang
+  membuat pemain sampai diterima. Ronde tanpa lama yang bisa dipakai memberi
+  bagian waktu 0.
+- Di ronde terakhir skor dikali 2 **setelah** dibulatkan.
+- Pemain yang sampai tidak pernah mendapat kurang dari 50.
+- **Rincian yang ditampilkan** selalu pas jumlahnya: bagian langkah
+  dibulatkan ke kelipatan 10; bagian waktu adalah jumlah kedua bagian yang
+  sudah dibulatkan (minimal 50) dikurangi bagian langkah itu; potongan adalah
+  yang benar-benar dipotong, jadi bisa kurang dari 150 bila batas minimal 50
+  menahannya. Dengan begitu "Langkah + Waktu − Petunjuk" di layar selalu sama
+  dengan skor sebelum dikali 2, dan skor itu selalu sama dengan rumus di atas.
+
+Contoh, ronde 3 menit, rute tersingkat di antara yang sampai 3 langkah:
+
+| Pemain | Sampai setelah | Langkah | Petunjuk | Hitungan | Skor | Tampil sebagai |
+|---|---|---|---|---|---|---|
+| A | 1:00 | 4 | tidak | 375 + 333 = 708 | 710 | Langkah 380 · Waktu 330 |
+| B | 2:00 | 3 | ya | 500 + 167 − 150 = 517 | 520 | Langkah 500 · Waktu 170 · Petunjuk −150 |
+
+Di ronde terakhir A mendapat 1.420 dan B 1.040.
+
+Hasil ronde Balapan menampilkan, per pemain: langkah, waktu yang dipakai
+sampai tiba (m:ss), poin ronde, ketiga bagian skor di bawahnya, tanda "×2" di
+ronde terakhir, dan tanda "Petunjuk" pada pemain yang memakainya. Baris
+diurutkan menurut skor ronde; skor sama diurutkan menurut siapa yang sampai
+lebih dulu dan mendapat nomor urut yang sama, seperti di klasemen. Klasemen
+sementara dan hasil akhir hanya menampilkan total.
+
+##### Petunjuk
+
+- Hanya di Balapan. Sekali per ronde, pemain yang masih berjalan boleh
+  meminta petunjuk: **satu tautan di artikel yang sedang ia buka** yang
+  membawanya lebih dekat ke tujuan. Harganya 150 poin di ronde itu.
+- Tombol "Petunjuk" ada di sebelah tombol Kembali. Sebelum dipakai layar
+  bertanya dengan menyebut harganya ("Petunjuk memotong 150 poin ronde ini.
+  Pakai?", Ya atau Batal).
+- **Cara mencari**, di browser pemain, lewat API Wikipedia yang sama dengan
+  artikel (lihat ADR-0008), paling lama 3 detik:
+  1. bila artikel yang dibuka menautkan langsung ke tujuan, petunjuknya
+     tujuan itu sendiri;
+  2. bila tidak, petunjuknya tautan paling awal di artikel yang artikelnya
+     menautkan ke tujuan (diperiksa dari atas, paling banyak 300 tautan).
+     Wikipedia juga menghitung tautan yang tidak ditampilkan permainan
+     (kotak navigasi, daftar rujukan, blok tersembunyi), jadi artikel calon
+     dibuka dulu lewat jalur yang sama dengan pembaca dan hanya dipakai bila
+     tujuan ada di antara tautan yang bisa diklik di sana. Paling banyak 3
+     artikel calon dibuka; artikel itu masuk tembolok, jadi klik berikutnya
+     langsung tampil;
+  3. bila tidak ada, jawabannya "belum ada petunjuk".
+- Yang diperiksa hanya tautan yang memang bisa diklik di tampilan artikel
+  (Aturan inti butir 2). Artikel yang baru saja ditinggalkan pemain tidak
+  dijadikan petunjuk, kecuali hanya itu yang memenuhi.
+- **Kapan jatah terpakai:** hanya saat sebuah tautan ditemukan dan server
+  menerima `hint:request` (ronde dan langkah harus masih yang sekarang;
+  yang basi ditolak seperti langkah basi). Server mencatat pemakaiannya dan
+  dari situ potongan dihitung. "Belum ada petunjuk", gagal, atau kehabisan waktu tidak memakai jatah dan
+  tidak memotong apa pun.
+- Selama petunjuk dicari dan dilaporkan ke server, pemain tetap di artikel
+  itu: klik tautan dan tombol Kembali diabaikan. Server hanya diberi tahu
+  bila pemain masih di artikel dan langkah tempat petunjuk dicari, dan tautan
+  hanya ditampilkan bila itu masih berlaku saat jawaban server tiba. Jadi
+  tidak ada potongan tanpa tautan yang ditunjukkan.
+- Bila server menjawab bahwa petunjuk sudah terpakai (misalnya jawaban
+  pertama hilang di jalan), tautan yang sudah ditemukan tetap ditampilkan.
+  Begitu papan mencatat petunjuk pemain terpakai, layar tidak pernah
+  menyebut jatahnya "tidak terpakai".
+- Tombol "Ya" mati selama artikel belum siap.
+- Setelah diterima, tautan itu digulir ke tengah layar dan ditandai (bingkai
+  tebal, latar kuning) sampai pemain meninggalkan artikel itu, dan satu baris
+  menyebutnya ("Coba tautan: {judul}"). Tombol lalu tampil sebagai "Petunjuk
+  terpakai" sampai ronde selesai.
+- Pesan lain: "Belum ada petunjuk dari artikel ini. Jatahmu tidak terpakai."
+  dan "Petunjuk belum bisa diambil. Jatahmu tidak terpakai."
+- **Yang terlihat orang lain:** papan (ponsel dan layar presenter) dan hasil
+  ronde menandai pemain yang memakai petunjuk dengan tanda kecil "Petunjuk".
+  Judul tautannya tidak pernah meninggalkan browser pemain itu: tidak dikirim
+  ke server, tidak ke pemain lain, dan penonton langsung tidak melihat tanda
+  apa pun di artikel.
+- Host bisa mematikan petunjuk di pengaturan ("Petunjuk: Boleh / Tidak",
+  bawaan Boleh). Bila mati, tombolnya tidak ada dan permintaan ditolak
+  server. Pengaturan yang dikirim tanpa nilai ini dianggap Boleh.
 
 #### Tim Lawan Waktu
 
@@ -435,6 +536,7 @@ ronde yang belum dimainkan).
 | Artikel (per ronde) | Acak dari daftar kesulitan (atau dari tema, bila tema dipilih), atau pilihan host | Acak |
 | Cara main tim (Tim Lawan Tim) | Serentak, Estafet | Serentak |
 | Waktu per giliran (Estafet, dan Tim Lawan Tim dengan cara main Estafet) | 10, 15, 20, atau 30 detik | 20 detik |
+| Petunjuk (Balapan) | Boleh, Tidak | Boleh |
 
 Timer bawaan:
 
@@ -642,6 +744,10 @@ untuk tim lawan, dengan tanda sampai.
 - **Gagal memuat:** tampil pesan dan tombol "Coba lagi". Percobaan ulang tidak
   dihitung sebagai langkah. Permintaan yang ditolak karena terlalu sering
   diulang otomatis dengan jeda yang makin panjang.
+- **Petunjuk:** dicari dengan `action=query&prop=links` yang dibatasi
+  `pltitles=<tujuan>` untuk paling banyak 50 judul per permintaan, dengan
+  `redirects=1`, header dan `origin=*` yang sama. Jawabannya: judul mana yang
+  menautkan ke tujuan.
 - **Tembolok:** artikel yang sudah dibuka disimpan selama sesi, supaya Kembali
   dan pemulihan setelah muat ulang terasa cepat.
 - **Atribusi:** tampilan artikel selalu memuat sumber dan lisensi (Wikipedia
@@ -760,9 +866,9 @@ export function applyMove(
 
 | Tingkat | Alat | Yang diuji |
 |---|---|---|
-| Unit | Vitest | Mesin aturan tiap mode, skor, giliran Estafet, syarat akhir ronde, `selectView`, normalisasi judul, penggolongan tautan, pembersihan HTML |
+| Unit | Vitest | Mesin aturan tiap mode, skor dan rinciannya, aturan petunjuk, pencarian petunjuk terhadap Wikipedia tiruan, giliran Estafet, syarat akhir ronde, `selectView`, normalisasi judul, penggolongan tautan, pembersihan HTML |
 | Integrasi | Vitest + klien Socket.IO | Buat dan masuk ruang, masa tenggang, pindah host, masuk terlambat, penolakan pesan tidak sah |
-| Alur lengkap | Playwright, 2–3 konteks browser | Satu sesi penuh di tiap mode, pengaturan per ronde, ronde buatan host, muat ulang di tengah ronde, layar 360 px, satu sesi dengan host sebagai layar presenter |
+| Alur lengkap | Playwright, 2–3 konteks browser | Satu sesi penuh di tiap mode, satu ronde Balapan dengan petunjuk, pengaturan per ronde, ronde buatan host, muat ulang di tengah ronde, layar 360 px, satu sesi dengan host sebagai layar presenter |
 | Data | Skrip + Vitest | `pools.json` memenuhi ambang dan jumlah minimal; pasangan tiap tema di `themes.json` tetap di dalam temanya |
 
 - Uji alur lengkap memakai API Wikipedia tiruan dari contoh HTML yang disimpan
@@ -824,8 +930,22 @@ pemain 2–8, `durationMinutes` 10, tag `wikipedia`, `multiplayer`, `online`,
    sesi 3 ronde di **tiap** mode dari lobi sampai hasil akhir (uji alur).
 2. Masuk dari tautan undangan sampai lobi butuh paling banyak dua tindakan:
    buka tautan, isi nama.
-3. **Balapan:** dengan 4 pemain dan urutan sampai A, B, C (D tidak sampai),
-   poinnya 4, 3, 2, 0; di ronde terakhir 8, 6, 4, 0.
+3. **Balapan:** di ronde 3 menit, A sampai setelah 1:00 dengan 4 langkah
+   tanpa petunjuk, B setelah 2:00 dengan 3 langkah dan petunjuk, C setelah
+   2:30 dengan 6 langkah, D tidak sampai: poinnya 710, 520, 330, 0; di ronde
+   terakhir 1.420, 1.040, 660, 0. Pemain yang sampai tidak pernah mendapat
+   kurang dari 50; yang tidak sampai atau terputus mendapat 0. Rincian
+   (langkah, waktu, petunjuk) yang ikut di hasil ronde selalu berjumlah sama
+   dengan skor sebelum dikali 2.
+3a. **Petunjuk:** hanya pemain Balapan yang masih berjalan yang bisa
+    memakainya, sekali per ronde; permintaan untuk ronde atau langkah yang
+    sudah lewat ditolak sebagai basi; bila host mematikannya, tombol tidak ada
+    dan server menolak. Tautan yang ditunjuk selalu tautan yang bisa diklik:
+    tujuan itu sendiri bila tertaut langsung, kalau tidak tautan paling awal
+    yang artikelnya menautkan ke tujuan. "Belum ada petunjuk", gagal, dan
+    kehabisan waktu (3 detik) tidak memakai jatah. Pemakaian tampil sebagai
+    tanda "Petunjuk" di papan dan hasil ronde serta memotong 150 poin; judul
+    tautannya tidak pernah ada di data yang dikirim server.
 4. **Tim Lawan Waktu:** ronde berhasil hanya jika semua pemain aktif sampai;
    pemain yang putus melewati masa tenggang tidak menghalangi.
 5. **Estafet:** langkah dari pemain yang bukan gilirannya ditolak; giliran

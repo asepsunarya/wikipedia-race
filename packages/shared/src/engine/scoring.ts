@@ -1,4 +1,4 @@
-import type { PlayerId, RoundOutcome, SessionState, TeamId } from './types.js';
+import type { PlayerId, RoundOutcome, RoundScore, SessionState, TeamId } from './types.js';
 
 export type StandingRow = {
   playerId: PlayerId;
@@ -14,18 +14,63 @@ export type SessionResult =
   | { mode: 'estafet'; successes: number; rounds: number; totalSteps: number }
   | { mode: 'tim-lawan-tim'; wins: Record<TeamId, number>; draws: number; winner: TeamId | 'draw' };
 
-export function balapanPoints(
+/** The most each of the two earned parts of a Balapan round score can be. */
+export const SCORE_PART_MAX = 500;
+/** What taking the round's hint costs. */
+export const HINT_PENALTY = 150;
+/** Whoever arrives scores at least this, whatever the route, the clock and the hint. */
+export const SCORE_MIN = 50;
+const SCORE_STEP = 10;
+
+/** What the score of one arrival is worked out from. */
+export type ArrivalFacts = { steps: number; tookMs: number; hinted: boolean };
+
+function toStep(value: number): number {
+  return Math.round(value / SCORE_STEP) * SCORE_STEP;
+}
+
+const NO_SCORE: RoundScore = { steps: 0, time: 0, penalty: 0, total: 0, tookMs: null };
+
+/**
+ * The Balapan score of everyone in a round. An arrival earns up to 500 for its steps (the
+ * fewest steps among the arrivals over its own) and up to 500 for its time (the share of the
+ * round clock that was left), loses 150 for the hint, and never scores under 50; the score is
+ * rounded to the nearest 10. Whoever did not arrive scores 0.
+ *
+ * The parts are rounded so that what a screen shows adds up: `steps` is its part rounded to 10,
+ * `time` is what is left of the rounded sum of both parts (the minimum of 50 raises it when the
+ * two together fall short), and `penalty` is what the hint really took off, which the minimum
+ * can make less than 150. `steps + time - penalty` is always `total`, and `total` is always the
+ * formula's own result. `durationMs` is the round's clock; without one the time part is 0.
+ */
+export function balapanScores(
   participants: PlayerId[],
-  arrivals: PlayerId[],
-  isLastRound: boolean,
-): Record<PlayerId, number> {
-  const multiplier = isLastRound ? 2 : 1;
-  const points: Record<PlayerId, number> = {};
+  arrivals: Record<PlayerId, ArrivalFacts>,
+  durationMs: number,
+): Record<PlayerId, RoundScore> {
+  const fewest = Math.min(...Object.values(arrivals).map((arrival) => arrival.steps));
+  const scores: Record<PlayerId, RoundScore> = {};
   for (const id of participants) {
-    const place = arrivals.indexOf(id);
-    points[id] = place === -1 ? 0 : (participants.length - place) * multiplier;
+    const arrival = arrivals[id];
+    if (arrival === undefined) {
+      scores[id] = NO_SCORE;
+      continue;
+    }
+    const stepsPart = arrival.steps > 0 ? (SCORE_PART_MAX * fewest) / arrival.steps : 0;
+    const left = Math.min(Math.max(durationMs - arrival.tookMs, 0), durationMs);
+    const timePart = durationMs > 0 ? (SCORE_PART_MAX * left) / durationMs : 0;
+    const earned = Math.max(SCORE_MIN, toStep(stepsPart + timePart));
+    const penalty = arrival.hinted ? Math.min(HINT_PENALTY, earned - SCORE_MIN) : 0;
+    const steps = toStep(stepsPart);
+    scores[id] = {
+      steps,
+      time: earned - steps,
+      penalty,
+      total: earned - penalty,
+      tookMs: arrival.tookMs,
+    };
   }
-  return points;
+  return scores;
 }
 
 type Tally = Omit<StandingRow, 'rank'>;

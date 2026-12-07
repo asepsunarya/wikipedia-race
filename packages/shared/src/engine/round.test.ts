@@ -8,11 +8,13 @@ import {
   playAgain,
   startBlockedReason,
   startRound,
+  takeHint,
   tick,
 } from './round';
 import { sessionResult } from './scoring';
 import { addPlayer, setConnected, setWatching } from './session';
 import { NOW, PAIR, T0, link, lobby, ok, playing, seqRng } from './testkit';
+import type { SessionSettings, SessionState } from './types';
 
 describe('round lifecycle', () => {
   it('intro lasts 5 s, then the round timer runs from the end of the intro', () => {
@@ -39,20 +41,42 @@ describe('round lifecycle', () => {
     expect(tick(s, NOW)).toBe(s);
   });
 
-  it('Balapan: 4 players, A B C arrive, D does not → 4 3 2 0', () => {
-    let s = playing(['A', 'B', 'C', 'D']);
-    for (const id of ['a', 'b', 'c']) s = link(s, id, 'Epsilon');
-    s = tick(s, s.round!.endsAt!);
-    expect(s.history[0]!.points).toEqual({ a: 4, b: 3, c: 2, d: 0 });
+  /** A walks 4 steps in 1:00, B 3 steps in 2:00 with the hint, C 6 steps in 2:30; D never arrives. */
+  function scoredRound(settings: Partial<SessionSettings> = {}): SessionState {
+    let s = playing(['A', 'B', 'C', 'D'], { settings });
+    const started = s.round!.startedAt!;
+    const walk = (id: string, steps: number, at: number): void => {
+      for (let step = 1; step < steps; step++) s = link(s, id, `${id}-${step}`, at);
+      s = link(s, id, 'Epsilon', at);
+    };
+    s = ok(takeHint(s, 'b', NOW)).state;
+    walk('a', 4, started + 60_000);
+    walk('b', 3, started + 120_000);
+    walk('c', 6, started + 150_000);
+    return tick(s, s.round!.endsAt!);
+  }
+
+  it('Balapan: steps, time and the hint make the score; D does not arrive → 710 520 330 0', () => {
+    const [outcome] = scoredRound().history;
+    expect(outcome!.points).toEqual({ a: 710, b: 520, c: 330, d: 0 });
+    expect(outcome!.multiplier).toBe(1);
+    expect(outcome!.hinted).toEqual(['b']);
+    expect(outcome!.scores).toEqual({
+      a: { steps: 380, time: 330, penalty: 0, total: 710, tookMs: 60_000 },
+      b: { steps: 500, time: 170, penalty: 150, total: 520, tookMs: 120_000 },
+      c: { steps: 250, time: 80, penalty: 0, total: 330, tookMs: 150_000 },
+      d: { steps: 0, time: 0, penalty: 0, total: 0, tookMs: null },
+    });
   });
 
-  it('Balapan: the last round counts double → 8 6 4 0', () => {
-    let s = playing(['A', 'B', 'C', 'D'], {
-      settings: { roundCount: 1, rounds: [defaultSettings().rounds[0]!] },
-    });
-    for (const id of ['a', 'b', 'c']) s = link(s, id, 'Epsilon');
-    s = tick(s, s.round!.endsAt!);
-    expect(s.history[0]!.points).toEqual({ a: 8, b: 6, c: 4, d: 0 });
+  it('Balapan: the last round counts double, after rounding → 1420 1040 660 0', () => {
+    const [outcome] = scoredRound({
+      roundCount: 1,
+      rounds: [defaultSettings().rounds[0]!],
+    }).history;
+    expect(outcome!.points).toEqual({ a: 1420, b: 1040, c: 660, d: 0 });
+    expect(outcome!.multiplier).toBe(2);
+    expect(outcome!.scores['a']).toMatchObject({ steps: 380, time: 330, total: 710 });
   });
 
   it('ends the round at once when every active player has arrived', () => {
@@ -145,7 +169,7 @@ describe('round lifecycle', () => {
     expect(s.history[0]).toMatchObject({
       endedBy: 'complete',
       arrivals: ['a', 'b'],
-      points: { a: 3, b: 2, c: 0 },
+      points: { a: 1000, b: 940, c: 0 },
     });
   });
 
@@ -241,7 +265,7 @@ describe('round lifecycle', () => {
     expect(sessionResult(s)).toMatchObject({
       mode: 'balapan',
       standings: [
-        { playerId: 'a', points: 2, rank: 1 },
+        { playerId: 'a', points: 1000, rank: 1 },
         { playerId: 'b', points: 0, rank: 2 },
       ],
     });

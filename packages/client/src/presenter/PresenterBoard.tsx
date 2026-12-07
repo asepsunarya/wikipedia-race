@@ -1,5 +1,5 @@
 import type { BoardRow, PlayerView, TeamId } from '@wiki-sprint/shared';
-import { BoardArticle, BoardStatus, playerName } from '../components/Board';
+import { BoardArticle, BoardStatus, HintTag, playerName } from '../components/Board';
 import { TEAMS, TeamHead, arrivedText, teamRows } from '../components/Team';
 import { t } from '../text/id';
 
@@ -62,6 +62,7 @@ export function PresenterBoard({
                   <span className="p-name" data-testid="presenter-name">
                     {playerName(players, row.playerId)}
                   </span>
+                  {row.hinted && <HintTag />}
                   {showArticles && <BoardArticle row={row} />}
                 </td>
                 <td className="p-steps pr-4 text-right">

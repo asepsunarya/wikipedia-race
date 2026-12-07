@@ -83,6 +83,8 @@ export const settingsSchema = z
     // An id only: whether a theme with that id exists is the server's to say. Settings written
     // before themes existed have no such field and mean Campuran.
     theme: z.string().min(1).max(THEME_ID_MAX_CHARS).nullable().default(null),
+    // Settings written before hints existed have no such field and mean hints are allowed.
+    hints: z.boolean().default(true),
   })
   .refine((settings) => settings.rounds.length === settings.roundCount, {
     message: 'rounds must have one entry per round',
@@ -103,6 +105,15 @@ export const moveSchema = z.discriminatedUnion('via', [
 ]);
 
 export type MoveMessage = z.infer<typeof moveSchema>;
+
+/**
+ * A racing player takes the round's one hint. Like a move it names the round and the step count
+ * the player saw, so a late or repeated request is refused as stale. The hint itself is found by
+ * the player's own browser; the server only records that it was taken.
+ */
+export const hintSchema = z.object({ round: countSchema, step: countSchema });
+
+export type HintMessage = z.infer<typeof hintSchema>;
 
 /** The name of the live-watching event, the same in both directions. */
 export const WATCH_SCROLL = 'watch:scroll';
@@ -164,6 +175,7 @@ export const clientMessages = {
   'host:finish': z.object({}),
   'host:again': z.object({}),
   move: moveSchema,
+  'hint:request': hintSchema,
   'relay:suggest': z.object({ title: titleSchema }),
   'replay:journey': z.object({ playerId: idSchema }),
 } as const;

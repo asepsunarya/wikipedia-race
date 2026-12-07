@@ -78,6 +78,7 @@ function settingsWith(timerSec: number | null, roundCount = 3): SessionSettings 
     turnSec: 20,
     teamPlay: 'serentak',
     theme: null,
+    hints: true,
   };
 }
 
@@ -421,6 +422,87 @@ describe('app', () => {
     expect(await guest.emit('move', move)).toEqual({ ok: true });
     expect(await guest.emit('move', move)).toEqual({ ok: false, reason: 'stale-move' });
     expect(guestRoute()).toEqual(['Alfa', 'Beta']);
+  });
+
+  it('records a hint once per round and tells the room only that it was taken', async () => {
+    await startPlaying();
+    const at = { round: 0, step: 0 };
+    expect(await guest.emit('hint:request', at)).toEqual({ ok: true });
+    const seen = await host.viewWhere((v) => v.round?.board.some((r) => r.hinted) ?? false);
+    expect(seen.round!.board.map((r) => [r.playerId === guestId, r.hinted])).toEqual([
+      [false, false],
+      [true, true],
+    ]);
+    expect(await guest.emit('hint:request', at)).toEqual({ ok: false, reason: 'hint-used' });
+    expect(await host.emit('hint:request', at)).toEqual({ ok: true });
+    expect(app.rooms.get(code)!.round!.hinted).toHaveLength(2);
+  });
+
+  it('refuses a hint for another step or round as stale, and uses nothing up', async () => {
+    await startPlaying();
+    await guest.emit('move', { via: 'link', toTitle: 'Beta', round: 0, step: 0 });
+    for (const late of [
+      { round: 0, step: 0 },
+      { round: 1, step: 1 },
+    ])
+      expect(await guest.emit('hint:request', late)).toEqual({ ok: false, reason: 'stale-move' });
+    expect(await guest.emit('hint:request', { round: 0 })).toEqual({
+      ok: false,
+      reason: 'invalid-message',
+    });
+    expect(app.rooms.get(code)!.round!.hinted).toEqual([]);
+    expect(await guest.emit('hint:request', { round: 0, step: 1 })).toEqual({ ok: true });
+  });
+
+  it('refuses a hint when the host turned hints off, and outside a round', async () => {
+    expect(await guest.emit('hint:request', { round: 0, step: 0 })).toEqual({
+      ok: false,
+      reason: 'stale-move',
+    });
+    await host.emit('host:settings', { settings: { ...settingsWith(null), hints: false } });
+    await startPlaying();
+    expect(app.rooms.get(code)!.settings.hints).toBe(false);
+    expect(await guest.emit('hint:request', { round: 0, step: 0 })).toEqual({
+      ok: false,
+      reason: 'hint-disabled',
+    });
+    expect(await stranger.emit('hint:request', { round: 0, step: 0 })).toEqual({
+      ok: false,
+      reason: 'not-in-room',
+    });
+    expect(app.rooms.get(code)!.round!.hinted).toEqual([]);
+  });
+
+  it('the hint costs its taker 150 in the round result everyone gets', async () => {
+    await host.emit('host:start', {});
+    const intro = await guest.viewWhere((v) => v.phase === 'intro');
+    clock.now += 5_000;
+    app.tick();
+    await guest.viewWhere((v) => v.phase === 'playing');
+    const target = intro.round!.pair.target;
+    expect(await guest.emit('hint:request', { round: 0, step: 0 })).toEqual({ ok: true });
+    clock.now += 60_000;
+    for (const client of [guest, host])
+      await client.emit('move', { via: 'link', toTitle: target, round: 0, step: 0 });
+    const result = await host.viewWhere((v) => v.phase === 'round-result');
+    const outcome = result.outcomes[0]!;
+    const hostId = result.you.id;
+    expect(outcome.hinted).toEqual([guestId]);
+    expect(outcome.scores[guestId]).toEqual({
+      steps: 500,
+      time: 330,
+      penalty: 150,
+      total: 680,
+      tookMs: 60_000,
+    });
+    expect(outcome.scores[hostId]).toMatchObject({ penalty: 0, total: 830 });
+    expect(outcome.points).toEqual({ [guestId]: 680, [hostId]: 830 });
+    expect(result.session).toMatchObject({
+      standings: [
+        { playerId: hostId, points: 830, rank: 1 },
+        { playerId: guestId, points: 680, rank: 2 },
+      ],
+    });
   });
 
   it('answers the next move with room-not-found once the room was swept mid-round', async () => {

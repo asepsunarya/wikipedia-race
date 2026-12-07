@@ -11,6 +11,15 @@ export function playerName(players: PlayerView[], id: string): string {
   return players.find((p) => p.id === id)?.name ?? '';
 }
 
+/** The small tag on a player who took the round's hint. */
+export function HintTag() {
+  return (
+    <span className="hint-tag" data-testid="hint-tag">
+      {t.hint.tag}
+    </span>
+  );
+}
+
 /** Arrived, dropped or still underway, as one short word. */
 export function BoardStatus({ row }: { row: BoardRow }) {
   if (row.arrived)
@@ -108,6 +117,7 @@ export function Board({
       <td className={showArticles ? 'board-name-cell w-full' : 'w-full wrap-anywhere'}>
         <span className="font-medium wrap-anywhere">{name(row.playerId)}</span>
         {row.playerId === youId && <span className="text-muted"> {t.lobby.youTag}</span>}
+        {row.hinted && <HintTag />}
         {showArticles && <BoardArticle row={row} wrap label={articleLabel} />}
       </td>
       <td className="num pr-4 text-right" data-testid="board-steps">

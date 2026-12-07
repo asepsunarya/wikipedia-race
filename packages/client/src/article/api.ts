@@ -24,11 +24,21 @@ export type ApiDeps = {
   signal?: AbortSignal;
 };
 
+type TitleMapping = { from: string; to: string };
+
 type ApiAnswer = {
   error?: { code?: string };
   parse?: { title?: string; displaytitle?: string; text?: string };
-  query?: { prefixsearch?: { ns: number; title: string }[] };
+  query?: {
+    prefixsearch?: { ns: number; title: string }[];
+    normalized?: TitleMapping[];
+    redirects?: TitleMapping[];
+    pages?: { title: string; links?: { title: string }[] }[];
+  };
 };
+
+/** Titles one `prop=links` query may name; the API takes no more from an ordinary client. */
+export const LINK_QUERY_TITLES = 50;
 
 function isAbort(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'AbortError';
@@ -125,4 +135,38 @@ export async function searchTitles(query: string, deps: ApiDeps): Promise<string
   );
   if (answer.error) throw new ArticleError('bad-response', answer.error.code);
   return (answer.query?.prefixsearch ?? []).filter((hit) => hit.ns === 0).map((hit) => hit.title);
+}
+
+/**
+ * Which of `titles` are articles that link to `target`, in the order given. A title that is a
+ * redirect counts as the article it leads to. At most `LINK_QUERY_TITLES` titles per call.
+ */
+export async function linkingTo(
+  titles: readonly string[],
+  target: string,
+  deps: ApiDeps,
+): Promise<string[]> {
+  if (titles.length === 0) return [];
+  const answer = await callApi(
+    {
+      action: 'query',
+      prop: 'links',
+      titles: titles.join('|'),
+      pltitles: target,
+      pllimit: 'max',
+      redirects: '1',
+    },
+    deps,
+  );
+  if (answer.error) throw new ArticleError('bad-response', answer.error.code);
+  const query = answer.query ?? {};
+  const normalized = new Map((query.normalized ?? []).map(({ from, to }) => [from, to]));
+  const redirects = new Map((query.redirects ?? []).map(({ from, to }) => [from, to]));
+  const linking = new Set(
+    (query.pages ?? []).filter((page) => (page.links ?? []).length > 0).map((page) => page.title),
+  );
+  return titles.filter((title) => {
+    const named = normalized.get(title) ?? title;
+    return linking.has(redirects.get(named) ?? named);
+  });
 }

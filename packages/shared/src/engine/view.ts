@@ -1,5 +1,5 @@
 import { defaultTimerSec } from './defaults.js';
-import { startBlockedReason } from './round.js';
+import { hintsAllowed, startBlockedReason } from './round.js';
 import { sessionResult } from './scoring.js';
 import { canSeeArticleOf, sharesArticleWith } from './visibility.js';
 import type { SessionResult } from './scoring.js';
@@ -46,12 +46,16 @@ export type SettingsView = {
   teamPlay: TeamPlay;
   /** The theme random pairs come from, by id and by name; null is Campuran. */
   theme: { id: string; name: string } | null;
+  /** Balapan only: whether a player may take a hint; kept, unused, in the other modes. */
+  hints: boolean;
 };
 export type BoardRow = {
   playerId: PlayerId;
   steps: number;
   arrived: boolean;
   dropped: boolean;
+  /** Balapan: the player took this round's hint. Which link it was is never in a view. */
+  hinted: boolean;
   current: string | null;
   route: string[] | null;
 };
@@ -89,6 +93,8 @@ export type RoundView = {
   timerSec: number;
   pair: ArticlePair;
   backAllowed: boolean;
+  /** Whether this round offers the hint: Balapan, with the host's setting on. */
+  hints: boolean;
   introEndsAt: number;
   endsAt: number | null;
   me: { route: string[]; trail: string[]; arrived: boolean } | null;
@@ -185,7 +191,7 @@ export function selectView(state: SessionState, viewerId: PlayerId, now: number)
 }
 
 function settingsView(state: SessionState, isHost: boolean): SettingsView {
-  const { mode, roundCount, perRound, rounds, turnSec, teamPlay, theme } = state.settings;
+  const { mode, roundCount, perRound, rounds, turnSec, teamPlay, theme, hints } = state.settings;
   const roundView = (config: RoundConfig): RoundConfigView => ({
     difficulty: config.difficulty,
     timerSec: config.timerSec,
@@ -201,6 +207,7 @@ function settingsView(state: SessionState, isHost: boolean): SettingsView {
     turnSec,
     teamPlay,
     theme: theme === null ? null : { id: theme, name: state.themeName ?? theme },
+    hints,
   };
 }
 
@@ -214,6 +221,7 @@ function roundView(state: SessionState, round: RoundState, viewerId: PlayerId): 
     timerSec: round.timerSec,
     pair: round.pair,
     backAllowed: round.backAllowed,
+    hints: hintsAllowed(state),
     introEndsAt: round.introEndsAt,
     endsAt: round.endsAt,
     me:
@@ -233,6 +241,7 @@ function roundView(state: SessionState, round: RoundState, viewerId: PlayerId): 
               steps: Math.max(route.length - 1, 0),
               arrived,
               dropped: round.dropped.includes(id),
+              hinted: round.hinted.includes(id),
               current: canSeeArticleOf(state, viewerId, id)
                 ? (route[route.length - 1] ?? null)
                 : null,

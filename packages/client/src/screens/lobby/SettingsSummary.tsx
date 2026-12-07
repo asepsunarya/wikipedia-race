@@ -30,6 +30,14 @@ export function SettingsSummary({ settings }: { settings: SettingsView }) {
             {settings.roundCount}
           </dd>
         </div>
+        {settings.mode === 'balapan' && (
+          <div>
+            <dt className="label">{t.settings.hints}</dt>
+            <dd data-testid="summary-hints">
+              {settings.hints ? t.settings.hintsOn : t.settings.hintsOff}
+            </dd>
+          </div>
+        )}
         {settings.mode === 'tim-lawan-tim' && (
           <div>
             <dt className="label">{t.settings.teamPlay}</dt>

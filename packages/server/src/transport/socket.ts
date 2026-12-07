@@ -21,6 +21,7 @@ import {
   startBlockedReason,
   startRound,
   suggest,
+  takeHint,
   updateSettings,
 } from '@wiki-sprint/shared';
 import type {
@@ -259,6 +260,8 @@ export function attachTransport(
         return playAgain(state, actor);
       case 'move':
         return applyMove(state, actor, engineMove(data as Data<'move'>), now());
+      case 'hint:request':
+        return takeHint(state, actor, now());
       case 'relay:suggest':
         return suggest(state, actor, (data as Data<'relay:suggest'>).title);
     }
@@ -332,8 +335,9 @@ export function attachTransport(
     const room = roomOf(socket);
     if (!room.ok) return room;
     const { binding, state } = room;
-    if (name === 'move') {
-      const { round, step } = data as Data<'move'>;
+    // A move and a hint both act on the article the player had open when they sent it.
+    if (name === 'move' || name === 'hint:request') {
+      const { round, step } = data as Data<'move' | 'hint:request'>;
       if (!moveIsCurrent(state, binding.playerId, round, step))
         return { ok: false, reason: 'stale-move' };
     }

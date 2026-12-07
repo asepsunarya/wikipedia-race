@@ -293,6 +293,21 @@ function SettingsForm({ view }: { view: ClientView }) {
           ]}
           onChange={(value) => void change((s) => withPerRound(s, value === 'each', played))}
         />
+        {settings.mode === 'balapan' && (
+          <div data-testid="hints">
+            <Segmented
+              legend={t.settings.hints}
+              name={`${id}-hints`}
+              value={settings.hints ? 'on' : 'off'}
+              options={[
+                { value: 'on', label: t.settings.hintsOn },
+                { value: 'off', label: t.settings.hintsOff },
+              ]}
+              onChange={(value) => void change((s) => ({ ...s, hints: value === 'on' }))}
+            />
+            <p className="hint mt-1">{t.settings.hintsHint[settings.hints ? 'on' : 'off']}</p>
+          </div>
+        )}
       </div>
       <div className="mt-6">
         <RoundTable

@@ -570,6 +570,44 @@
     text-align: center;
   }
 
+  /*
+   * The Balapan round table: each player is a row with, under it, the parts of the score. The
+   * rule runs under the pair, not between its two rows.
+   */
+  .score-table tbody:not(:last-child) tr:last-child > td {
+    border-bottom: 3px dotted var(--color-line);
+  }
+
+  .score-table tr:not(:last-child) > td {
+    border-bottom: 0;
+  }
+
+  .score-table .score-parts-row td {
+    height: auto;
+    padding: 4px 10px 10px;
+  }
+
+  .score-parts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0 8px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 20px;
+    color: var(--color-muted);
+  }
+
+  .score-parts span + span::before {
+    content: '\00B7';
+    margin-right: 8px;
+  }
+
+  .score-doubled {
+    color: var(--color-ink);
+    font-weight: 800;
+  }
+
   .count-pill {
     padding: 2px 14px;
     border-radius: var(--radius-pill);
@@ -1041,6 +1079,33 @@
     margin-bottom: 10px;
   }
 
+  /* The hint under the trail: its question with the cost, the link to try, or why there is none. */
+  .hint-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin-bottom: 10px;
+    padding: 8px 14px;
+    border-radius: 20px;
+    background: var(--color-paper);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 20px;
+  }
+
+  .hint-line-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  /* A player who took the round's hint: a small tag after the name. */
+  .hint-tag {
+    display: inline-block;
+    margin-left: 6px;
+    vertical-align: 1px;
+  }
+
   .loading-pill {
     flex-shrink: 0;
     padding: 4px 12px;
@@ -1273,8 +1338,12 @@
     cursor: default;
   }
 
-  /* The link the watched player clicked: a yellow plate inside a brown ring, like a focused link. */
-  .wiki-body [data-wiki-title][data-watch-click] {
+  /*
+   * The link the watched player clicked, and the link a hint points at: a yellow plate inside a
+   * brown ring, like a focused link.
+   */
+  .wiki-body [data-wiki-title][data-watch-click],
+  .wiki-body [data-wiki-title][data-hint] {
     border-radius: var(--radius-sm);
     outline: 3px solid var(--color-reading);
     outline-offset: 1px;
@@ -2289,6 +2358,7 @@
   }
 
   .relay-mine,
+  .hint-tag,
   .wiki-body [data-mark]::after {
     padding: 0 8px;
     border-radius: var(--radius-pill);
@@ -3079,6 +3149,29 @@
 
   .presenter .result-note {
     font-size: 0.7em;
+  }
+
+  /* The round's names and totals are read from across the room, like the board's. */
+  .presenter .score-name,
+  .presenter .score-table .points-pill {
+    font-size: var(--p-name);
+  }
+
+  .presenter .score-parts {
+    gap: 0 0.6em;
+    font-size: clamp(14px, 1.5vw, 30px);
+    line-height: 1.4;
+  }
+
+  .presenter .score-parts span + span::before {
+    margin-right: 0.6em;
+  }
+
+  .presenter .hint-tag {
+    padding: 0 0.7em;
+    font-size: clamp(12px, 1.1vw, 22px);
+    line-height: 1.6;
+    vertical-align: 0.2em;
   }
 
   .presenter .ruled td.p-status {

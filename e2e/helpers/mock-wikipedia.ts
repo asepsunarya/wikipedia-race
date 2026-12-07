@@ -1,5 +1,5 @@
 import type { BrowserContext, Route } from '@playwright/test';
-import { LINKS, parseResponse } from '../fixtures/wiki';
+import { LINKS, canonicalTitle, parseResponse } from '../fixtures/wiki';
 
 const CORS_HEADERS = {
   'access-control-allow-origin': '*',
@@ -28,6 +28,23 @@ function searchAnswer(prefix: string): unknown {
     .filter((title) => title.toLowerCase().startsWith(wanted))
     .map((title, index) => ({ ns: 0, title, pageid: index + 1 }));
   return { batchcomplete: true, query: { prefixsearch: hits } };
+}
+
+/** `prop=links` with `pltitles`: each asked page, with the target among its links when it links there. */
+function linksAnswer(titles: string, target: string): unknown {
+  const asked = titles.split('|').map(spaced);
+  const redirects = asked.flatMap((from) => {
+    const to = canonicalTitle(from);
+    return to === null || to === from ? [] : [{ from, to }];
+  });
+  const pages = [...new Set(asked.map((title) => canonicalTitle(title) ?? title))].map((title) =>
+    (LINKS[title] ?? []).includes(target)
+      ? { ns: 0, title, links: [{ ns: 0, title: target }] }
+      : title in LINKS
+        ? { ns: 0, title }
+        : { ns: 0, title, missing: true },
+  );
+  return { batchcomplete: true, query: { redirects, pages } };
 }
 
 /**
@@ -81,6 +98,11 @@ export async function mockWikipedia(
     }
     if (params.get('list') === 'prefixsearch') {
       const answer = searchAnswer(params.get('pssearch') ?? '');
+      await route.fulfill({ status: 200, headers: CORS_HEADERS, json: answer });
+      return;
+    }
+    if (params.get('prop') === 'links') {
+      const answer = linksAnswer(params.get('titles') ?? '', spaced(params.get('pltitles') ?? ''));
       await route.fulfill({ status: 200, headers: CORS_HEADERS, json: answer });
       return;
     }
