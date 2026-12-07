@@ -1,0 +1,22 @@
+# Only package manifests and packages/ are copied; keep the context small.
+.git
+.github
+.claude
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+service
+replica
+work
+e2e
+tests
+tasks
+scripts
+config
+data
+coverage
+test-results
+playwright-report
+.env
+.env.*
+*.log

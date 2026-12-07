@@ -1,0 +1,86 @@
+name: Image
+
+# Builds the Wiki Sprint image (multi-stage Dockerfile, node:22-slim) and pushes it to GHCR:
+#   ghcr.io/asepsunarya/wikipedia-race:<full sha>       immutable, what the VM records as deployed
+#   ghcr.io/asepsunarya/wikipedia-race:sha-<full sha>   same image, explicit alias
+#   ghcr.io/asepsunarya/wikipedia-race:latest           moving pointer to the newest feature/wiki-sprint build
+# The tepira-prod VM polls :latest every 2 min (deploy-image-wikipedia-race timer), recreates the
+# container, health-checks /health and rolls back on failure. It never builds.
+# Pull requests build and smoke-test the image without pushing.
+
+on:
+  push:
+    branches: [feature/wiki-sprint]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/asepsunarya/wikipedia-race
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build
+        run: docker build -t wiki-sprint:ci .
+      - name: Serve and check
+        run: |
+          set -euo pipefail
+          # Same hardening as production: read-only root, non-root user, memory cap.
+          docker run -d --name wiki-sprint --read-only --tmpfs /tmp:rw,size=16m \
+            --memory 200m --cap-drop ALL --security-opt no-new-privileges \
+            -e PORT=3001 -e BASE_PATH=/ -p 127.0.0.1:3001:3001 wiki-sprint:ci
+          B=http://127.0.0.1:3001
+          for i in $(seq 1 30); do curl -fsS $B/health && break; sleep 1; done
+          curl -fsS $B/health | jq -e '.ok == true'
+          # Client build is served from the image.
+          curl -fsS $B/ | grep -q '<div id="root">'
+          # Socket.IO handshake (Engine.IO v4 polling) returns a session id.
+          curl -fsS "$B/socket.io/?EIO=4&transport=polling" | grep -q '"sid"'
+          test "$(docker exec wiki-sprint id -u)" != 0
+      - if: always()
+        run: docker logs wiki-sprint || true
+
+  image:
+    needs: smoke
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/feature/wiki-sprint'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:sha-${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.title=wikipedia-race
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false
