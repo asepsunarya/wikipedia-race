@@ -754,3 +754,144 @@
     animation: none !important;
   }
 }
+
+@layer components {
+  select.field {
+    appearance: none;
+    padding-right: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%2314171A' stroke-width='1.5'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    text-overflow: ellipsis;
+  }
+
+  select.field:focus-visible {
+    padding-right: 35px;
+    background-position: right 11px center;
+  }
+
+  .field:disabled {
+    background-color: var(--color-surface);
+    border-color: var(--color-line);
+    color: var(--color-muted);
+    cursor: not-allowed;
+  }
+
+  /* One choice out of a few, shown side by side; the radio inputs sit invisibly over their labels. */
+  .segmented {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    border: 1px solid var(--color-ink);
+    border-radius: var(--radius-md);
+    background: var(--color-ink);
+    overflow: hidden;
+  }
+
+  .segmented:has(input:disabled) {
+    border-color: var(--color-line);
+    background: var(--color-line);
+  }
+
+  @media (min-width: 640px) {
+    .segmented-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .segment {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 4px 8px;
+    background: var(--color-paper);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 18px;
+    text-align: center;
+  }
+
+  .segment input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .segment:has(input:checked) {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .segment:has(input:focus-visible) {
+    outline: 2px solid var(--color-signal);
+    outline-offset: -4px;
+  }
+
+  .segment:has(input:disabled) {
+    background: var(--color-surface);
+    color: var(--color-muted);
+  }
+
+  .segment:has(input:disabled:checked) {
+    background: var(--color-muted);
+    color: var(--color-paper);
+  }
+
+  .segment:has(input:disabled) input {
+    cursor: not-allowed;
+  }
+
+  .round-row {
+    display: grid;
+    gap: 12px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .round-controls {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  }
+
+  .options {
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    z-index: 30;
+    max-height: 264px;
+    overflow-y: auto;
+    border: 1px solid var(--color-ink);
+    border-radius: var(--radius-md);
+    background: var(--color-paper);
+  }
+
+  .option {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 4px 12px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+
+  .option[aria-selected='true'] {
+    background: var(--color-signal);
+    color: var(--color-ink);
+  }
+
+  .pair-picker {
+    display: grid;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid var(--color-ink);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+}

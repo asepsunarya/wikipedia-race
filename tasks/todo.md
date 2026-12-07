@@ -48,7 +48,7 @@ Setiap tugas baru selesai kalau `npm test`, `npm run lint`, dan
 
 ## Tahap 3–4: pengaturan, presenter
 
-- [ ] **Task 11: Pengaturan ronde dan ronde buatan host**
+- [x] **Task 11: Pengaturan ronde dan ronde buatan host**
   - Diterima bila: host menyetel 1–10 ronde, kesulitan dan timer per ronde, dan pasangan sendiri lewat pencarian judul; pasangan tidak sah ditolak dengan pesan; tamu tidak melihat pasangan buatan host.
   - Bukti: `npm run test:e2e -- --trace off e2e/settings.spec.ts`
 - [ ] **Task 12: Mode presenter — mesin dan server**

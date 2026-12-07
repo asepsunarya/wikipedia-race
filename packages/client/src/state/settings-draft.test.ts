@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest';
+import { defaultSettings, settingsSchema } from '@wiki-sprint/shared';
+import type { SessionSettings, SettingsView } from '@wiki-sprint/shared';
+import { ArticleError } from '../article/api';
+import type { Article } from '../article/api';
+import {
+  formatTimer,
+  previewView,
+  sameSettings,
+  timerOptions,
+  toSettings,
+  validatePair,
+  withPerRound,
+  withRound,
+  withRoundCount,
+} from './settings-draft';
+
+function loaderFor(titles: Record<string, string>) {
+  return async (title: string): Promise<Article> => {
+    const canonical = titles[title];
+    if (canonical === undefined) throw new ArticleError('missing');
+    return { title: canonical, displayTitle: canonical, html: '' };
+  };
+}
+
+describe('settings draft', () => {
+  it('timerOptions lists 1:00 to 10:00 in 30-second steps', () => {
+    const opts = timerOptions();
+    expect([opts.length, opts[0], opts[1], opts.at(-1)]).toEqual([19, 60, 90, 600]);
+    expect([60, 150, 600].map(formatTimer)).toEqual(['1:00', '2:30', '10:00']);
+  });
+
+  it('withRoundCount pads with defaults and truncates', () => {
+    const five = withRoundCount(defaultSettings(), 5);
+    expect([five.roundCount, five.rounds.length]).toEqual([5, 5]);
+    expect(five.rounds[4]).toEqual({ difficulty: 'medium', timerSec: null, pair: null });
+    expect(withRoundCount(five, 1).rounds).toHaveLength(1);
+    expect(settingsSchema.safeParse(five).success).toBe(true);
+  });
+
+  it('withRound edits one round, or all of them when rounds share one configuration', () => {
+    const shared = withRound(defaultSettings(), 0, { difficulty: 'hard' });
+    expect(shared.rounds.map((r) => r.difficulty)).toEqual(['hard', 'hard', 'hard']);
+    const each = withRound({ ...defaultSettings(), perRound: true }, 2, { timerSec: 90 });
+    expect(each.rounds.map((r) => r.timerSec)).toEqual([null, null, 90]);
+  });
+
+  it('withPerRound starts the per-round plan from the shared configuration', () => {
+    const shared = withRound(withRoundCount(defaultSettings(), 4), 0, {
+      difficulty: 'easy',
+      timerSec: 90,
+    });
+    const each = withPerRound(shared, true);
+    expect(each.perRound).toBe(true);
+    expect(each.rounds.map((r) => [r.difficulty, r.timerSec])).toEqual(
+      Array.from({ length: 4 }, () => ['easy', 90]),
+    );
+    expect(withPerRound(each, false).perRound).toBe(false);
+  });
+
+  it('toSettings turns the host view back into settings, custom pairs included', () => {
+    const view: SettingsView = {
+      mode: 'estafet',
+      roundCount: 2,
+      perRound: true,
+      turnSec: 15,
+      rounds: [
+        {
+          difficulty: 'easy',
+          timerSec: null,
+          effectiveTimerSec: 240,
+          pairKind: 'random',
+          pair: null,
+        },
+        {
+          difficulty: 'hard',
+          timerSec: 90,
+          effectiveTimerSec: 90,
+          pairKind: 'custom',
+          pair: { start: 'Alfa', target: 'Zeta' },
+        },
+      ],
+    };
+    expect(toSettings(view)).toEqual({
+      mode: 'estafet',
+      roundCount: 2,
+      perRound: true,
+      turnSec: 15,
+      rounds: [
+        { difficulty: 'easy', timerSec: null, pair: null },
+        { difficulty: 'hard', timerSec: 90, pair: { start: 'Alfa', target: 'Zeta' } },
+      ],
+    } satisfies SessionSettings);
+  });
+
+  it('previewView and toSettings round-trip, and sameSettings tells settings apart', () => {
+    const base = withPerRound(defaultSettings(), true);
+    const custom = withRound(base, 1, { pair: { start: 'Alfa', target: 'Zeta' }, timerSec: 90 });
+    expect(previewView(custom).rounds[1]).toEqual({
+      difficulty: 'medium',
+      timerSec: 90,
+      effectiveTimerSec: 90,
+      pairKind: 'custom',
+      pair: { start: 'Alfa', target: 'Zeta' },
+    });
+    expect(previewView(base).rounds[0]?.effectiveTimerSec).toBe(180);
+    expect(sameSettings(toSettings(previewView(custom)), custom)).toBe(true);
+    expect(sameSettings(custom, base)).toBe(false);
+    expect(sameSettings(withRoundCount(base, 2), base)).toBe(false);
+  });
+
+  it('validatePair resolves canonical titles and explains rejections', async () => {
+    const load = loaderFor({ rendang: 'Rendang', Einstein: 'Albert Einstein' });
+    expect(await validatePair('rendang', 'Einstein', load)).toEqual({
+      ok: true,
+      pair: { start: 'Rendang', target: 'Albert Einstein' },
+    });
+    expect(await validatePair('rendang', 'Rendang', load)).toEqual({ ok: false, reason: 'same' });
+    expect(await validatePair('Xyzzy', 'Einstein', load)).toEqual({
+      ok: false,
+      reason: 'start-missing',
+    });
+    expect(await validatePair('rendang', 'Xyzzy', load)).toEqual({
+      ok: false,
+      reason: 'target-missing',
+    });
+    expect(
+      await validatePair('rendang', 'Einstein', async () => {
+        throw new ArticleError('network');
+      }),
+    ).toEqual({ ok: false, reason: 'unreachable' });
+  });
+
+  it('validatePair rejects two titles that redirect to the same article', async () => {
+    const load = loaderFor({ 'Beta lama': 'Beta', Beta: 'Beta' });
+    expect(await validatePair('Beta lama', 'Beta', load)).toEqual({ ok: false, reason: 'same' });
+  });
+});

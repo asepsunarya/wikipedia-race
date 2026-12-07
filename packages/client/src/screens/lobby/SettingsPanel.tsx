@@ -1,0 +1,214 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { ROUND_COUNT_MAX, TURN_SEC_OPTIONS } from '@wiki-sprint/shared';
+import type { ClientView, Mode, RoundConfig, SessionSettings } from '@wiki-sprint/shared';
+import {
+  previewView,
+  sameSettings,
+  toSettings,
+  withPerRound,
+  withRound,
+  withRoundCount,
+} from '../../state/settings-draft';
+import { useSession } from '../../state/store';
+import { settingsNoticeText, t } from '../../text/id';
+import { RoundTable } from './RoundTable';
+
+const MODES: Mode[] = ['balapan', 'tim-lawan-waktu', 'estafet', 'tim-lawan-tim'];
+
+type SegmentedProps<V extends string> = {
+  legend: string;
+  name: string;
+  value: V;
+  options: { value: V; label: string }[];
+  disabled: boolean;
+  columns4?: boolean;
+  onChange: (value: V) => void;
+};
+
+function Segmented<V extends string>({
+  legend,
+  name,
+  value,
+  options,
+  disabled,
+  columns4,
+  onChange,
+}: SegmentedProps<V>) {
+  return (
+    <fieldset>
+      <legend className="label mb-1">{legend}</legend>
+      <div className={columns4 ? 'segmented segmented-4' : 'segmented'}>
+        {options.map((option) => (
+          <label key={option.value} className="segment">
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={value === option.value}
+              disabled={disabled}
+              onChange={() => onChange(option.value)}
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/**
+ * The host's settings. The panel always shows the settings the server holds; a
+ * change goes out as a complete settings object and only shows once the server
+ * has accepted it. Everyone else sees the same panel with the controls off.
+ */
+export function SettingsPanel({ view }: { view: ClientView }) {
+  const send = useSession((s) => s.send);
+  const editable = view.you.isHost;
+  const between = view.phase === 'round-result';
+  const played = between ? view.outcomes.length : 0;
+  const id = useId();
+  const [inFlight, setInFlight] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
+  // What the host chose and the server has not confirmed yet. It is what the panel shows, and the
+  // base for the next change, so quick changes build on each other and an older answer cannot undo
+  // a newer choice. A refusal drops it and the panel falls back to the settings the server holds.
+  const [draft, setDraft] = useState<SessionSettings | null>(null);
+  const draftRef = useRef<SessionSettings | null>(null);
+  const waiting = useRef(0);
+
+  function keep(next: SessionSettings | null): void {
+    draftRef.current = next;
+    setDraft(next);
+  }
+
+  useEffect(() => {
+    if (waiting.current === 0) keep(null);
+  }, [view.settings]);
+
+  useEffect(() => {
+    const current = draftRef.current;
+    if (inFlight === 0 && current !== null && sameSettings(current, toSettings(view.settings)))
+      keep(null);
+  }, [inFlight, view.settings]);
+
+  async function change(edit: (s: SessionSettings) => SessionSettings): Promise<void> {
+    const next = edit(draftRef.current ?? toSettings(view.settings));
+    keep(next);
+    waiting.current++;
+    setInFlight(waiting.current);
+    setNotice(null);
+    const ack = await send('host:settings', { settings: next }, { quiet: true });
+    waiting.current--;
+    setInFlight(waiting.current);
+    if (ack.ok) return;
+    keep(null);
+    setNotice(settingsNoticeText(ack.reason));
+  }
+
+  const settings = draft === null ? view.settings : previewView(draft);
+  const roundOptions = Array.from(
+    { length: ROUND_COUNT_MAX - Math.max(played, 1) + 1 },
+    (_, i) => Math.max(played, 1) + i,
+  );
+  const heading = between ? t.settings.betweenHeading : t.settings.heading;
+  return (
+    <section aria-labelledby={`${id}-heading`} data-testid="settings">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 id={`${id}-heading`} className="label">
+          {heading}
+        </h2>
+        <p className="hint" aria-live="polite">
+          {inFlight > 0 ? t.settings.saving : ''}
+        </p>
+      </div>
+      {!editable && <p className="hint mt-1">{t.settings.hint}</p>}
+      {between && editable && <p className="hint mt-1">{t.settings.betweenHint}</p>}
+      {notice !== null && (
+        <p role="alert" className="notice mt-3">
+          {notice}
+        </p>
+      )}
+      <div className="mt-4 grid gap-4">
+        {!between && (
+          <Segmented
+            legend={t.settings.mode}
+            name={`${id}-mode`}
+            value={settings.mode}
+            options={MODES.map((mode) => ({ value: mode, label: t.modes[mode] }))}
+            disabled={!editable}
+            columns4
+            onChange={(mode) => void change((s) => ({ ...s, mode }))}
+          />
+        )}
+        <div className="round-controls">
+          <div>
+            <label htmlFor={`${id}-count`} className="label block">
+              {t.settings.roundCount}
+            </label>
+            <select
+              id={`${id}-count`}
+              className="field mt-1"
+              value={settings.roundCount}
+              disabled={!editable}
+              onChange={(event) =>
+                void change((s) => withRoundCount(s, Number(event.target.value)))
+              }
+            >
+              {roundOptions.map((count) => (
+                <option key={count} value={count}>
+                  {count}
+                </option>
+              ))}
+            </select>
+          </div>
+          {settings.mode === 'estafet' && (
+            <div>
+              <label htmlFor={`${id}-turn`} className="label block">
+                {t.settings.turnSec}
+              </label>
+              <select
+                id={`${id}-turn`}
+                className="field mt-1"
+                value={settings.turnSec}
+                disabled={!editable}
+                onChange={(event) =>
+                  void change((s) => ({
+                    ...s,
+                    turnSec: Number(event.target.value) as SessionSettings['turnSec'],
+                  }))
+                }
+              >
+                {TURN_SEC_OPTIONS.map((sec) => (
+                  <option key={sec} value={sec}>
+                    {t.settings.seconds(sec)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+        <Segmented
+          legend={t.settings.arrange}
+          name={`${id}-per-round`}
+          value={settings.perRound ? 'each' : 'same'}
+          options={[
+            { value: 'same', label: t.settings.sameForAll },
+            { value: 'each', label: t.settings.perRound },
+          ]}
+          disabled={!editable}
+          onChange={(value) => void change((s) => withPerRound(s, value === 'each'))}
+        />
+      </div>
+      <div className="mt-6">
+        <RoundTable
+          settings={settings}
+          firstRound={played}
+          editable={editable}
+          onRound={(index, patch: Partial<RoundConfig>) =>
+            void change((s) => withRound(s, index, patch))
+          }
+        />
+      </div>
+    </section>
+  );
+}

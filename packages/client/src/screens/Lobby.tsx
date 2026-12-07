@@ -1,16 +1,12 @@
 import { useEffect, useState } from 'react';
 import { MAX_PLAYERS } from '@wiki-sprint/shared';
-import type { ClientView, PlayerView, RoundConfigView } from '@wiki-sprint/shared';
+import type { ClientView, PlayerView } from '@wiki-sprint/shared';
 import { inviteUrl } from '../state/invite';
 import { useSession } from '../state/store';
 import { t } from '../text/id';
+import { SettingsPanel } from './lobby/SettingsPanel';
 
 const COPIED_MS = 2_000;
-
-function minutes(totalSec: number): string {
-  const sec = totalSec % 60;
-  return `${Math.floor(totalSec / 60)}:${String(sec).padStart(2, '0')}`;
-}
 
 function RoomPanel({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
@@ -118,63 +114,6 @@ function PlayersPanel({ view }: { view: ClientView }) {
         <tbody className="border-t border-ink">
           {players.map((player) => (
             <PlayerRow key={player.id} player={player} view={view} />
-          ))}
-        </tbody>
-      </table>
-    </section>
-  );
-}
-
-function articleText(round: RoundConfigView): string {
-  if (round.pairKind === 'random') return t.lobby.randomPair;
-  return round.pair === null ? t.lobby.hostPair : `${round.pair.start} → ${round.pair.target}`;
-}
-
-function SettingsPanel({ view }: { view: ClientView }) {
-  const { settings } = view;
-  const rounds = settings.perRound ? settings.rounds : settings.rounds.slice(0, 1);
-  const summary: [string, string][] = [
-    [t.lobby.mode, t.modes[settings.mode]],
-    [t.lobby.roundCount, String(settings.roundCount)],
-  ];
-  if (settings.mode === 'estafet')
-    summary.push([t.lobby.turnSec, t.lobby.seconds(settings.turnSec)]);
-  return (
-    <section aria-labelledby="settings-heading">
-      <h2 id="settings-heading" className="label">
-        {t.lobby.settingsHeading}
-      </h2>
-      <p className="hint mt-1">{t.lobby.settingsHint}</p>
-      <dl className="mt-3 border-t border-ink">
-        {summary.map(([term, value]) => (
-          <div
-            key={term}
-            className="flex min-h-13 items-center justify-between gap-4 border-b border-line py-1"
-          >
-            <dt className="text-muted">{term}</dt>
-            <dd className="font-medium">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <table className="ruled mt-8">
-        <thead>
-          <tr>
-            <th scope="col">{t.lobby.roundColumn}</th>
-            <th scope="col">{t.lobby.difficultyColumn}</th>
-            <th scope="col">{t.lobby.timerColumn}</th>
-            <th scope="col">{t.lobby.articleColumn}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rounds.map((round, index) => (
-            <tr key={index}>
-              <td className={settings.perRound ? 'num' : undefined}>
-                {settings.perRound ? index + 1 : t.lobby.allRounds}
-              </td>
-              <td>{t.difficulties[round.difficulty]}</td>
-              <td className="num">{minutes(round.effectiveTimerSec)}</td>
-              <td className="break-words">{articleText(round)}</td>
-            </tr>
           ))}
         </tbody>
       </table>

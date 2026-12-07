@@ -4,6 +4,7 @@ import { playerName } from '../components/Board';
 import { useSession } from '../state/store';
 import { t } from '../text/id';
 import { StandingsTable } from './FinalResult';
+import { SettingsPanel } from './lobby/SettingsPanel';
 
 /** Arrivals in order, then everyone else in the order they joined the round. */
 function finishOrder(outcome: RoundOutcome): PlayerId[] {
@@ -129,6 +130,7 @@ export function RoundResult({ view }: { view: ClientView }) {
             <h2 className="label mb-3">{t.result.standingsHeading}</h2>
             <StandingsTable rows={standings} players={view.players} />
           </section>
+          {view.you.isHost && <SettingsPanel view={view} />}
           <HostActions view={view} />
         </div>
       </div>

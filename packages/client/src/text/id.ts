@@ -47,19 +47,6 @@ export const t = {
     disconnectedTag: '(terputus)',
     watch: 'Menonton',
     unwatch: 'Batal menonton',
-    settingsHeading: 'Pengaturan',
-    settingsHint: 'Host yang mengatur ronde.',
-    mode: 'Mode',
-    roundCount: 'Jumlah ronde',
-    turnSec: 'Waktu per giliran',
-    seconds: (n: number) => `${n} detik`,
-    roundColumn: 'Ronde',
-    difficultyColumn: 'Kesulitan',
-    timerColumn: 'Timer',
-    articleColumn: 'Artikel',
-    allRounds: 'Semua',
-    randomPair: 'acak',
-    hostPair: 'pilihan host',
     start: 'Mulai',
     waitForHost: 'Menunggu host memulai.',
     blocked: {
@@ -67,6 +54,46 @@ export const t = {
       'team-empty': 'Tiap tim perlu minimal satu pemain.',
       'wrong-phase': 'Sesi sedang berjalan.',
     } as Partial<Record<RejectReason, string>>,
+  },
+  settings: {
+    heading: 'Pengaturan',
+    hint: 'Host yang mengatur ronde.',
+    betweenHeading: 'Ronde berikutnya',
+    betweenHint: 'Ubah ronde yang belum dimainkan sebelum lanjut.',
+    mode: 'Mode',
+    roundCount: 'Jumlah ronde',
+    arrange: 'Cara mengatur',
+    sameForAll: 'Sama untuk semua ronde',
+    perRound: 'Atur per ronde',
+    turnSec: 'Waktu per giliran',
+    seconds: (n: number) => `${n} detik`,
+    round: (n: number) => `Ronde ${n}`,
+    allRounds: 'Semua ronde',
+    nextRounds: 'Ronde yang belum dimainkan',
+    difficulty: 'Kesulitan',
+    timer: 'Timer',
+    timerDefault: (time: string) => `Ikut kesulitan (${time})`,
+    article: 'Artikel',
+    randomPair: 'acak',
+    hostPair: 'pilihan host',
+    choosePair: 'Pilih artikel',
+    clearPair: 'Pakai acak',
+    startArticle: 'Artikel awal',
+    targetArticle: 'Artikel tujuan',
+    searchHint: 'Ketik judul, lalu pilih dari daftar.',
+    noResults: 'Tidak ada judul yang cocok.',
+    searchFailed: 'Pencarian gagal. Ketik judul lengkap, lalu pakai pasangan.',
+    usePair: 'Pakai pasangan',
+    cancelPair: 'Batal',
+    checking: 'Memeriksa…',
+    saving: 'Menyimpan…',
+    pairSame: 'Artikel awal dan tujuan sama. Pilih dua artikel yang berbeda.',
+    pairMissing: 'Artikel tidak ditemukan di Wikipedia. Periksa judulnya.',
+    pairUnreachable:
+      'Wikipedia belum bisa dihubungi, jadi artikel belum bisa diperiksa. Coba lagi.',
+    rejected: 'Pengaturan tidak diterima server. Yang tampil adalah pengaturan yang berlaku.',
+    wrongPhase:
+      'Pengaturan tidak bisa diubah sekarang. Yang tampil adalah pengaturan yang berlaku.',
   },
   attribution: 'Sumber: Wikipedia bahasa Indonesia, CC BY-SA 4.0',
   intro: {
@@ -162,6 +189,18 @@ export const t = {
     generic: 'Permintaan gagal. Coba lagi sebentar lagi.',
   },
 };
+
+export function settingsNoticeText(reason: FailureReason): string {
+  switch (reason) {
+    case 'invalid-settings':
+      return t.settings.rejected;
+    case 'wrong-phase':
+    case 'not-host':
+      return t.settings.wrongPhase;
+    default:
+      return noticeText(reason);
+  }
+}
 
 export function noticeText(reason: FailureReason): string {
   switch (reason) {
