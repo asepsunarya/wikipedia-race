@@ -7,6 +7,7 @@ import {
   effectiveRoundConfig,
   endRoundNow,
   finishSession,
+  moveIsCurrent,
   playAgain,
   selectView,
   setConnected,
@@ -21,6 +22,7 @@ import type {
   ClientMessageName,
   EngineResult,
   JoinAck,
+  Move,
   PlayerId,
   Rng,
   ServerEvents,
@@ -36,6 +38,11 @@ export const RATE_LIMIT_WINDOW_MS = 1_000;
 type ClientEvents = Record<ClientMessageName, (payload: unknown, ack?: unknown) => void>;
 type GameSocket = Socket<ClientEvents, ServerEvents>;
 type Data<N extends ClientMessageName> = z.infer<(typeof clientMessages)[N]>;
+
+/** The move without its round and step, which only decide whether it is current. */
+function engineMove(data: Data<'move'>): Move {
+  return data.via === 'link' ? { via: 'link', toTitle: data.toTitle } : { via: 'back' };
+}
 type RoomMessage = Exclude<ClientMessageName, 'room:create' | 'room:join' | 'room:resume'>;
 type Binding = { code: string; playerId: PlayerId };
 
@@ -166,7 +173,7 @@ export function attachTransport(
       case 'host:again':
         return playAgain(state, actor);
       case 'move':
-        return applyMove(state, actor, data as Data<'move'>, now());
+        return applyMove(state, actor, engineMove(data as Data<'move'>), now());
     }
   }
 
@@ -188,6 +195,11 @@ export function attachTransport(
     if (state === undefined) return { ok: false, reason: 'room-not-found' };
     if (!state.players.some((p) => p.id === binding.playerId))
       return { ok: false, reason: 'not-in-room' };
+    if (name === 'move') {
+      const { round, step } = data as Data<'move'>;
+      if (!moveIsCurrent(state, binding.playerId, round, step))
+        return { ok: false, reason: 'stale-move' };
+    }
     const result = runInRoom(binding, name, data, state);
     if (!result.ok) return { ok: false, reason: result.reason };
     rooms.update(binding.code, () => result.state);

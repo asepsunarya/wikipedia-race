@@ -4,6 +4,7 @@ import {
   applyMove,
   endRoundNow,
   finishSession,
+  moveIsCurrent,
   playAgain,
   startBlockedReason,
   startRound,
@@ -258,5 +259,34 @@ describe('round lifecycle', () => {
   it('finishSession and playAgain need the right phase', () => {
     expect(finishSession(lobby(['A']), 'a')).toEqual({ ok: false, reason: 'wrong-phase' });
     expect(playAgain(lobby(['A']), 'a')).toEqual({ ok: false, reason: 'wrong-phase' });
+  });
+});
+
+describe('moveIsCurrent', () => {
+  it("accepts a move sent for the running round at the player's step count", () => {
+    const s = link(playing(['A', 'B']), 'a', 'Beta');
+    expect(moveIsCurrent(s, 'a', 0, 1)).toBe(true);
+    expect(moveIsCurrent(s, 'b', 0, 0)).toBe(true);
+  });
+
+  it('rejects a move made at an older step count, such as a repeated move', () => {
+    const s = link(playing(['A', 'B']), 'a', 'Beta');
+    expect(moveIsCurrent(s, 'a', 0, 0)).toBe(false);
+    expect(moveIsCurrent(s, 'a', 0, 2)).toBe(false);
+  });
+
+  it('rejects a move sent for another round', () => {
+    const s = playing(['A', 'B']);
+    expect(moveIsCurrent(s, 'a', 1, 0)).toBe(false);
+  });
+
+  it('rejects a move when no round is running', () => {
+    expect(moveIsCurrent(lobby(['A']), 'a', 0, 0)).toBe(false);
+    const ended = ok(endRoundNow(playing(['A', 'B']), 'a', NOW)).state;
+    expect(moveIsCurrent(ended, 'a', 0, 0)).toBe(false);
+  });
+
+  it('rejects a move from a player who is not in the round', () => {
+    expect(moveIsCurrent(playing(['A', 'B']), 'zz', 0, 0)).toBe(false);
   });
 });

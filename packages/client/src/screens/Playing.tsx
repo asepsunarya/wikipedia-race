@@ -9,6 +9,7 @@ import type { NavError, NavState } from '../article/navigator';
 import { Board } from '../components/Board';
 import { ArrowLeftIcon, CheckIcon } from '../components/icons';
 import { formatClock, useRemainingMs } from '../state/clock';
+import type { ClientAck } from '../state/connection';
 import { useSession } from '../state/store';
 import { t } from '../text/id';
 
@@ -19,8 +20,11 @@ const articles = createArticleCache((title) =>
   fetchArticle(title, { apiContact: useSession.getState().apiContact }),
 );
 
-async function sendMove(move: Move) {
-  const ack = await useSession.getState().send('move', move);
+async function sendMove(move: Move): Promise<ClientAck> {
+  const { view, send } = useSession.getState();
+  const me = view?.round?.me;
+  if (!view?.round || !me) return { ok: false, reason: 'not-playing' };
+  const ack = await send('move', { ...move, round: view.round.index, step: me.route.length - 1 });
   // The play screen explains a failed move itself.
   if (!ack.ok) useSession.setState({ notice: null });
   return ack;

@@ -118,6 +118,23 @@ export function applyMove(
   return { ok: true, state: withMove, arrived };
 }
 
+/**
+ * Whether a move was made against the room as it is now: the round it names is
+ * the one in progress and the player's step count is the one they saw. A
+ * repeated or late move fails this and must not change anything.
+ */
+export function moveIsCurrent(
+  state: SessionState,
+  playerId: PlayerId,
+  round: number,
+  step: number,
+): boolean {
+  const current = state.round;
+  if (current === null || (state.phase !== 'intro' && state.phase !== 'playing')) return false;
+  const traveler = current.travelers[playerId];
+  return current.index === round && traveler !== undefined && traveler.route.length - 1 === step;
+}
+
 function nobodyLeftToArrive(round: RoundState): boolean {
   return round.participants.every(
     (id) => round.dropped.includes(id) || round.arrivals.includes(id),

@@ -191,7 +191,9 @@ describe('app', () => {
     clock.now += 5_000;
     app.tick();
     await guest.viewWhere((v) => v.phase === 'playing');
-    expect(await guest.emit('move', { via: 'link', toTitle: 'Beta' })).toEqual({ ok: true });
+    expect(await guest.emit('move', { via: 'link', toTitle: 'Beta', round: 0, step: 0 })).toEqual({
+      ok: true,
+    });
     const seen = await host.viewWhere((v) => v.round?.board.some((r) => r.steps === 1) ?? false);
     expect(JSON.stringify(seen.round!.board)).not.toContain('Beta');
     clock.now += intro.round!.timerSec * 1000;
@@ -199,6 +201,52 @@ describe('app', () => {
     expect((await host.viewWhere((v) => v.phase === 'round-result')).outcomes[0]!.endedBy).toBe(
       'timeout',
     );
+  });
+
+  async function startPlaying(): Promise<void> {
+    await host.emit('host:start', {});
+    await guest.viewWhere((v) => v.phase === 'intro');
+    clock.now += 5_000;
+    app.tick();
+    await guest.viewWhere((v) => v.phase === 'playing');
+  }
+
+  const guestRoute = (): string[] => app.rooms.get(code)!.round!.travelers[guestId]!.route;
+
+  it('a link move sent twice with the same step counts once', async () => {
+    await startPlaying();
+    const move = { via: 'link', toTitle: 'Beta', round: 0, step: 0 };
+    expect(await guest.emit('move', move)).toEqual({ ok: true });
+    expect(await guest.emit('move', move)).toEqual({ ok: false, reason: 'stale-move' });
+    expect(guestRoute()).toEqual(['Alfa', 'Beta']);
+  });
+
+  it('a second Back with the old step pops the trail once', async () => {
+    await startPlaying();
+    await guest.emit('move', { via: 'link', toTitle: 'Beta', round: 0, step: 0 });
+    await guest.emit('move', { via: 'link', toTitle: 'Alfa', round: 0, step: 1 });
+    const back = { via: 'back', round: 0, step: 2 };
+    expect(await guest.emit('move', back)).toEqual({ ok: true });
+    expect(await guest.emit('move', back)).toEqual({ ok: false, reason: 'stale-move' });
+    const traveler = app.rooms.get(code)!.round!.travelers[guestId]!;
+    expect(traveler.trail).toEqual(['Alfa', 'Beta']);
+    expect(traveler.route).toEqual(['Alfa', 'Beta', 'Alfa', 'Beta']);
+  });
+
+  it('a move for the previous round changes nothing in the next one', async () => {
+    await startPlaying();
+    await host.emit('host:endRound', {});
+    await host.viewWhere((v) => v.phase === 'round-result');
+    await host.emit('host:next', {});
+    clock.now += 5_000;
+    app.tick();
+    await guest.viewWhere((v) => v.phase === 'playing' && v.round?.index === 1);
+    const before = app.rooms.get(code)!;
+    expect(await guest.emit('move', { via: 'link', toTitle: 'Beta', round: 0, step: 0 })).toEqual({
+      ok: false,
+      reason: 'stale-move',
+    });
+    expect(app.rooms.get(code)).toBe(before);
   });
 
   it('host:next starts the next round with an unused pair, then finishes after the last', async () => {

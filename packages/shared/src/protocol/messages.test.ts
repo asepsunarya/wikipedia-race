@@ -42,13 +42,18 @@ describe('message schemas', () => {
     ).toBe(true);
   });
 
-  it('moveSchema accepts a link with a title or a bare back', () => {
-    expect(moveSchema.safeParse({ via: 'back' }).success).toBe(true);
-    expect(moveSchema.safeParse({ via: 'link', toTitle: 'Beta' }).success).toBe(true);
+  it('moveSchema accepts a link with a title or a bare back, with round and step', () => {
+    const at = { round: 0, step: 3 };
+    expect(moveSchema.safeParse({ via: 'back', ...at }).success).toBe(true);
+    expect(moveSchema.safeParse({ via: 'link', toTitle: 'Beta', ...at }).success).toBe(true);
     for (const bad of [
-      { via: 'link', toTitle: '' },
-      { via: 'link', toTitle: 'x'.repeat(256) },
-      { via: 'jump' },
+      { via: 'link', toTitle: '', ...at },
+      { via: 'link', toTitle: 'x'.repeat(256), ...at },
+      { via: 'jump', ...at },
+      { via: 'back' },
+      { via: 'link', toTitle: 'Beta', round: 0 },
+      { via: 'back', round: -1, step: 0 },
+      { via: 'back', round: 0, step: 1.5 },
     ])
       expect(moveSchema.safeParse(bad).success).toBe(false);
   });

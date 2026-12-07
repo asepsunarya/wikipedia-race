@@ -63,10 +63,20 @@ export const settingsSchema = z
     path: ['rounds'],
   });
 
+const countSchema = z.number().int().min(0);
+
+/** A move names the round and the sender's step count, so a stale or repeated move is refused. */
 export const moveSchema = z.discriminatedUnion('via', [
-  z.object({ via: z.literal('link'), toTitle: titleSchema }),
-  z.object({ via: z.literal('back') }),
+  z.object({
+    via: z.literal('link'),
+    toTitle: titleSchema,
+    round: countSchema,
+    step: countSchema,
+  }),
+  z.object({ via: z.literal('back'), round: countSchema, step: countSchema }),
 ]);
+
+export type MoveMessage = z.infer<typeof moveSchema>;
 
 export const clientMessages = {
   'room:create': z.object({ name: nameSchema }),
@@ -94,7 +104,8 @@ export type AckReason =
   | 'room-not-found'
   | 'not-in-room'
   | 'already-in-room'
-  | 'rate-limited';
+  | 'rate-limited'
+  | 'stale-move';
 export type Ack = { ok: true } | { ok: false; reason: AckReason };
 export type JoinAck =
   { ok: true; code: string; playerId: PlayerId; secret: string } | { ok: false; reason: AckReason };
