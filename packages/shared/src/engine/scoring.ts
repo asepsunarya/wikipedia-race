@@ -64,10 +64,20 @@ function compare(x: Tally, y: Tally): number {
   );
 }
 
+/** The history as the session result counts it: the presenter has no row, whatever they played before. */
+function withoutPresenter(state: SessionState): RoundOutcome[] {
+  const presenters = state.players.filter((p) => p.role === 'presenter').map((p) => p.id);
+  if (presenters.length === 0) return state.history;
+  return state.history.map((outcome) => ({
+    ...outcome,
+    participants: outcome.participants.filter((id) => !presenters.includes(id)),
+  }));
+}
+
 export function sessionResult(state: SessionState): SessionResult {
   switch (state.settings.mode) {
     case 'balapan':
-      return { mode: 'balapan', standings: standings(state.history) };
+      return { mode: 'balapan', standings: standings(withoutPresenter(state)) };
     default:
       throw new RangeError(`No session result for mode ${state.settings.mode} yet`);
   }

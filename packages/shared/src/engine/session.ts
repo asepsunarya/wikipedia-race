@@ -91,11 +91,13 @@ export function setPresenter(
   state: SessionState,
   actorId: PlayerId,
   on: boolean,
-  // Reserved for team re-assignment.
   _rng: Rng,
 ): EngineResult {
   if (actorId !== state.hostId) return { ok: false, reason: 'not-host' };
   if (!WATCH_PHASES.includes(state.phase)) return { ok: false, reason: 'wrong-phase' };
+  const actor = state.players.find((p) => p.id === actorId);
+  if (actor === undefined) return { ok: false, reason: 'unknown-player' };
+  if ((actor.role === 'presenter') === on) return { ok: true, state };
   if (!on && state.players.filter((p) => p.role === 'player').length >= MAX_PLAYERS)
     return { ok: false, reason: 'room-full' };
   return {

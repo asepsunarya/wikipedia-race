@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { GRACE_MS, INTRO_MS } from './defaults';
+import { MAX_PLAYERS, GRACE_MS, INTRO_MS } from './defaults';
 import { endRoundNow, startBlockedReason, startRound, tick } from './round';
 import { addPlayer, setConnected, setPresenter, setWatching } from './session';
-import { standings } from './scoring';
+import { sessionResult, standings } from './scoring';
 import { NOW, PAIR, T0, link, lobby, ok, playing, seqRng } from './testkit';
 import { selectView } from './view';
 
@@ -81,5 +81,65 @@ describe('presenter', () => {
   it('a host presenter is kept until the grace period ends', () => {
     const s = tick(setConnected(lobby(['H', 'A']), 'h', false, NOW), NOW + GRACE_MS - 1);
     expect(s.hostId).toBe('h');
+  });
+
+  it('can be switched in the final phase', () => {
+    const final = { ...lobby(['H', 'A']), phase: 'final' as const };
+    expect(ok(setPresenter(final, 'h', true, seqRng())).state.players[0]).toMatchObject({
+      role: 'presenter',
+    });
+  });
+
+  it('asking for the role the host already has changes nothing, even in a full room', () => {
+    const names = ['H', ...Array.from({ length: MAX_PLAYERS - 1 }, (_, i) => `P${i}`)];
+    const full = lobby(names);
+    expect(ok(setPresenter(full, 'h', false, seqRng())).state).toBe(full);
+    const shown = ok(setPresenter(lobby(['H', 'A']), 'h', true, seqRng())).state;
+    expect(ok(setPresenter(shown, 'h', true, seqRng())).state).toBe(shown);
+  });
+
+  it('the presenter is not participating in the lobby or between rounds', () => {
+    const shown = ok(setPresenter(lobby(['H', 'A']), 'h', true, seqRng())).state;
+    expect(selectView(shown, 'h', NOW).you.participating).toBe(false);
+    const between = ok(
+      setPresenter(ok(endRoundNow(playing(['H', 'A']), 'h', NOW)).state, 'h', true, seqRng()),
+    ).state;
+    expect(selectView(between, 'h', NOW).you.participating).toBe(false);
+  });
+
+  it('a host presenter nobody can replace is kept past the grace period', () => {
+    const shown = ok(setPresenter(lobby(['H', 'A']), 'h', true, seqRng())).state;
+    const s = tick(
+      setConnected(setConnected(shown, 'a', false, NOW), 'h', false, NOW),
+      NOW + GRACE_MS,
+    );
+    expect(s.hostId).toBe('h');
+    expect(s.players.map((p) => p.id)).toContain('h');
+  });
+
+  it('a host who played earlier has no standings row while presenter', () => {
+    let s = link(link(playing(['H', 'A', 'B']), 'a', 'Epsilon'), 'h', 'Epsilon');
+    s = ok(endRoundNow(s, 'h', NOW)).state;
+    expect(standings(s.history).map((r) => r.playerId)).toEqual(['a', 'h', 'b']);
+    s = ok(setPresenter(s, 'h', true, seqRng())).state;
+    const expected = [
+      { playerId: 'a', points: 3, rank: 1 },
+      { playerId: 'b', points: 0, rank: 2 },
+    ];
+    const result = sessionResult(s);
+    expect(result.mode === 'balapan' && result.standings).toMatchObject(expected);
+    for (const viewer of ['a', 'h']) {
+      const view = selectView(s, viewer, NOW).session;
+      expect(view?.mode === 'balapan' && view.standings).toMatchObject(expected);
+      expect(JSON.stringify(view)).not.toContain('"h"');
+    }
+    expect(s.history[0]!.participants).toContain('h');
+    s = ok(setPresenter(s, 'h', false, seqRng())).state;
+    const back = sessionResult(s);
+    expect(back.mode === 'balapan' && back.standings.map((r) => [r.playerId, r.points])).toEqual([
+      ['a', 3],
+      ['h', 2],
+      ['b', 0],
+    ]);
   });
 });
