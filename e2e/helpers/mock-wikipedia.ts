@@ -1,0 +1,74 @@
+import type { BrowserContext, Route } from '@playwright/test';
+import { LINKS, parseResponse } from '../fixtures/wiki';
+
+const CORS_HEADERS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'api-user-agent',
+  'access-control-allow-methods': 'GET',
+};
+
+// A 1×1 transparent PNG.
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  'base64',
+);
+
+function isLocal(url: URL): boolean {
+  return url.hostname === '127.0.0.1' || url.hostname === 'localhost';
+}
+
+function searchAnswer(prefix: string): unknown {
+  const wanted = prefix.trim().toLowerCase();
+  const hits = Object.keys(LINKS)
+    .filter((title) => title.toLowerCase().startsWith(wanted))
+    .map((title, index) => ({ ns: 0, title, pageid: index + 1 }));
+  return { batchcomplete: true, query: { prefixsearch: hits } };
+}
+
+/**
+ * Serves the mock article graph in place of the Indonesian Wikipedia API and
+ * blocks every other request that leaves the test server.
+ * `failOnce` titles answer with HTTP 503 the first time they are parsed.
+ */
+export async function mockWikipedia(
+  context: BrowserContext,
+  opts: { failOnce?: string[] } = {},
+): Promise<void> {
+  const failing = new Set(opts.failOnce ?? []);
+
+  await context.route(
+    (url) => !isLocal(url),
+    (route) => route.abort('blockedbyclient'),
+  );
+
+  await context.route('https://*.wikimedia.org/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }),
+  );
+
+  await context.route('https://id.wikipedia.org/**', async (route: Route) => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: CORS_HEADERS });
+      return;
+    }
+    const params = new URL(route.request().url()).searchParams;
+    if (params.get('action') === 'parse') {
+      const page = params.get('page') ?? '';
+      if (failing.delete(page)) {
+        await route.fulfill({ status: 503, headers: CORS_HEADERS, body: 'Service Unavailable' });
+        return;
+      }
+      await route.fulfill({ status: 200, headers: CORS_HEADERS, json: parseResponse(page) });
+      return;
+    }
+    if (params.get('list') === 'prefixsearch') {
+      const answer = searchAnswer(params.get('pssearch') ?? '');
+      await route.fulfill({ status: 200, headers: CORS_HEADERS, json: answer });
+      return;
+    }
+    await route.fulfill({
+      status: 400,
+      headers: CORS_HEADERS,
+      json: { error: { code: 'badvalue' } },
+    });
+  });
+}

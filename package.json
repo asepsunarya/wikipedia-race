@@ -12,13 +12,15 @@
     "test": "vitest run",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p scripts/tsconfig.json",
-    "dev": "npm run dev -w @wiki-sprint/server",
-    "build": "tsc -b packages/shared/tsconfig.build.json packages/server/tsconfig.build.json",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p e2e/tsconfig.json",
+    "dev": "npm run dev -w @wiki-sprint/server & npm run dev -w @wiki-sprint/client",
+    "build": "tsc -b packages/shared/tsconfig.build.json packages/server/tsconfig.build.json && npm run build -w @wiki-sprint/client",
     "start": "node packages/server/dist/main.js",
-    "pools:build": "tsx --tsconfig tsconfig.base.json scripts/build-pools.ts"
+    "pools:build": "tsx --tsconfig tsconfig.base.json scripts/build-pools.ts",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.0",
     "@types/node": "^22.20.7",
     "eslint": "^10.16.0",
     "jsdom": "^31.0.1",

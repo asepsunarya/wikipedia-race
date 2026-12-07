@@ -33,7 +33,7 @@ Setiap tugas baru selesai kalau `npm test`, `npm run lint`, dan
 - [x] **Task 8: Klien — modul artikel**
   - Diterima bila: skrip dan atribut event terbuang; tautan luar, merah, dan bukan artikel tidak bisa diklik; permintaan yang ditolak 429 diulang dengan jeda 1, 2, 4 detik.
   - Bukti: `npm test -- packages/client`
-- [ ] **Task 9: Klien — kerangka aplikasi, beranda, lobi**
+- [x] **Task 9: Klien — kerangka aplikasi, beranda, lobi**
   - Diterima bila: tamu masuk dari tautan undangan dalam dua tindakan; tautan ke ruang yang sudah tidak ada memberi pesan jelas; muat ulang di lobi tidak membuat pemain ganda.
   - Bukti: `npm run test:e2e -- --trace off e2e/lobby.spec.ts`
 - [ ] **Task 10: Klien — layar bermain dan hasil**

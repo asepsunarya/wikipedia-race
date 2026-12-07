@@ -1,0 +1,137 @@
+import { expect, test } from '@playwright/test';
+import { t } from '../packages/client/src/text/id';
+import {
+  createRoom,
+  newPlayerPage,
+  threeInLobby,
+  twoPlayers,
+  twoPlayersInLobby,
+} from './helpers/session';
+
+test.afterEach(async ({ browser, context }) => {
+  for (const opened of browser.contexts()) if (opened !== context) await opened.close();
+});
+
+test('host creates a room; a guest joins from the invite link in two actions', async ({
+  browser,
+}) => {
+  const [host, guest] = await twoPlayers(browser);
+  const { code, inviteUrl } = await createRoom(host, 'Rani');
+  expect(code).toMatch(/^[A-Z2-9]{4}$/);
+  expect(inviteUrl).toBe(`http://127.0.0.1:4173/play/sprint-wiki/?room=${code}`);
+  await guest.goto(inviteUrl);
+  await guest.getByLabel(t.home.nameLabel).fill('Bimo');
+  await guest.keyboard.press('Enter');
+  for (const page of [host, guest])
+    await expect(page.getByTestId('player')).toContainText(['Rani', 'Bimo']);
+  await expect(host.getByTestId('player-count')).toHaveText('2/8');
+  await expect(host.getByRole('button', { name: t.lobby.start })).toBeEnabled();
+  await expect(guest.getByRole('button', { name: t.lobby.start })).toHaveCount(0);
+});
+
+test('joining by typing the code works in lower case with spaces', async ({ browser }) => {
+  const [host, guest] = await twoPlayers(browser);
+  const { code } = await createRoom(host, 'Rani');
+  await guest.goto('./');
+  await guest.getByLabel(t.home.nameLabel).fill('Bimo');
+  await guest.getByLabel(t.home.codeLabel).fill(` ${code.toLowerCase()} `);
+  await guest.keyboard.press('Enter');
+  await expect(guest.getByTestId('room-code')).toHaveText(code);
+  await expect(guest.getByTestId('player')).toContainText(['Rani', 'Bimo']);
+  expect(new URL(guest.url()).search).toBe(`?room=${code}`);
+});
+
+test('an invite link for a room that is gone explains itself and offers a new room', async ({
+  page,
+}) => {
+  await page.goto('?room=ZZZZ');
+  await page.getByLabel(t.home.nameLabel).fill('Sari');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('alert')).toHaveText(t.notice.roomNotFound);
+  await expect(page.getByRole('button', { name: t.home.create })).toBeVisible();
+});
+
+test('reloading in the lobby keeps the same player', async ({ browser }) => {
+  const [host, guest] = await twoPlayersInLobby(browser);
+  await guest.reload();
+  await expect(guest.getByTestId('room-code')).toBeVisible();
+  for (const page of [host, guest]) {
+    await expect(page.getByTestId('player')).toHaveCount(2);
+    await expect(page.getByTestId('player')).toContainText(['Rani', 'Bimo']);
+    await expect(page.getByTestId('player-count')).toHaveText('2/8');
+  }
+  await expect(host.getByTestId('player').filter({ hasText: 'Bimo' })).not.toContainText(
+    t.lobby.disconnectedTag,
+  );
+});
+
+test('stale credentials for a dead room are dropped on load', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() =>
+    sessionStorage.setItem(
+      'wiki-sprint:room',
+      JSON.stringify({ code: 'ZZZZ', playerId: 'p1', secret: 'rahasia' }),
+    ),
+  );
+  await page.reload();
+  await expect(page.getByRole('alert')).toHaveText(t.notice.roomNotFound);
+  await expect(page.getByLabel(t.home.nameLabel)).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem('wiki-sprint:room'))).toBeNull();
+});
+
+test('names are shown as text and remembered', async ({ browser }) => {
+  const host = await newPlayerPage(browser);
+  await createRoom(host, '<b>Rani</b>');
+  const row = host.getByTestId('player');
+  await expect(row).toContainText('<b>Rani</b>');
+  await expect(row.locator('b')).toHaveCount(0);
+  const again = await host.context().newPage();
+  await again.goto('./');
+  await expect(again.getByLabel(t.home.nameLabel)).toHaveValue('<b>Rani</b>');
+});
+
+test('a player can mark themselves as watching', async ({ browser }) => {
+  const [host, guest] = await twoPlayersInLobby(browser);
+  const bimoRow = (page: typeof host) => page.getByTestId('player').filter({ hasText: 'Bimo' });
+  await bimoRow(guest).getByRole('button', { name: t.lobby.watch }).click();
+  for (const page of [host, guest]) await expect(bimoRow(page)).toContainText(t.lobby.watchingTag);
+  await bimoRow(host).getByRole('button', { name: t.lobby.unwatch }).click();
+  for (const page of [host, guest])
+    await expect(bimoRow(page)).not.toContainText(t.lobby.watchingTag);
+});
+
+test('a guest cannot mark another player and sees who runs the room', async ({ browser }) => {
+  const { pages } = await threeInLobby(browser, ['Rani', 'Bimo', 'Sari']);
+  const guest = pages[1]!;
+  await expect(guest.getByTestId('player-count')).toHaveText('3/8');
+  await expect(guest.getByTestId('player').filter({ hasText: 'Rani' })).toContainText(
+    t.lobby.hostTag,
+  );
+  await expect(
+    guest.getByTestId('player').filter({ hasText: 'Sari' }).getByRole('button'),
+  ).toHaveCount(0);
+  await expect(guest.getByText(t.lobby.waitForHost)).toBeVisible();
+});
+
+test('a second create from the same tab is refused while the first is pending', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await page.getByLabel(t.home.nameLabel).fill('Rani');
+  await page.getByRole('button', { name: t.home.create }).dblclick();
+  await expect(page.getByTestId('room-code')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByTestId('player')).toHaveCount(1);
+});
+
+test('a stale tab for the same player is told the session moved', async ({ browser }) => {
+  const host = await newPlayerPage(browser);
+  await createRoom(host, 'Rani');
+  const credentials = await host.evaluate(() => sessionStorage.getItem('wiki-sprint:room'));
+  const second = await host.context().newPage();
+  await second.goto('./');
+  await second.evaluate((value) => sessionStorage.setItem('wiki-sprint:room', value!), credentials);
+  await second.reload();
+  await expect(second.getByTestId('room-code')).toBeVisible();
+  await expect(host.getByText(t.replaced.title)).toBeVisible();
+});

@@ -1,0 +1,124 @@
+import { create } from 'zustand';
+import type { Ack, ClientMessageName, ClientView, JoinAck } from '@wiki-sprint/shared';
+import { noticeText } from '../text/id';
+import { request } from './connection';
+import type { GameSocket } from './connection';
+import { clearCredentials, loadCredentials, saveCredentials, saveName } from './identity';
+import { inviteUrl, roomFromLocation } from './invite';
+
+export type SessionStatus = 'home' | 'connecting' | 'in-room' | 'replaced';
+
+export type SessionStore = {
+  status: SessionStatus;
+  notice: string | null;
+  apiContact: string;
+  view: ClientView | null;
+  clockOffsetMs: number;
+  /** Room code from the invite link the page was opened with. */
+  invite: string | null;
+  createRoom(name: string): Promise<void>;
+  joinRoom(code: string, name: string): Promise<void>;
+  send(name: ClientMessageName, payload: unknown): Promise<Ack>;
+  resume(): Promise<void>;
+  forgetInvite(): void;
+};
+
+const DEFAULT_API_CONTACT = 'https://booster.id';
+
+let socket: GameSocket | null = null;
+
+function activeSocket(): GameSocket {
+  if (socket === null) throw new Error('startSession must run before the session is used');
+  return socket;
+}
+
+function showUrl(search: string): void {
+  history.replaceState(null, '', new URL(search, document.baseURI).href);
+}
+
+export const useSession = create<SessionStore>()((set, get) => {
+  async function enter(ack: JoinAck, name: string): Promise<void> {
+    if (!ack.ok) {
+      set({ notice: noticeText(ack.reason) });
+      if (ack.reason === 'room-not-found') get().forgetInvite();
+      return;
+    }
+    saveCredentials({ code: ack.code, playerId: ack.playerId, secret: ack.secret });
+    saveName(name);
+    history.replaceState(null, '', inviteUrl(ack.code, document.baseURI));
+    set({ invite: null });
+  }
+
+  return {
+    status: 'home',
+    notice: null,
+    apiContact: DEFAULT_API_CONTACT,
+    view: null,
+    clockOffsetMs: 0,
+    invite: null,
+
+    async createRoom(name) {
+      set({ notice: null });
+      await enter(await request<JoinAck>(activeSocket(), 'room:create', { name }), name);
+    },
+
+    async joinRoom(code, name) {
+      set({ notice: null });
+      await enter(await request<JoinAck>(activeSocket(), 'room:join', { code, name }), name);
+    },
+
+    async send(name, payload) {
+      set({ notice: null });
+      const ack = await request<Ack>(activeSocket(), name, payload);
+      if (!ack.ok) set({ notice: noticeText(ack.reason) });
+      return ack;
+    },
+
+    async resume() {
+      const credentials = loadCredentials();
+      if (credentials === null) {
+        set({ status: 'home', view: null });
+        return;
+      }
+      if (get().status !== 'in-room') set({ status: 'connecting' });
+      const ack = await request<Ack>(activeSocket(), 'room:resume', credentials);
+      if (ack.ok) return;
+      clearCredentials();
+      set({
+        status: 'home',
+        view: null,
+        notice: noticeText(ack.reason),
+        invite: ack.reason === 'room-not-found' ? null : credentials.code,
+      });
+      if (ack.reason === 'room-not-found') showUrl('./');
+    },
+
+    forgetInvite() {
+      set({ invite: null });
+      showUrl('./');
+    },
+  };
+});
+
+/** Wires the socket to the store and decides the first screen. */
+export function startSession(gameSocket: GameSocket): void {
+  socket = gameSocket;
+  const invite = roomFromLocation(location.search);
+  const credentials = loadCredentials();
+  if (credentials !== null && invite !== null && invite !== credentials.code) clearCredentials();
+  useSession.setState({ invite, status: loadCredentials() === null ? 'home' : 'connecting' });
+
+  gameSocket.on('hello', ({ apiContact }) => useSession.setState({ apiContact }));
+  gameSocket.on('view', (view) =>
+    useSession.setState((state) => ({
+      view,
+      clockOffsetMs: view.serverNow - Date.now(),
+      status: state.status === 'replaced' ? 'replaced' : 'in-room',
+    })),
+  );
+  gameSocket.on('replaced', () => useSession.setState({ status: 'replaced' }));
+  gameSocket.on('connect', () => {
+    if (useSession.getState().status !== 'replaced' && loadCredentials() !== null)
+      void useSession.getState().resume();
+  });
+}
