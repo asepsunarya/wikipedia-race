@@ -41,9 +41,14 @@ function RoomPanel({ code }: { code: string }) {
       <p className="room-code mt-3" data-testid="room-code">
         {code}
       </p>
-      <button type="button" className="btn btn-secondary mt-6" onClick={() => void copy()}>
-        <span aria-live="polite">{copied ? t.lobby.copied : t.lobby.copy}</span>
-      </button>
+      <div className="mt-6 flex items-center gap-4">
+        <button type="button" className="btn btn-secondary" onClick={() => void copy()}>
+          {t.lobby.copy}
+        </button>
+        <p className="text-sm font-medium text-go" aria-live="polite">
+          {copied ? t.lobby.copied : ''}
+        </p>
+      </div>
       <p className="mt-4">
         <span className="label block">{t.lobby.inviteLabel}</span>
         <span className="num mt-1 block text-sm break-all text-muted" data-testid="invite-url">
@@ -208,17 +213,17 @@ export function Lobby({ view }: { view: ClientView }) {
       <h1 className="sr-only">
         {t.lobby.roomLabel} {view.code}
       </h1>
+      {notice !== null && (
+        <p role="alert" className="notice md:col-span-12">
+          {notice}
+        </p>
+      )}
       <div className="flex flex-col gap-12 md:col-span-5">
         <RoomPanel code={view.code} />
         <PlayersPanel view={view} />
       </div>
       <div className="flex flex-col gap-10 md:col-span-6 md:col-start-7">
         <SettingsPanel view={view} />
-        {notice !== null && (
-          <p role="alert" className="notice">
-            {notice}
-          </p>
-        )}
         <StartPanel view={view} />
       </div>
     </div>

@@ -17,7 +17,7 @@ export default defineConfig({
   webServer: {
     command: 'npm run build && npm start',
     url: `http://127.0.0.1:${PORT}${BASE_PATH}health`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 180_000,
     env: {
       PORT: String(PORT),

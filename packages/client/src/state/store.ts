@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { Ack, ClientMessageName, ClientView, JoinAck } from '@wiki-sprint/shared';
 import { noticeText } from '../text/id';
 import { request } from './connection';
-import type { ClientAck, ClientJoinAck, GameSocket } from './connection';
+import type { ClientAck, ClientJoinAck, FailureReason, GameSocket } from './connection';
 import { clearCredentials, loadCredentials, saveCredentials, saveName } from './identity';
 import { inviteUrl, roomFromLocation } from './invite';
 
@@ -24,7 +24,6 @@ export type SessionStore = {
   joinRoom(code: string, name: string): Promise<void>;
   send(name: ClientMessageName, payload: unknown): Promise<ClientAck>;
   resume(): Promise<void>;
-  forgetInvite(): void;
 };
 
 const DEFAULT_API_CONTACT = 'https://booster.id';
@@ -36,20 +35,26 @@ function activeSocket(): GameSocket {
   return socket;
 }
 
-function showUrl(search: string): void {
-  history.replaceState(null, '', new URL(search, document.baseURI).href);
+function showUrl(url: string): void {
+  history.replaceState(null, '', new URL(url, document.baseURI).href);
 }
 
 export const useSession = create<SessionStore>()((set, get) => {
+  function fail(reason: FailureReason): void {
+    set({ notice: noticeText(reason) });
+    if (reason !== 'room-not-found') return;
+    set({ invite: null });
+    showUrl('./');
+  }
+
   async function enter(ack: ClientJoinAck, name: string): Promise<void> {
     if (!ack.ok) {
-      set({ notice: noticeText(ack.reason) });
-      if (ack.reason === 'room-not-found') get().forgetInvite();
+      fail(ack.reason);
       return;
     }
     saveCredentials({ code: ack.code, playerId: ack.playerId, secret: ack.secret });
     saveName(name);
-    history.replaceState(null, '', inviteUrl(ack.code, document.baseURI));
+    showUrl(inviteUrl(ack.code, document.baseURI));
     set({ invite: null });
   }
 
@@ -88,20 +93,14 @@ export const useSession = create<SessionStore>()((set, get) => {
       }
       if (get().status !== 'in-room') set({ status: 'connecting' });
       const ack = await request<Ack>(activeSocket(), 'room:resume', credentials);
-      if (ack.ok || ack.reason === 'offline') return;
+      if (ack.ok) {
+        set({ invite: null });
+        return;
+      }
+      if (ack.reason === 'offline') return;
       clearCredentials();
-      set({
-        status: 'home',
-        view: null,
-        notice: noticeText(ack.reason),
-        invite: ack.reason === 'room-not-found' ? null : credentials.code,
-      });
-      if (ack.reason === 'room-not-found') showUrl('./');
-    },
-
-    forgetInvite() {
-      set({ invite: null });
-      showUrl('./');
+      set({ status: 'home', view: null, invite: credentials.code });
+      fail(ack.reason);
     },
   };
 });

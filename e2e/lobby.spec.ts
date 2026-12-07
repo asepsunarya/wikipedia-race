@@ -8,6 +8,19 @@ import {
   waitUntilOnline,
 } from './helpers/session';
 import { expect, test } from './helpers/test';
+import type { Page } from './helpers/test';
+
+/**
+ * Sends one round trip on this page's own socket (watch, then stop watching),
+ * so every earlier answer and view for it has arrived.
+ */
+async function settle(page: Page, ownName: string): Promise<void> {
+  const own = page.getByTestId('player').filter({ hasText: ownName });
+  await own.getByRole('button', { name: t.lobby.watch }).click();
+  await expect(own).toContainText(t.lobby.watchingTag);
+  await own.getByRole('button', { name: t.lobby.unwatch }).click();
+  await expect(own).not.toContainText(t.lobby.watchingTag);
+}
 
 test('host creates a room; a guest joins from the invite link in two actions', async ({
   browser,
@@ -55,14 +68,12 @@ test('reloading in the lobby keeps the same player', async ({ browser }) => {
   const [host, guest] = await twoPlayersInLobby(browser);
   await guest.reload();
   await expect(guest.getByTestId('room-code')).toBeVisible();
-  for (const page of [host, guest]) {
-    await expect(page.getByTestId('player')).toHaveCount(2);
-    await expect(page.getByTestId('player')).toContainText(['Rani', 'Bimo']);
+  await settle(host, 'Rani');
+  const names = (page: typeof host) => page.getByTestId('player').locator('td:first-child');
+  await expect(names(host)).toHaveText(['Rani (host) (kamu)', 'Bimo']);
+  await expect(names(guest)).toHaveText(['Rani (host)', 'Bimo (kamu)']);
+  for (const page of [host, guest])
     await expect(page.getByTestId('player-count')).toHaveText('2/8');
-  }
-  await expect(host.getByTestId('player').filter({ hasText: 'Bimo' })).not.toContainText(
-    t.lobby.disconnectedTag,
-  );
 });
 
 test('stale credentials for a dead room are dropped on load', async ({ page }) => {
@@ -120,8 +131,14 @@ test('a second create from the same tab is refused while the first is pending', 
   await page.getByLabel(t.home.nameLabel).fill('Rani');
   await page.getByRole('button', { name: t.home.create }).dblclick();
   await expect(page.getByTestId('room-code')).toBeVisible();
+  await settle(page, 'Rani');
   await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(page.getByTestId('player')).toHaveCount(1);
+  await expect(page.getByTestId('player-count')).toHaveText('1/8');
+  const stored = await page.evaluate(() => sessionStorage.getItem('wiki-sprint:room'));
+  expect(JSON.parse(stored ?? '{}')).toMatchObject({
+    code: await page.getByTestId('room-code').innerText(),
+  });
 });
 
 test('a stale tab for the same player is told the session moved', async ({ browser }) => {

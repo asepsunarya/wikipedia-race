@@ -98,4 +98,27 @@ describe('session store connection', () => {
     await useSession.getState().createRoom('Rani');
     expect(useSession.getState()).toMatchObject({ status: 'home', notice: t.notice.offline });
   });
+
+  it('forgets the invite once the stored seat is resumed', async () => {
+    const { startSession, useSession, saveCredentials } = await load();
+    history.replaceState(null, '', '/?room=K7QM');
+    saveCredentials({ code: 'K7QM', playerId: 'p1', secret: 's' });
+    const fake = fakeSocket();
+    startSession(fake.socket);
+    expect(useSession.getState().invite).toBe('K7QM');
+    fake.setConnected(true);
+    await vi.waitFor(() => expect(useSession.getState().invite).toBeNull());
+  });
+
+  it('drops the invite from the page when its room is gone', async () => {
+    const { startSession, useSession, t } = await load();
+    history.replaceState(null, '', '/?room=ZZZZ');
+    const fake = fakeSocket(() => ({ ok: false, reason: 'room-not-found' }));
+    startSession(fake.socket);
+    fake.setConnected(true);
+    await useSession.getState().joinRoom('ZZZZ', 'Sari');
+    expect(useSession.getState()).toMatchObject({ invite: null, notice: t.notice.roomNotFound });
+    expect(location.search).toBe('');
+    expect('forgetInvite' in useSession.getState()).toBe(false);
+  });
 });

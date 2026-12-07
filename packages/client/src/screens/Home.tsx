@@ -106,7 +106,14 @@ export function Home() {
 
   const message = problem ?? notice;
   const nameField = (
-    <NameField value={name} onChange={setName} invalid={problem === t.notice.badName} />
+    <NameField
+      value={name}
+      onChange={(value) => {
+        setName(value);
+        setProblem(null);
+      }}
+      invalid={problem === t.notice.badName}
+    />
   );
 
   return (
@@ -178,7 +185,10 @@ export function Home() {
                     id="room-code"
                     className="field field-code w-40"
                     value={code}
-                    onChange={(event) => setCode(event.target.value)}
+                    onChange={(event) => {
+                      setCode(event.target.value);
+                      setProblem(null);
+                    }}
                     autoComplete="off"
                     autoCapitalize="characters"
                     spellCheck={false}
