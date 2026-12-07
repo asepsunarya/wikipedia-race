@@ -10,6 +10,7 @@ import type { Ack, ClientView, JoinAck, SessionSettings } from '@wiki-sprint/sha
 import { T0 } from '@wiki-sprint/shared/testkit';
 import { buildApp } from './app';
 import { MAX_ROOMS } from './rooms/room-store';
+import { TICK_MS } from './transport/socket';
 import type { ServerConfig } from './config';
 import { loadPools } from './pools/pools';
 
@@ -55,6 +56,7 @@ describe('app', () => {
   const sockets: { disconnect(): void }[] = [];
   let logLines: string[];
   let app: Awaited<ReturnType<typeof buildApp>>;
+  let ticking: ReturnType<typeof setInterval> | undefined;
   let url: string;
   let host: Client;
   let guest: Client;
@@ -87,10 +89,19 @@ describe('app', () => {
     });
     await app.listen();
     url = `http://127.0.0.1:${(app.fastify.server.address() as AddressInfo).port}`;
+    // Like the server's own timer: the tick sends what a burst of messages left owed. It runs in
+    // real time; the game's clock is still the injected one, so it only moves when a test moves it.
+    stopTicking();
+    ticking = setInterval(() => app.tick(), 20);
   }
 
-  async function connect(): Promise<Client> {
-    const socket = io(url, { path: `${BASE}socket.io`, transports: ['websocket'], forceNew: true });
+  function stopTicking(): void {
+    clearInterval(ticking);
+    ticking = undefined;
+  }
+
+  async function connect(transport: 'websocket' | 'polling' = 'websocket'): Promise<Client> {
+    const socket = io(url, { path: `${BASE}socket.io`, transports: [transport], forceNew: true });
     sockets.push(socket);
     const buffered = new Map<string, unknown[]>();
     const waiting = new Map<string, ((value: unknown) => void)[]>();
@@ -142,6 +153,7 @@ describe('app', () => {
   });
 
   afterEach(async () => {
+    stopTicking();
     for (const socket of sockets) socket.disconnect();
     sockets.length = 0;
     clients.length = 0;
@@ -199,6 +211,55 @@ describe('app', () => {
     expect(await host.emit('host:start', {})).toEqual({ ok: true });
     expect(await guest.emit('host:start', {})).toEqual({ ok: false, reason: 'not-host' });
     expect(await guest.emit('host:next', {})).toEqual({ ok: false, reason: 'not-host' });
+  });
+
+  /** Lets the sockets deliver what is on its way; the game clock does not move. */
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
+
+  it('answers a lone message with a view at once, without waiting for a tick', async () => {
+    stopTicking();
+    clock.now += TICK_MS;
+    expect(await guest.emit('player:watch', { targetId: guestId, watching: true })).toEqual({
+      ok: true,
+    });
+    expect((await host.viewWhere((v) => v.players[1]!.watching)).players[1]!.watching).toBe(true);
+  });
+
+  it('sends a burst of messages as at most two views: one at once, the rest with the next tick', async () => {
+    await settle();
+    stopTicking();
+    clock.now += TICK_MS;
+    const before = [host, guest].map((c) => c.received('view').length);
+    for (let toggle = 1; toggle <= 9; toggle++)
+      expect(
+        await guest.emit('player:watch', { targetId: guestId, watching: toggle % 2 === 1 }),
+      ).toEqual({ ok: true });
+    await settle();
+    const counted = () => [host, guest].map((c, i) => c.received('view').length - before[i]!);
+    for (const views of counted()) expect(views).toBeLessThanOrEqual(1);
+    app.tick();
+    await settle();
+    for (const views of counted()) expect(views).toBeLessThanOrEqual(2);
+    for (const client of [host, guest]) {
+      const views = client.received('view') as ClientView[];
+      expect(views.at(-1)!.players[1]!.watching).toBe(true);
+    }
+  });
+
+  it('keeps a polling client up to date through a burst', async () => {
+    const polling = await connect('polling');
+    expect(await polling.emit('room:join', { code, name: 'Sekar' })).toMatchObject({ ok: true });
+    for (let toggle = 1; toggle <= 9; toggle++)
+      await guest.emit('player:watch', { targetId: guestId, watching: toggle % 2 === 1 });
+    expect(await host.emit('host:settings', { settings: settingsWith(null, 7) })).toEqual({
+      ok: true,
+    });
+    const last = await polling.viewWhere((v) => v.settings.roundCount === 7);
+    expect(last.players.map((p) => [p.name, p.watching])).toEqual([
+      ['Rani', false],
+      ['Bimo', true],
+      ['Sekar', false],
+    ]);
   });
 
   it('plays a Balapan round over the wire without leaking positions', async () => {

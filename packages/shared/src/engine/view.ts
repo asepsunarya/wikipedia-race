@@ -13,6 +13,7 @@ import type {
   RoundConfig,
   RoundOutcome,
   RoundState,
+  RouteRecord,
   SessionState,
   TeamId,
   TurnSec,
@@ -85,13 +86,41 @@ export type ClientView = {
   settings: SettingsView;
   startBlocked: RejectReason | null;
   round: RoundView | null;
+  /** Route titles only for the round on the result screen; see `outcomesView`. */
   outcomes: RoundOutcome[];
   session: SessionResult;
 };
 
 const ROUND_PHASES: readonly Phase[] = ['intro', 'playing'];
-/** The screens that draw finished rounds; every other view goes without them. */
-const OUTCOME_PHASES: readonly Phase[] = ['round-result', 'final'];
+
+/** A route without its titles: the step count and the arrival are what a screen counts. */
+function countsOnly(record: RouteRecord): RouteRecord {
+  return { ...record, route: [] };
+}
+
+function withoutTitles(outcome: RoundOutcome): RoundOutcome {
+  return {
+    ...outcome,
+    routes: Object.fromEntries(
+      Object.entries(outcome.routes).map(([id, record]) => [id, countsOnly(record)]),
+    ),
+    relayRoute: outcome.relayRoute === null ? null : countsOnly(outcome.relayRoute),
+  };
+}
+
+/**
+ * The finished rounds, for the screens that draw them. Route titles are the bulk of a view, and
+ * only the round on the result screen shows them: earlier rounds, and every round on the final
+ * screen, come with step counts but empty routes.
+ */
+function outcomesView(state: SessionState): RoundOutcome[] {
+  if (state.phase === 'round-result')
+    return state.history.map((outcome, index) =>
+      index === state.history.length - 1 ? outcome : withoutTitles(outcome),
+    );
+  if (state.phase === 'final') return state.history.map(withoutTitles);
+  return [];
+}
 
 export function selectView(state: SessionState, viewerId: PlayerId, now: number): ClientView {
   const viewer = state.players.find((p) => p.id === viewerId);
@@ -119,7 +148,7 @@ export function selectView(state: SessionState, viewerId: PlayerId, now: number)
     settings: settingsView(state, isHost),
     startBlocked: startBlockedReason(state),
     round: round === null ? null : roundView(state, round, viewerId),
-    outcomes: OUTCOME_PHASES.includes(state.phase) ? state.history : [],
+    outcomes: outcomesView(state),
     session: sessionResult(state),
   };
 }

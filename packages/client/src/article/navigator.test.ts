@@ -17,6 +17,8 @@ function makeNav(opts: {
   failOnce?: string[];
   outcomes?: Outcome[];
   hold?: string[];
+  /** The server sends its view later, as it does when a burst of messages is coalesced. */
+  lateViews?: boolean;
 }) {
   const failing = new Set(opts.failOnce ?? []);
   const outcomes = [...(opts.outcomes ?? [])];
@@ -37,7 +39,7 @@ function makeNav(opts: {
     if (move.via === 'link') server.trail.push(move.toTitle);
     else server.trail.pop();
     server.steps += 1;
-    publish();
+    if (!opts.lateViews) publish();
   }
 
   const nav = { loads, moves, server, changes: 0, state: {} as NavState };
@@ -100,6 +102,24 @@ describe('createNavigator', () => {
     await nav.follow('Beta lama');
     expect(nav.moves).toEqual([{ via: 'link', toTitle: 'Beta', round: 0, step: 0 }]);
     expect(nav.state.article?.title).toBe('Beta');
+  });
+
+  it('a second link before the view of the first arrives counts from the accepted step', async () => {
+    const nav = makeNav({
+      articles: { Beta: article('Beta'), Gama: article('Gama') },
+      lateViews: true,
+    });
+    await nav.follow('Beta');
+    await nav.follow('Gama');
+    expect(nav.moves).toEqual([
+      { via: 'link', toTitle: 'Beta', round: 0, step: 0 },
+      { via: 'link', toTitle: 'Gama', round: 0, step: 1 },
+    ]);
+    expect(nav.server.trail).toEqual(['Alfa', 'Beta', 'Gama']);
+    expect(nav.state.article?.title).toBe('Gama');
+    nav.publish();
+    await nav.sync();
+    expect(nav.state.article?.title).toBe('Gama');
   });
 
   it('ignores a second click while the first is still loading', async () => {

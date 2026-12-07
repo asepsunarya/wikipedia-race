@@ -29,14 +29,17 @@ function read(key: string): Stored | null {
   }
 }
 
-/** Removes every room entry that is too old to belong to a live room. */
+/**
+ * Removes every room entry that cannot belong to a live room: unreadable, too old, or saved
+ * "in the future", which only a clock set back or a planted value can produce.
+ */
 function dropExpired(now: number): void {
   const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
   for (const key of keys) {
     if (key === null || !key.startsWith(ROOM_KEY_PREFIX)) continue;
     const stored = read(key);
-    if (stored !== null && now - stored.savedAt >= CREDENTIALS_MAX_AGE_MS)
-      localStorage.removeItem(key);
+    const age = stored === null ? null : now - stored.savedAt;
+    if (age === null || age < 0 || age >= CREDENTIALS_MAX_AGE_MS) localStorage.removeItem(key);
   }
 }
 

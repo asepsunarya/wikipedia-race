@@ -19,13 +19,19 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
         <div className="max-w-xl py-10" role="alert">
           <h1 className="text-2xl font-semibold">{t.crash.title}</h1>
           <p className="mt-3 text-muted">{t.crash.body}</p>
-          <button
-            type="button"
-            className="btn btn-primary mt-6"
-            onClick={() => window.location.reload()}
-          >
-            {t.crash.reload}
-          </button>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => window.location.reload()}
+            >
+              {t.crash.reload}
+            </button>
+            {/* If the same screen fails again after a reload, the home page has no room to enter. */}
+            <a className="btn btn-secondary" href={new URL('./', document.baseURI).href}>
+              {t.crash.home}
+            </a>
+          </div>
         </div>
       </div>
     );

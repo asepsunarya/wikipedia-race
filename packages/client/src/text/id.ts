@@ -1,3 +1,4 @@
+import { NAME_HIDDEN_CHARACTER } from '@wiki-sprint/shared';
 import type { Difficulty, Mode, RejectReason, TeamId } from '@wiki-sprint/shared';
 import type { FailureReason } from '../state/connection';
 
@@ -6,7 +7,7 @@ export const t = {
   home: {
     title: 'Wiki Sprint',
     nameLabel: 'Nama panggilan',
-    nameHint: '1–16 karakter. Diingat di perangkat ini.',
+    nameHint: '1–16 karakter, tanpa emoji gabungan. Diingat di perangkat ini.',
     createHeading: 'Jadi host',
     createHint: 'Atur ronde, lalu bagikan tautan ke tim.',
     create: 'Buat ruang',
@@ -31,6 +32,7 @@ export const t = {
     title: 'Terjadi kesalahan',
     body: 'Layar ini gagal ditampilkan. Muat ulang halaman untuk kembali ke ruang.',
     reload: 'Muat ulang',
+    home: 'Ke beranda',
   },
   replaced: {
     title: 'Sesi ini dibuka di tab lain',
@@ -268,6 +270,8 @@ export const t = {
     roomFull: 'Ruang sudah penuh (8 pemain). Minta host membuat ruang lain.',
     seatGone: 'Kamu sudah tidak tercatat di ruang itu. Gabung lagi dengan nama dan kode ruang.',
     badName: 'Isi nama panggilan, 1–16 karakter.',
+    nameHidden:
+      'Nama ini memuat emoji gabungan atau karakter tak terlihat. Hapus karakter itu, lalu coba lagi.',
     badCode: 'Kode ruang terdiri dari 4 huruf atau angka.',
     offline: 'Koneksi ke server terputus. Tunggu tersambung lagi, lalu coba sekali lagi.',
     copyFailed: 'Tautan tidak bisa disalin otomatis. Salin dari teks di atas.',
@@ -305,6 +309,13 @@ export function relayNoticeText(reason: FailureReason): string {
 
 export function presenterNoticeText(reason: FailureReason): string {
   return reason === 'room-full' ? t.lobby.presenterFull : noticeText(reason);
+}
+
+/** Why a name was refused, from the issues of the shared name rule. */
+export function nameNoticeText(issues: readonly { message: string }[]): string {
+  return issues.some((issue) => issue.message === NAME_HIDDEN_CHARACTER)
+    ? t.notice.nameHidden
+    : t.notice.badName;
 }
 
 export function noticeText(reason: FailureReason): string {

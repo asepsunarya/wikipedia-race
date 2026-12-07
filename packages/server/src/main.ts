@@ -1,8 +1,8 @@
 import { loadConfig } from './config.js';
 import { buildApp } from './app.js';
 import { loadPools } from './pools/pools.js';
+import { TICK_MS } from './transport/socket.js';
 
-const TICK_MS = 250;
 const SWEEP_MS = 60_000;
 
 const config = loadConfig(process.env);

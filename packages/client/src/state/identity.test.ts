@@ -66,4 +66,21 @@ describe('identity', () => {
     );
     expect(loadCredentials('K7QM')).toBeNull();
   });
+
+  it('treats credentials saved in the future as expired and removes them', () => {
+    saveCredentials(K7QM);
+    vi.setSystemTime(1_000_000 - 60_000);
+    expect(loadCredentials('K7QM')).toBeNull();
+    expect(localStorage.getItem('wiki-sprint:room:K7QM')).toBeNull();
+  });
+
+  it('removes every room entry it cannot read, and leaves other keys alone', () => {
+    localStorage.setItem('wiki-sprint:room:K7QM', '{rusak');
+    localStorage.setItem('wiki-sprint:room:ABCD', JSON.stringify({ playerId: 1 }));
+    saveName('Rani');
+    expect(loadCredentials('WXYZ')).toBeNull();
+    expect(localStorage.getItem('wiki-sprint:room:K7QM')).toBeNull();
+    expect(localStorage.getItem('wiki-sprint:room:ABCD')).toBeNull();
+    expect(loadName()).toBe('Rani');
+  });
 });

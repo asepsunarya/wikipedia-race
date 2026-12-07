@@ -312,6 +312,7 @@ function NextRoundPlayers({ view }: { view: ClientView }) {
                   {player.id === view.you.id && ` ${t.lobby.youTag}`}
                   {player.watching && ` ${t.lobby.watchingTag}`}
                 </span>
+                {!player.connected && <span className="text-stop"> {t.lobby.disconnectedTag}</span>}
               </td>
               <td className="text-right">
                 <WatchToggle player={player} />

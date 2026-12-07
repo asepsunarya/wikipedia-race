@@ -3,7 +3,15 @@ import { createRoot } from 'react-dom/client';
 import type { ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { SessionState } from '@wiki-sprint/shared';
-import { INTRO_MS, endRoundNow, selectView, setTeam, startRound, tick } from '@wiki-sprint/shared';
+import {
+  INTRO_MS,
+  endRoundNow,
+  selectView,
+  setConnected,
+  setTeam,
+  startRound,
+  tick,
+} from '@wiki-sprint/shared';
 import { NOW, PAIR, T0, link, lobby, ok, playing, seqRng } from '@wiki-sprint/shared/testkit';
 import { t } from '../text/id';
 import { RoundResult } from './RoundResult';
@@ -59,5 +67,16 @@ describe('RoundResult', () => {
     const page = render(<RoundResult view={selectView(levelTeamRound(), 'a', NOW)} />);
     expect(page.textContent).toContain(t.result.draw);
     expect(page.textContent).not.toContain(t.result.teamComplete);
+  });
+
+  it('marks a disconnected player in the list for the next round, as the lobby does', () => {
+    const ended = ok(endRoundNow(playing(['A', 'B']), 'a', NOW)).state;
+    const gone = setConnected(ended, 'b', false, NOW);
+    const page = render(<RoundResult view={selectView(gone, 'a', NOW)} />);
+    const rows = [...page.querySelectorAll('[data-testid="next-player"]')];
+    expect(rows.map((row) => row.textContent?.includes(t.lobby.disconnectedTag))).toEqual([
+      false,
+      true,
+    ]);
   });
 });

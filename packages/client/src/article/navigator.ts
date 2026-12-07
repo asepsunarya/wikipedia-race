@@ -122,10 +122,12 @@ export function createNavigator(deps: {
       await settle({});
       return;
     }
-    const ack = await deps.sendMove({ ...move, round: at.round, step: at.step });
+    // The view of this client's last accepted move can still be on its way; the move counts on.
+    const step = accepted !== null && outdated(at) ? accepted.step : at.step;
+    const ack = await deps.sendMove({ ...move, round: at.round, step });
     if (!current(own)) return;
     if (ack.ok) {
-      accepted = { round: at.round, step: at.step + 1 };
+      accepted = { round: at.round, step: step + 1 };
       await settle({ article });
     } else if (ack.reason === 'offline') {
       await fail({ kind: 'offline' }, again, null);

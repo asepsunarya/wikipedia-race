@@ -97,13 +97,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     tick: () => {
       const failed = (code: string, error: unknown): void =>
         fastify.log.error({ err: error, code }, 'tick.failed');
-      for (const code of rooms.tickAll(failed)) {
-        try {
-          transport.broadcast(code);
-        } catch (error) {
-          failed(code, error);
-        }
-      }
+      transport.flush(rooms.tickAll(failed), failed);
     },
     sweep: () => {
       for (const code of rooms.sweep()) transport.closeRoom(code);

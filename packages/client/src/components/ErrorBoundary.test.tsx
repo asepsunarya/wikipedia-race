@@ -34,6 +34,22 @@ describe('ErrorBoundary', () => {
     expect(button?.textContent).toBe(t.crash.reload);
   });
 
+  it('also offers the way home, without the room in the address, for a fault that comes back', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    window.history.replaceState(null, '', '/play/sprint-wiki/?room=K7QM');
+    const container = document.createElement('div');
+    document.body.append(container);
+    act(() =>
+      createRoot(container).render(
+        <ErrorBoundary>
+          <Broken />
+        </ErrorBoundary>,
+      ),
+    );
+    const home = [...container.querySelectorAll('a')].find((a) => a.textContent === t.crash.home);
+    expect(home?.href).toBe(`${window.location.origin}/play/sprint-wiki/`);
+  });
+
   it('shows its children while nothing goes wrong', () => {
     const container = document.createElement('div');
     document.body.append(container);

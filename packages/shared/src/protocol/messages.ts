@@ -23,12 +23,15 @@ const LONE_SURROGATE = /\p{Cs}/u;
 
 const wellFormed = (text: string): boolean => !LONE_SURROGATE.test(text);
 
+/** The issue message of a name refused for an invisible or joining character. */
+export const NAME_HIDDEN_CHARACTER = 'Name has control or format characters';
+
 export const nameSchema = z
   .string()
   .trim()
   .refine((name) => [...name].length >= 1, 'Name is empty')
   .refine((name) => [...name].length <= NAME_MAX_CHARS, 'Name is too long')
-  .refine((name) => !CONTROL_CHARACTER.test(name), 'Name has control or format characters')
+  .refine((name) => !CONTROL_CHARACTER.test(name), NAME_HIDDEN_CHARACTER)
   .refine((name) => VISIBLE_CHARACTER.test(name), 'Name has no visible character')
   .refine(wellFormed, 'Name is not well-formed Unicode');
 

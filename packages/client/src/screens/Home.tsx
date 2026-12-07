@@ -4,7 +4,7 @@ import { nameSchema } from '@wiki-sprint/shared';
 import { loadName } from '../state/identity';
 import { normaliseCode } from '../state/invite';
 import { useSession } from '../state/store';
-import { t } from '../text/id';
+import { nameNoticeText, t } from '../text/id';
 
 function NameField({
   value,
@@ -71,7 +71,7 @@ export function Home() {
     if (busy.current) return;
     const parsed = nameSchema.safeParse(name);
     if (!parsed.success) {
-      setProblem(t.notice.badName);
+      setProblem(nameNoticeText(parsed.error.issues));
       return;
     }
     setProblem(null);
@@ -112,7 +112,7 @@ export function Home() {
         setName(value);
         setProblem(null);
       }}
-      invalid={problem === t.notice.badName}
+      invalid={problem === t.notice.badName || problem === t.notice.nameHidden}
     />
   );
 

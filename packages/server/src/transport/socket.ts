@@ -23,6 +23,7 @@ import type {
   Ack,
   AckReason,
   ClientMessageName,
+  ClientView,
   EngineResult,
   JoinAck,
   Move,
@@ -34,9 +35,12 @@ import type {
 import type { RoomStore } from '../rooms/room-store.js';
 import { pickPair } from '../pools/pools.js';
 import type { Pools } from '../pools/pools.js';
+import { ViewDelivery } from './views.js';
 
 export const RATE_LIMIT_MESSAGES = 20;
 export const RATE_LIMIT_WINDOW_MS = 1_000;
+/** How often the server ticks rounds and sends what a burst of messages left owed. */
+export const TICK_MS = 250;
 
 type ClientEvents = Record<ClientMessageName, (payload: unknown, ack?: unknown) => void>;
 type GameSocket = Socket<ClientEvents, ServerEvents>;
@@ -59,7 +63,8 @@ export type TransportDeps = {
 };
 
 export type Transport = {
-  broadcast(code: string): void;
+  /** Sends the rooms a tick changed and every view a burst or a slow reader left owed. */
+  flush(changed: Iterable<string>, failed: (code: string, error: unknown) => void): void;
   closeRoom(code: string): void;
 };
 
@@ -73,6 +78,10 @@ export function attachTransport(
   const bindings = new WeakMap<GameSocket, Binding>();
   const closedRoom = new WeakSet<GameSocket>();
   const sockets = new Map<string, Map<PlayerId, GameSocket>>();
+  const delivery = new ViewDelivery<GameSocket>();
+  /** When each room was last sent, and the rooms whose change waits for the next tick. */
+  const sentAt = new Map<string, number>();
+  const owed = new Set<string>();
   const observed = new Map<
     string,
     { phase: SessionState['phase']; rounds: number; mode: string; players: number }
@@ -97,12 +106,44 @@ export function attachTransport(
   }
 
   function broadcast(code: string): void {
+    owed.delete(code);
     const state = rooms.get(code);
     if (state === undefined) return;
     observe(state);
     const at = now();
+    sentAt.set(code, at);
     for (const [playerId, socket] of sockets.get(code) ?? [])
-      socket.emit('view', selectView(state, playerId, at));
+      delivery.send(socket, () => selectView(state, playerId, at));
+  }
+
+  /**
+   * A change made by a message goes out at once unless the room was sent within the last tick;
+   * then the next tick sends it, so a burst of messages costs one view per tick, not one each.
+   */
+  function broadcastSoon(code: string): void {
+    const last = sentAt.get(code);
+    if (last !== undefined && now() - last < TICK_MS) owed.add(code);
+    else broadcast(code);
+  }
+
+  function currentView(socket: GameSocket): ClientView | null {
+    const binding = bindings.get(socket);
+    const state = binding === undefined ? undefined : rooms.get(binding.code);
+    return state === undefined || binding === undefined
+      ? null
+      : selectView(state, binding.playerId, now());
+  }
+
+  function flush(changed: Iterable<string>, failed: (code: string, error: unknown) => void): void {
+    for (const code of new Set([...changed, ...owed])) {
+      try {
+        broadcast(code);
+      } catch (error) {
+        owed.delete(code);
+        failed(code, error);
+      }
+    }
+    delivery.settle(currentView);
   }
 
   function bind(socket: GameSocket, code: string, playerId: PlayerId): void {
@@ -126,7 +167,7 @@ export function attachTransport(
     if (members?.get(binding.playerId) !== socket) return;
     members.delete(binding.playerId);
     if (rooms.update(binding.code, (s) => setConnected(s, binding.playerId, false, now())))
-      broadcast(binding.code);
+      broadcastSoon(binding.code);
   }
 
   function seated(socket: GameSocket): boolean {
@@ -147,6 +188,8 @@ export function attachTransport(
     }
     sockets.delete(code);
     observed.delete(code);
+    sentAt.delete(code);
+    owed.delete(code);
     log.info({ code, mode: last?.mode, players: last?.players }, 'room.closed');
   }
 
@@ -219,7 +262,7 @@ export function attachTransport(
     const result = runInRoom(binding, name, data, state);
     if (!result.ok) return { ok: false, reason: result.reason };
     rooms.update(binding.code, () => result.state);
-    broadcast(binding.code);
+    broadcastSoon(binding.code);
     return { ok: true };
   }
 
@@ -228,7 +271,7 @@ export function attachTransport(
     const created = rooms.create(data.name);
     if (!created.ok) return created;
     bind(socket, created.code, created.playerId);
-    broadcast(created.code);
+    broadcastSoon(created.code);
     return created;
   }
 
@@ -237,7 +280,7 @@ export function attachTransport(
     const joined = rooms.join(data.code, data.name);
     if (!joined.ok) return joined;
     bind(socket, joined.code, joined.playerId);
-    broadcast(joined.code);
+    broadcastSoon(joined.code);
     return joined;
   }
 
@@ -258,7 +301,7 @@ export function attachTransport(
     if (same) return { ok: true };
     bind(socket, data.code, data.playerId);
     rooms.update(data.code, (s) => setConnected(s, data.playerId, true, now()));
-    broadcast(data.code);
+    broadcastSoon(data.code);
     return { ok: true };
   }
 
@@ -292,6 +335,7 @@ export function attachTransport(
 
   io.on('connection', (socket) => {
     const sent: number[] = [];
+    delivery.watch(socket);
     socket.emit('hello', { apiContact: deps.apiContact });
     for (const name of MESSAGE_NAMES) {
       socket.on(name, (payload: unknown, ack?: unknown) => {
@@ -309,5 +353,5 @@ export function attachTransport(
     socket.on('disconnect', () => guarded('disconnect', () => detach(socket)));
   });
 
-  return { broadcast, closeRoom };
+  return { flush, closeRoom };
 }

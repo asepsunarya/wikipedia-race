@@ -3,8 +3,32 @@ import { MAX_STEPS_PER_ROUND, defaultSettings } from './defaults';
 import { applyMove, endRoundNow, finishSession, startRound } from './round';
 import { addPlayer, updateSettings } from './session';
 import { NOW, PAIR, T0, link, lobby, ok, playing, seqRng } from './testkit';
-import type { SessionSettings } from './types';
+import type { SessionSettings, SessionState } from './types';
 import { selectView } from './view';
+
+const SEATS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+const TITLE_MAX = 255;
+const longTitle = (round: number, step: number) => `${round}-${step}`.padEnd(TITLE_MAX, 'x');
+
+/** Ten finished rounds in which all eight seats walked the step limit on the longest titles. */
+function tenRoundsAtTheLimits(): SessionState {
+  const ended = ok(endRoundNow(playing(SEATS, { settings: { roundCount: 10 } }), 'a', NOW)).state;
+  const [first] = ended.history;
+  const route = (round: number) => ({
+    route: Array.from({ length: MAX_STEPS_PER_ROUND + 1 }, (_, step) => longTitle(round, step)),
+    steps: MAX_STEPS_PER_ROUND,
+    arrived: false,
+  });
+  return {
+    ...ended,
+    history: Array.from({ length: 10 }, (_, index) => ({
+      ...first!,
+      index,
+      routes: Object.fromEntries(SEATS.map((name) => [name.toLowerCase(), route(index)])),
+      relayRoute: route(index),
+    })),
+  };
+}
 
 describe('selectView', () => {
   it("Balapan never sends another player's article or route before the round ends", () => {
@@ -127,5 +151,28 @@ describe('selectView', () => {
     const next = ok(startRound(ended, 'a', { start: 'Gama', target: 'Zeta' }, NOW, seqRng())).state;
     expect(selectView(next, 'b', NOW).outcomes).toEqual([]);
     expect(selectView(ok(finishSession(ended, 'a')).state, 'b', NOW).outcomes).toHaveLength(1);
+  });
+
+  it('sends the routes of the round on screen only, so ten long rounds cost about one', () => {
+    const state = tenRoundsAtTheLimits();
+    const view = selectView(state, 'b', NOW);
+    // One round's routes: 9 routes (8 seats and a relay) of 301 titles of 255 characters plus
+    // JSON quoting, about 0.7 MB; the whole view stays under 0.8 MB.
+    const oneRound = 9 * (MAX_STEPS_PER_ROUND + 1) * (TITLE_MAX + 3);
+    expect(JSON.stringify(view).length).toBeLessThan(oneRound + 100 * 1024);
+    expect(view.outcomes.at(-1)!.routes['b']!.route).toHaveLength(MAX_STEPS_PER_ROUND + 1);
+    expect(JSON.stringify(view)).not.toContain(longTitle(0, 1));
+    expect(view.outcomes.map((o) => o.routes['b']!.steps)).toEqual(Array(10).fill(300));
+    expect(view.outcomes.map((o) => o.relayRoute!.steps)).toEqual(Array(10).fill(300));
+  });
+
+  it('sends no route titles in the final view, only what the final screen counts', () => {
+    const final = ok(finishSession(tenRoundsAtTheLimits(), 'a')).state;
+    const view = selectView(final, 'b', NOW);
+    for (let round = 0; round < 10; round++)
+      expect(JSON.stringify(view)).not.toContain(longTitle(round, 1));
+    expect(JSON.stringify(view).length).toBeLessThan(64 * 1024);
+    expect(view.outcomes.map((o) => o.relayRoute!.steps)).toEqual(Array(10).fill(300));
+    expect(view.outcomes.map((o) => o.routes['b']!.arrived)).toEqual(Array(10).fill(false));
   });
 });

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { noticeText, presenterNoticeText, relayNoticeText, t, teamNoticeText } from './id';
+import { nameSchema } from '@wiki-sprint/shared';
+import {
+  nameNoticeText,
+  noticeText,
+  presenterNoticeText,
+  relayNoticeText,
+  t,
+  teamNoticeText,
+} from './id';
 
 describe('notices', () => {
   it('turns rejection reasons into messages', () => {
@@ -23,6 +31,24 @@ describe('notices', () => {
 
   it('explains a request that could not reach the server', () => {
     expect(noticeText('offline')).toBe(t.notice.offline);
+  });
+});
+
+describe('name notices', () => {
+  const issues = (name: string) => {
+    const parsed = nameSchema.safeParse(name);
+    if (parsed.success) throw new Error(`expected ${name} to be refused`);
+    return parsed.error.issues;
+  };
+
+  it('says which character is the problem when a name carries an invisible or joining one', () => {
+    expect(nameNoticeText(issues('Rani \u{1F469}\u200D\u{1F4BB}'))).toBe(t.notice.nameHidden);
+    expect(nameNoticeText(issues('Ra\u200Bni'))).toBe(t.notice.nameHidden);
+  });
+
+  it('asks for a name of the right length otherwise', () => {
+    expect(nameNoticeText(issues('   '))).toBe(t.notice.badName);
+    expect(nameNoticeText(issues('x'.repeat(17)))).toBe(t.notice.badName);
   });
 });
 
