@@ -12,6 +12,7 @@ import {
   selectView,
   setConnected,
   setPresenter,
+  setTeam,
   setWatching,
   startBlockedReason,
   startRound,
@@ -161,6 +162,13 @@ export function attachTransport(
           actor,
           (data as Data<'player:watch'>).targetId,
           (data as Data<'player:watch'>).watching,
+        );
+      case 'team:set':
+        return setTeam(
+          state,
+          actor,
+          (data as Data<'team:set'>).targetId,
+          (data as Data<'team:set'>).team,
         );
       case 'host:presenter':
         return setPresenter(state, actor, (data as Data<'host:presenter'>).on, rng);

@@ -72,6 +72,7 @@ describe('message schemas', () => {
       'room:create',
       'room:join',
       'room:resume',
+      'team:set',
     ]);
   });
 });

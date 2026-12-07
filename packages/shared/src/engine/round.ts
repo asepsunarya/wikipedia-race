@@ -1,6 +1,7 @@
 import { normalizeTitle, sameTitle } from '../titles/titles.js';
 import { GRACE_MS, INTRO_MS, effectiveRoundConfig, pairKey } from './defaults.js';
 import { balapanPoints } from './scoring.js';
+import { completeTeams, roundTeams, roundWinner } from './teams.js';
 import type {
   ArticlePair,
   EngineResult,
@@ -23,7 +24,13 @@ function isGone(disconnectedAt: number | null, now: number): boolean {
 export function startBlockedReason(state: SessionState): RejectReason | null {
   if (state.phase !== 'lobby' && state.phase !== 'round-result') return 'wrong-phase';
   if (state.history.length >= state.settings.roundCount) return 'wrong-phase';
-  if (activePlayers(state).length === 0) return 'no-players';
+  const active = activePlayers(state);
+  if (active.length === 0) return 'no-players';
+  if (state.settings.mode === 'tim-lawan-tim') {
+    const teamOf = (id: PlayerId) => state.players.find((p) => p.id === id)?.team;
+    if (!(['a', 'b'] as const).every((team) => active.some((id) => teamOf(id) === team)))
+      return 'team-empty';
+  }
   return null;
 }
 
@@ -112,9 +119,8 @@ export function applyMove(
     arrivals: arrived ? [...round.arrivals, playerId] : round.arrivals,
   };
   const withMove = { ...state, round: next };
-  if (arrived && nobodyLeftToArrive(next)) {
-    return { ok: true, state: finishRound(withMove, 'complete', now), arrived };
-  }
+  const settled = arrived ? settledBy(withMove) : null;
+  if (settled !== null) return { ok: true, state: finishRound(withMove, settled, now), arrived };
   return { ok: true, state: withMove, arrived };
 }
 
@@ -139,6 +145,19 @@ function nobodyLeftToArrive(round: RoundState): boolean {
   return round.participants.every(
     (id) => round.dropped.includes(id) || round.arrivals.includes(id),
   );
+}
+
+/** How the round ends right now without the timer or the host, or null when it goes on. */
+function settledBy(state: SessionState): RoundOutcome['endedBy'] | null {
+  const round = state.round;
+  if (round === null) return null;
+  if (
+    state.settings.mode === 'tim-lawan-tim' &&
+    completeTeams(round, roundTeams(state, round)).length > 0
+  )
+    return 'complete';
+  if (!nobodyLeftToArrive(round)) return null;
+  return round.arrivals.length === 0 ? 'timeout' : 'complete';
 }
 
 function finishRound(
@@ -181,6 +200,10 @@ function finishRound(
     winner: null,
     teams: null,
   };
+  if (state.settings.mode === 'tim-lawan-tim') {
+    outcome.teams = roundTeams(state, round);
+    outcome.winner = roundWinner(round, outcome.teams);
+  }
   return { ...state, phase: 'round-result', history: [...state.history, outcome] };
 }
 
@@ -264,9 +287,8 @@ function dropGonePlayers(state: SessionState, now: number): SessionState {
 function endRoundIfDue(state: SessionState, now: number): SessionState {
   const round = state.round;
   if (state.phase !== 'playing' || round === null) return state;
-  if (nobodyLeftToArrive(round)) {
-    return finishRound(state, round.arrivals.length === 0 ? 'timeout' : 'complete', now);
-  }
+  const settled = settledBy(state);
+  if (settled !== null) return finishRound(state, settled, now);
   if (round.endsAt !== null && now >= round.endsAt) return finishRound(state, 'timeout', now);
   return state;
 }

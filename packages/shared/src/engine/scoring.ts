@@ -85,6 +85,18 @@ export function sessionResult(state: SessionState): SessionResult {
         rounds: state.history.length,
         timeLeftMs: state.history.reduce((sum, outcome) => sum + outcome.timeLeftMs, 0),
       };
+    case 'tim-lawan-tim': {
+      const wins = {
+        a: state.history.filter((outcome) => outcome.winner === 'a').length,
+        b: state.history.filter((outcome) => outcome.winner === 'b').length,
+      };
+      return {
+        mode: 'tim-lawan-tim',
+        wins,
+        draws: state.history.filter((outcome) => outcome.winner === 'draw').length,
+        winner: wins.a === wins.b ? 'draw' : wins.a > wins.b ? 'a' : 'b',
+      };
+    }
     default:
       throw new RangeError(`No session result for mode ${state.settings.mode} yet`);
   }

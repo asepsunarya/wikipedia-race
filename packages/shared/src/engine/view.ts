@@ -90,7 +90,7 @@ export type ClientView = {
 };
 
 const ROUND_PHASES: readonly Phase[] = ['intro', 'playing'];
-const SESSION_MODES: readonly Mode[] = ['balapan', 'tim-lawan-waktu'];
+const SESSION_MODES: readonly Mode[] = ['balapan', 'tim-lawan-waktu', 'tim-lawan-tim'];
 
 export function selectView(state: SessionState, viewerId: PlayerId, now: number): ClientView {
   const viewer = state.players.find((p) => p.id === viewerId);
@@ -117,7 +117,7 @@ export function selectView(state: SessionState, viewerId: PlayerId, now: number)
     })),
     settings: settingsView(state, isHost),
     startBlocked: startBlockedReason(state),
-    round: round === null ? null : roundView(round, viewerId, state.settings.mode),
+    round: round === null ? null : roundView(state, round, viewerId),
     outcomes: state.history,
     session: SESSION_MODES.includes(state.settings.mode) ? sessionResult(state) : null,
   };
@@ -135,8 +135,12 @@ function settingsView(state: SessionState, isHost: boolean): SettingsView {
   return { mode, roundCount, perRound, rounds: rounds.map(roundView), turnSec };
 }
 
-function roundView(round: RoundState, viewerId: PlayerId, mode: Mode): RoundView {
+function roundView(state: SessionState, round: RoundState, viewerId: PlayerId): RoundView {
+  const mode = state.settings.mode;
   const mine = round.travelers[viewerId];
+  const teamOf = (id: PlayerId): TeamId | null =>
+    state.players.find((p) => p.id === id)?.team ?? null;
+  const viewerTeam = teamOf(viewerId);
   return {
     index: round.index,
     difficulty: round.difficulty,
@@ -154,8 +158,11 @@ function roundView(round: RoundState, viewerId: PlayerId, mode: Mode): RoundView
       const route = traveler?.route ?? [];
       const own = id === viewerId;
       const arrived = traveler?.arrivedAt != null;
-      // In Tim Lawan Waktu the room works together: every article is open to everyone.
-      const sharedArticle = mode === 'tim-lawan-waktu';
+      // Tim Lawan Waktu works together: every article is open to everyone. In Tim Lawan Tim
+      // that holds for team-mates only; a viewer without a team sees both teams as opponents.
+      const sharedArticle =
+        mode === 'tim-lawan-waktu' ||
+        (mode === 'tim-lawan-tim' && viewerTeam !== null && teamOf(id) === viewerTeam);
       return {
         playerId: id,
         steps: Math.max(route.length - 1, 0),

@@ -438,6 +438,48 @@ describe('app', () => {
     });
   });
 
+  it('team:set moves players between teams and gates the start on both teams', async () => {
+    expect(await host.emit('team:set', { targetId: guestId, team: 'a' })).toEqual({
+      ok: false,
+      reason: 'wrong-phase',
+    });
+    expect(await host.emit('team:set', { targetId: guestId, team: 'c' })).toEqual({
+      ok: false,
+      reason: 'invalid-message',
+    });
+    expect(
+      await host.emit('host:settings', {
+        settings: { ...settingsWith(null), mode: 'tim-lawan-tim' },
+      }),
+    ).toEqual({ ok: true });
+    const split = await guest.viewWhere((v) => v.settings.mode === 'tim-lawan-tim');
+    expect(split.players.map((p) => p.team).sort()).toEqual(['a', 'b']);
+    expect(await stranger.emit('team:set', { targetId: guestId, team: 'a' })).toEqual({
+      ok: false,
+      reason: 'not-in-room',
+    });
+    expect(await guest.emit('team:set', { targetId: 'nobody', team: 'a' })).toEqual({
+      ok: false,
+      reason: 'unknown-player',
+    });
+    const hostId = split.players.find((p) => p.isHost)!.id;
+    expect(await guest.emit('team:set', { targetId: hostId, team: 'a' })).toEqual({
+      ok: false,
+      reason: 'not-host',
+    });
+    expect(await guest.emit('team:set', { targetId: guestId, team: 'a' })).toEqual({ ok: true });
+    expect(await host.emit('team:set', { targetId: hostId, team: 'a' })).toEqual({ ok: true });
+    expect(await host.emit('host:start', {})).toEqual({ ok: false, reason: 'team-empty' });
+    expect(await host.emit('team:set', { targetId: guestId, team: 'b' })).toEqual({ ok: true });
+    const ready = await guest.viewWhere((v) => v.startBlocked === null);
+    expect(ready.players.find((p) => p.id === guestId)!.team).toBe('b');
+    expect(await host.emit('host:start', {})).toEqual({ ok: true });
+    expect(await host.emit('team:set', { targetId: guestId, team: 'a' })).toEqual({
+      ok: false,
+      reason: 'wrong-phase',
+    });
+  });
+
   it('moves the host after the grace period', async () => {
     host.disconnect();
     await guest.viewWhere((v) => v.players[0]!.connected === false);

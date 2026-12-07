@@ -1,4 +1,5 @@
 import { MAX_PLAYERS, defaultSettings } from './defaults.js';
+import { assignTeams, smallerTeam } from './teams.js';
 import type {
   EngineResult,
   Phase,
@@ -46,12 +47,14 @@ export function addPlayer(
   state: SessionState,
   player: { id: PlayerId; name: string },
   now: number,
-  // Reserved for team assignment.
+  // Part of the common signature: seating a latecomer needs no randomness.
   _rng: Rng,
 ): EngineResult {
   if (state.players.filter((p) => p.role === 'player').length >= MAX_PLAYERS)
     return { ok: false, reason: 'room-full' };
-  return { ok: true, state: { ...state, players: [...state.players, newPlayer(player, now)] } };
+  const seated = newPlayer(player, now);
+  const team = state.settings.mode === 'tim-lawan-tim' ? smallerTeam(state.players) : null;
+  return { ok: true, state: { ...state, players: [...state.players, { ...seated, team }] } };
 }
 
 export function setConnected(
@@ -100,13 +103,15 @@ export function setPresenter(
   if ((actor.role === 'presenter') === on) return { ok: true, state };
   if (!on && state.players.filter((p) => p.role === 'player').length >= MAX_PLAYERS)
     return { ok: false, reason: 'room-full' };
+  const returningTeam =
+    !on && state.settings.mode === 'tim-lawan-tim' ? smallerTeam(state.players) : null;
   return {
     ok: true,
     state: {
       ...state,
       players: state.players.map((p) =>
         p.id === actorId
-          ? { ...p, role: on ? 'presenter' : 'player', watching: false, team: null }
+          ? { ...p, role: on ? 'presenter' : 'player', watching: false, team: returningTeam }
           : p,
       ),
     },
@@ -117,8 +122,7 @@ export function updateSettings(
   state: SessionState,
   actorId: PlayerId,
   settings: SessionSettings,
-  // Reserved for team re-assignment.
-  _rng: Rng,
+  rng: Rng,
 ): EngineResult {
   if (actorId !== state.hostId) return { ok: false, reason: 'not-host' };
   if (!SETTINGS_PHASES.includes(state.phase)) return { ok: false, reason: 'wrong-phase' };
@@ -132,7 +136,18 @@ export function updateSettings(
     const rounds = settings.rounds.map((round, i) =>
       i < state.history.length ? (state.settings.rounds[i] ?? round) : round,
     );
-    return { ok: true, state: { ...state, settings: { ...settings, rounds } } };
+    return withTeams(state, { ...settings, rounds }, rng);
   }
-  return { ok: true, state: { ...state, settings } };
+  return withTeams(state, settings, rng);
+}
+
+/** Entering Tim Lawan Tim splits the players into teams; leaving it clears them. */
+function withTeams(state: SessionState, settings: SessionSettings, rng: Rng): EngineResult {
+  const before = state.settings.mode === 'tim-lawan-tim';
+  const after = settings.mode === 'tim-lawan-tim';
+  if (before === after) return { ok: true, state: { ...state, settings } };
+  const players = after
+    ? assignTeams(state.players, rng)
+    : state.players.map((p) => ({ ...p, team: null }));
+  return { ok: true, state: { ...state, settings, players } };
 }

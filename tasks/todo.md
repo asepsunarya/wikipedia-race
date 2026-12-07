@@ -69,7 +69,7 @@ Setiap tugas baru selesai kalau `npm test`, `npm run lint`, dan
 - [x] **Task 14: Tim Lawan Waktu**
   - Diterima bila: ronde berhasil hanya jika semua pemain aktif sampai; pemain yang putus melewati masa tenggang tidak menghalangi; semua orang melihat artikel yang sedang dibuka tiap pemain.
   - Bukti: `npm test -- packages/shared/src/engine/tim-lawan-waktu.test.ts`, `npm run test:e2e -- --trace off e2e/tim-lawan-waktu.spec.ts`
-- [ ] **Task 15: Tim Lawan Tim — mesin**
+- [x] **Task 15: Tim Lawan Tim — mesin**
   - Diterima bila: ronde berakhir saat satu tim lengkap sampai; saat timer habis bagian anggota yang sampai menentukan pemenang, sama berarti seri; posisi lawan tidak pernah terkirim.
   - Bukti: `npm test -- packages/shared/src/engine/tim-lawan-tim.test.ts`
 - [ ] **Task 16: Tim Lawan Tim — layar**
