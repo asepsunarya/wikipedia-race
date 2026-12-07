@@ -84,6 +84,9 @@ function SettingsForm({ view }: { view: ClientView }) {
   // a newer choice. A refusal drops it and the panel falls back to the settings the server holds.
   const [draft, setDraft] = useState<SessionSettings | null>(null);
   const draftRef = useRef<SessionSettings | null>(null);
+  // The settings of the latest view. A change can be made by a callback from an earlier render,
+  // such as a pair whose check outlasted a view, so it reads them here rather than from its render.
+  const held = useRef(view.settings);
   const waiting = useRef(0);
 
   function keep(next: SessionSettings | null): void {
@@ -92,6 +95,7 @@ function SettingsForm({ view }: { view: ClientView }) {
   }
 
   useEffect(() => {
+    held.current = view.settings;
     if (waiting.current === 0) keep(null);
   }, [view.settings]);
 
@@ -102,7 +106,7 @@ function SettingsForm({ view }: { view: ClientView }) {
   }, [inFlight, view.settings]);
 
   async function change(edit: (s: SessionSettings) => SessionSettings): Promise<void> {
-    const next = edit(draftRef.current ?? toSettings(view.settings));
+    const next = edit(draftRef.current ?? toSettings(held.current));
     keep(next);
     waiting.current++;
     setInFlight(waiting.current);
