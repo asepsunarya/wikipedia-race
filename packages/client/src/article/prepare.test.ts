@@ -124,6 +124,27 @@ describe('prepareArticle', () => {
     expect(blocks).toEqual([expect.stringContaining('<img'), '<p>Isi</p>']);
   });
 
+  it('removes empty filler before a hatnote and after the first heading, keeping the hatnote', () => {
+    const doc = html(
+      '<div class="mw-parser-output"><link rel="mw-deduplicated-inline-style">' +
+        '<p class="mw-empty-elt">\n</p><div role="note" class="hatnote navigation-not-searchable">' +
+        'Untuk kegunaan lain, lihat <a href="/wiki/Beta" title="Beta">Beta</a>.</div>' +
+        '<p>Pembuka.</p><div class="mw-heading mw-heading2"><h2 id="Sejarah">Sejarah</h2></div>' +
+        '<p class="mw-empty-elt"></p><p> </p><p>Isi sejarah.</p></div>',
+    );
+    const blocks = [...doc.querySelectorAll('.mw-parser-output > *')].map(
+      (el) => el.className || el.tagName.toLowerCase(),
+    );
+    expect(blocks).toEqual([
+      'hatnote navigation-not-searchable',
+      'p',
+      'mw-heading mw-heading2',
+      'p',
+    ]);
+    expect(doc.querySelector('.hatnote')?.textContent).toBe('Untuk kegunaan lain, lihat Beta.');
+    expect(doc.querySelector('.mw-empty-elt')).toBeNull();
+  });
+
   it('wraps tables in a scroll container', () => {
     const doc = html('<table><tr><td>x</td></tr></table>');
     expect(doc.querySelector('div.wiki-scroll > table')).not.toBeNull();

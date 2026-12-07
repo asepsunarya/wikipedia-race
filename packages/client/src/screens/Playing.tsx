@@ -8,6 +8,7 @@ import { createNavigator } from '../article/navigator';
 import type { NavError, NavState, Navigator, ServerPosition } from '../article/navigator';
 import { Board } from '../components/Board';
 import { RelayPanel, relayRole } from '../components/RelayPanel';
+import { useScrollClearance } from '../components/scroll-clearance';
 import { ArrowLeftIcon, CheckIcon } from '../components/icons';
 import { LAST_SECONDS_MS, formatClock, useRemainingMs } from '../state/clock';
 import type { ClientAck } from '../state/connection';
@@ -136,7 +137,7 @@ function Breadcrumb({ trail }: { trail: string[] }) {
     if (el !== null) el.scrollLeft = el.scrollWidth;
   }, [trail]);
   return (
-    <nav ref={scroller} className="crumbs" aria-label={t.play.route}>
+    <nav ref={scroller} className="crumbs" aria-label={t.play.route} data-testid="trail">
       <ol data-testid="breadcrumb">
         {trail.map((title, index) => (
           <li key={index}>{title}</li>
@@ -219,8 +220,10 @@ function ReaderHead({
 }) {
   const { nav, navigator } = navigation;
   const previous = trail.at(-2);
+  const head = useRef<HTMLDivElement>(null);
+  useScrollClearance(head);
   return (
-    <div className="play-sticky">
+    <div className="play-sticky" ref={head}>
       <PlayBar round={round} steps={steps} />
       <div className="border-b border-line bg-paper">
         <div className="shell flex min-h-14 items-center gap-3 py-1">
@@ -296,6 +299,8 @@ function Reader({
 }) {
   const navigation = useNavigation(serverPosition, sendMove, me.route.length - 1, me.trail.at(-1));
   const { nav, navigator } = navigation;
+  const board = useRef<HTMLElement>(null);
+  useScrollClearance(board, 'bottom');
   return (
     <>
       <ReaderHead
@@ -309,6 +314,7 @@ function Reader({
         <ArticleColumn nav={nav} onFollow={(title) => void navigator?.follow(title)} />
         <aside className="play-aside">
           <Board
+            ref={board}
             rows={round.board}
             players={view.players}
             youId={view.you.id}
@@ -342,6 +348,8 @@ function RelayReader({
 }) {
   const navigation = useRelayNavigation(relay);
   const { nav, navigator } = navigation;
+  const dock = useRef<HTMLElement>(null);
+  useScrollClearance(dock, 'bottom');
   const send = useSession((s) => s.send);
   const clockOffsetMs = useSession((s) => s.clockOffsetMs);
   const you = view.you.id;
@@ -368,7 +376,7 @@ function RelayReader({
           onFollow={onFollow}
           mark={mine === undefined ? null : { title: mine.title, label: t.relay.yourSuggestion }}
         />
-        <aside className="play-aside relay-aside">
+        <aside className="play-aside relay-aside" ref={dock}>
           <RelayPanel
             relay={relay}
             players={view.players}

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import type { ClientView } from '@wiki-sprint/shared';
 import { FinalResult } from './screens/FinalResult';
@@ -83,12 +84,19 @@ export function App() {
   const view = useSession((s) => s.view);
   const inRoom = status === 'in-room' && view !== null;
   const presenting = inRoom && view.you.role === 'presenter';
+  const phase = inRoom ? view.phase : null;
+  // Every screen opens at its top, not where the one before it was scrolled to.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [status, phase]);
   return (
     <div className="flex min-h-dvh flex-col">
       {!presenting && <Header code={inRoom && view.phase !== 'lobby' ? view.code : null} />}
       <ConnectionBanner />
       <main
-        className={presenting ? 'flex flex-1 flex-col' : 'flex-1 pb-16'}
+        className={
+          presenting ? 'flex flex-1 flex-col' : 'flex-1 pb-16 max-lg:has-[.relay-aside]:pb-0'
+        }
         data-phase={inRoom ? view.phase : undefined}
       >
         {status === 'home' && <Home />}

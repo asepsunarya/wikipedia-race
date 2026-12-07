@@ -24,7 +24,7 @@ export type SessionStore = {
   joinRoom(code: string, name: string): Promise<void>;
   /**
    * Sends a room message; a failure shows a notice, worded by `explain` when given, unless
-   * `quiet`, when the caller explains it.
+   * `quiet`, when the caller explains it. A room that is gone sends the player home either way.
    */
   send(
     name: ClientMessageName,
@@ -75,6 +75,13 @@ export const useSession = create<SessionStore>()((set, get) => {
     showUrl('./');
   }
 
+  /** The seat is gone: drops its credentials and returns to the home screen with the reason. */
+  function leaveRoom(reason: FailureReason, invite: string | null): void {
+    clearCredentials();
+    set({ status: 'home', view: null, invite });
+    fail(reason);
+  }
+
   async function enter(ack: ClientJoinAck, name: string): Promise<void> {
     if (!ack.ok) {
       fail(ack.reason);
@@ -107,10 +114,10 @@ export const useSession = create<SessionStore>()((set, get) => {
     },
 
     async send(name, payload, opts = {}) {
-      if (opts.quiet) return request<Ack>(activeSocket(), name, payload);
-      set({ notice: null });
+      if (!opts.quiet) set({ notice: null });
       const ack = await request<Ack>(activeSocket(), name, payload);
-      if (!ack.ok) set({ notice: (opts.explain ?? noticeText)(ack.reason) });
+      if (!ack.ok && ack.reason === 'room-not-found') leaveRoom(ack.reason, null);
+      else if (!ack.ok && !opts.quiet) set({ notice: (opts.explain ?? noticeText)(ack.reason) });
       return ack;
     },
 
@@ -126,10 +133,7 @@ export const useSession = create<SessionStore>()((set, get) => {
         set({ invite: null });
         return;
       }
-      if (ack.reason === 'offline') return;
-      clearCredentials();
-      set({ status: 'home', view: null, invite: credentials.code });
-      fail(ack.reason);
+      if (ack.reason !== 'offline') leaveRoom(ack.reason, credentials.code);
     },
 
     explainTurnOver() {

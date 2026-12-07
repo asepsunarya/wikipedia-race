@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { BoardRow, PlayerView } from '@wiki-sprint/shared';
 import { t } from '../text/id';
 import { CheckIcon } from './icons';
@@ -65,6 +65,7 @@ export function Board({
   docked = false,
   showArticles = false,
   byTeam = false,
+  ref,
   children,
 }: {
   rows: BoardRow[];
@@ -73,6 +74,7 @@ export function Board({
   docked?: boolean;
   showArticles?: boolean;
   byTeam?: boolean;
+  ref?: Ref<HTMLElement>;
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -97,6 +99,7 @@ export function Board({
   );
   return (
     <section
+      ref={ref}
       data-testid="board"
       aria-label={t.board.heading}
       className={docked ? `board-dock${open ? ' is-open' : ''}` : undefined}

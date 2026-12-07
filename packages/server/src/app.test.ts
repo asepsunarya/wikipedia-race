@@ -221,6 +221,17 @@ describe('app', () => {
     expect(guestRoute()).toEqual(['Alfa', 'Beta']);
   });
 
+  it('answers the next move with room-not-found once the room was swept mid-round', async () => {
+    await startPlaying();
+    clock.now += ROOM_IDLE_MS;
+    app.sweep();
+    expect(app.rooms.get(code)).toBeUndefined();
+    expect(await guest.emit('move', { via: 'link', toTitle: 'Beta', round: 0, step: 0 })).toEqual({
+      ok: false,
+      reason: 'room-not-found',
+    });
+  });
+
   it('a second Back with the old step pops the trail once', async () => {
     await startPlaying();
     await guest.emit('move', { via: 'link', toTitle: 'Beta', round: 0, step: 0 });

@@ -1280,8 +1280,15 @@
     vertical-align: 1px;
   }
 
-  /* On a phone the turn and the suggestions stay at the bottom of the screen while reading. */
+  /*
+   * On a phone the turn and the suggestions stay at the bottom of the screen while reading; at
+   * the end of the article the dock closes the page, with no empty strip below it.
+   */
   @media (max-width: 1023px) {
+    .play-grid:has(> .relay-aside) {
+      padding-bottom: 0;
+    }
+
     .relay-aside {
       position: sticky;
       bottom: 0;

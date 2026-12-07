@@ -90,7 +90,7 @@ Setiap tugas baru selesai kalau `npm test`, `npm run lint`, dan
 
 ## Tahap 8: ketahanan dan penutup
 
-- [ ] **Task 19: Muat ulang, ponsel, dan keadaan gagal**
+- [x] **Task 19: Muat ulang, ponsel, dan keadaan gagal**
   - Diterima bila: muat ulang di tengah ronde mengembalikan artikel, rute, langkah, dan sisa waktu; pada lebar 360 px tidak ada gulir ke samping dan tujuan, timer, serta langkah selalu terlihat.
   - Bukti: `npm run test:e2e -- --trace off e2e/resilience.spec.ts`
 - [ ] **Task 20: Dokumen dan verifikasi akhir**

@@ -1,10 +1,10 @@
-import { useEffect, useRef } from 'react';
-import type { RefObject } from 'react';
+import { useRef } from 'react';
 import { articleUrl } from '@wiki-sprint/shared';
 import type { ClientView, PlayerId, RoundOutcome, TeamId } from '@wiki-sprint/shared';
 import { playerName } from '../components/Board';
 import { PresenterChoice } from '../components/PresenterChoice';
 import { TEAMS, TeamHead, TeamMarker } from '../components/Team';
+import { useScrollClearance } from '../components/scroll-clearance';
 import { formatClock } from '../state/clock';
 import { useSession } from '../state/store';
 import { t } from '../text/id';
@@ -259,31 +259,6 @@ function Lineup({ view }: { view: ClientView }) {
       <TeamColumns view={view} onSetTeam={setTeam} />
     </section>
   );
-}
-
-/**
- * While `ref` is stuck to the top of the page, pads the page's scroll area by its height, so a
- * control that gets keyboard focus scrolls into view below it instead of under it.
- */
-function useScrollClearance(ref: RefObject<HTMLElement | null>): void {
-  useEffect(() => {
-    const el = ref.current;
-    if (el === null) return;
-    const root = document.documentElement;
-    const update = (): void => {
-      const stuck = getComputedStyle(el).position === 'sticky';
-      root.style.scrollPaddingTop = stuck ? `${el.offsetHeight}px` : '';
-    };
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    window.addEventListener('resize', update);
-    update();
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', update);
-      root.style.scrollPaddingTop = '';
-    };
-  }, [ref]);
 }
 
 export function RoundResult({ view }: { view: ClientView }) {

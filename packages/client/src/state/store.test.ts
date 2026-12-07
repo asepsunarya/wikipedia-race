@@ -153,6 +153,32 @@ describe('session store connection', () => {
     expect(location.search).toBe('');
     expect('forgetInvite' in useSession.getState()).toBe(false);
   });
+
+  it.each([
+    ['a room action', false],
+    ['a quiet move', true],
+  ])('sends the player home when %s finds the room gone', async (_case, quiet) => {
+    const { startSession, useSession, saveCredentials, loadCredentials, t } = await load();
+    saveCredentials({ code: 'K7QM', playerId: 'p1', secret: 's' });
+    history.replaceState(null, '', '/?room=K7QM');
+    const fake = fakeSocket((name) =>
+      name === 'room:resume' ? { ok: true } : { ok: false, reason: 'room-not-found' },
+    );
+    startSession(fake.socket);
+    fake.setConnected(true);
+    fake.receive({ serverNow: 0, phase: 'playing', round: null });
+    expect(useSession.getState().status).toBe('in-room');
+    const ack = await useSession.getState().send('move', {}, { quiet });
+    expect(ack).toEqual({ ok: false, reason: 'room-not-found' });
+    expect(useSession.getState()).toMatchObject({
+      status: 'home',
+      view: null,
+      invite: null,
+      notice: t.notice.roomNotFound,
+    });
+    expect(loadCredentials()).toBeNull();
+    expect(location.search).toBe('');
+  });
 });
 
 describe('the relay turn-over notice', () => {
