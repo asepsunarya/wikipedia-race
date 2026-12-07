@@ -78,6 +78,7 @@ test('reloading in the lobby keeps the same player', async ({ browser }) => {
 
 test('stale credentials for a dead room are dropped on load', async ({ page }) => {
   await page.goto('./');
+  await waitUntilOnline(page);
   await page.evaluate(() =>
     sessionStorage.setItem(
       'wiki-sprint:room',
