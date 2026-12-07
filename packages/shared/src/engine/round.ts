@@ -1,7 +1,7 @@
 import { normalizeTitle, sameTitle } from '../titles/titles.js';
 import { GRACE_MS, INTRO_MS, effectiveRoundConfig, pairKey } from './defaults.js';
 import { balapanPoints } from './scoring.js';
-import { moveRelay, passTurn, planRelay, relayStarted } from './relay.js';
+import { moveRelay, passTurn, planRelay } from './relay.js';
 import { completeTeams, roundTeams, roundWinner } from './teams.js';
 import { travel } from './travel.js';
 import type {
@@ -284,11 +284,11 @@ function startPlaying(state: SessionState, now: number): SessionState {
   return {
     ...state,
     phase: 'playing',
-    round: relayStarted(state, {
+    round: {
       ...round,
       startedAt: round.introEndsAt,
       endsAt: round.introEndsAt + round.timerSec * 1000,
-    }),
+    },
   };
 }
 

@@ -161,6 +161,51 @@ describe('Estafet', () => {
     ).toBe(y);
   });
 
+  describe('a passed turn gets a full deadline from the moment it passes', () => {
+    const TEN = { settings: { mode: 'estafet', turnSec: 10 } } as const;
+
+    function outage(reconnecting: 'holder' | 'other') {
+      let s = playing(['A', 'B', 'C'], TEN);
+      const [first] = s.round!.relay!.turnOrder as [string, string, string];
+      s = ok(applyMove(s, first, { via: 'link', toTitle: 'Beta' }, NOW)).state;
+      const [, second, third] = s.round!.relay!.turnOrder as [string, string, string];
+      const everyone = [first, second, third];
+      for (const id of everyone) s = setConnected(s, id, false, NOW + 11_000);
+      s = tick(s, NOW + 12_500);
+      const back = NOW + 26_000;
+      const returning = reconnecting === 'holder' ? second : third;
+      return { s: tick(setConnected(s, returning, true, back), back), back, second, third };
+    }
+
+    it.each(['holder', 'other'] as const)(
+      'a room that comes back (%s first) gets a full turn that lasts',
+      (who) => {
+        const { s, back, second, third } = outage(who);
+        expect(holder(s)).toBe(who === 'holder' ? second : third);
+        expect(s.round!.relay!.turnEndsAt).toBe(back + 10_000);
+        expect(holder(tick(s, back + 250))).toBe(holder(s));
+      },
+    );
+
+    it('a late tick passes the turn once and gives a full turn from that tick', () => {
+      const s = playing(['A', 'B', 'C'], TEN);
+      const late = START + 12_000 + 35_000;
+      const next = tick(s, late);
+      expect(holder(next)).toBe(s.round!.relay!.turnOrder[1]);
+      expect(next.round!.relay!.turnEndsAt).toBe(late + 10_000);
+    });
+
+    it('the only eligible player keeps the turn with a fresh deadline', () => {
+      let s = playing(['A', 'B'], TEN);
+      const [first, second] = s.round!.relay!.turnOrder as [string, string];
+      s = setConnected(s, second, false, NOW);
+      const at = START + 12_000;
+      const next = tick(s, at);
+      expect(holder(next)).toBe(first);
+      expect(next.round!.relay!.turnEndsAt).toBe(at + 10_000);
+    });
+  });
+
   it('reaching the target succeeds; the timer fails the round; an empty room fails it', () => {
     let s = playing(['A'], EST);
     for (const title of ['Beta', 'Delta'])

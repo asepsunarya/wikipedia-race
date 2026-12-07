@@ -67,18 +67,6 @@ export function planRelay(
   };
 }
 
-/** The relay's first turn starts when the round does, which is when the intro ends. */
-export function relayStarted(state: SessionState, round: RoundState): RoundState {
-  if (round.relay === null) return round;
-  return {
-    ...round,
-    relay: {
-      ...round.relay,
-      turnEndsAt: firstTurnEndsAt(round.introEndsAt, state.settings.turnSec),
-    },
-  };
-}
-
 function canHoldTurn(state: SessionState, round: RoundState, id: PlayerId): boolean {
   const player = state.players.find((p) => p.id === id);
   return (
@@ -150,6 +138,7 @@ export function suggest(state: SessionState, playerId: PlayerId, title: string):
 /**
  * A turn passes when its holder can no longer play (the next holder gets a full turn)
  * or when it runs out (no step is counted, and the time is not extended for loading).
+ * Either way the new holder gets a full turn from the moment the server passes it.
  */
 export function passTurn(state: SessionState, now: number): SessionState {
   const round = state.round;
@@ -169,7 +158,7 @@ export function passTurn(state: SessionState, now: number): SessionState {
     ...state,
     round: {
       ...round,
-      relay: { ...relay, turnIndex: next, turnEndsAt: relay.turnEndsAt + turnMs },
+      relay: { ...relay, turnIndex: next, turnEndsAt: now + turnMs },
     },
   };
 }
