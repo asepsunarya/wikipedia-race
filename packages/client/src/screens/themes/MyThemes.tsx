@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { UserThemeDetail, UserThemeSummary } from '@wiki-sprint/shared';
+import { ThemeTile, userThemeLook } from '../../components/ThemeIcon';
 import { deleteUserTheme, listUserThemes, loadUserTheme } from '../../state/user-themes';
 import { t } from '../../text/id';
 import { ThemeEditor } from './ThemeEditor';
@@ -48,7 +49,8 @@ function ThemeRow({
 
   return (
     <li className="theme-row" data-testid="my-theme">
-      <div className="min-w-0">
+      <ThemeTile look={userThemeLook(theme.id, theme.icon)} />
+      <div className="theme-row-words">
         <p className="theme-row-name">{theme.name}</p>
         {theme.description !== '' && <p className="theme-row-text">{theme.description}</p>}
         <p className="hint">{t.themes.articleCount(theme.articleCount)}</p>

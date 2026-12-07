@@ -94,6 +94,36 @@ describe('database', () => {
     db.close();
   });
 
+  it('gives the themes of a database of the second version the default icon', () => {
+    const path = join(tempDir(), 'game.db');
+    const old = new DatabaseSync(path);
+    expect(migrate(old, MIGRATIONS.slice(0, 2))).toBe(2);
+    old.exec(`
+      INSERT INTO users (id, google_sub, email, name, created_at, last_login_at)
+        VALUES ('u1', 's1', 'a@b.id', 'Rani', 1, 1);
+      INSERT INTO themes (id, owner_user_id, name, description, articles, created_at, updated_at)
+        VALUES ('t1', 'u1', 'Lama', 'Dibuat sebelum ada ikon.', '["Alfa"]', 2, 2);
+      INSERT INTO themes
+        (id, owner_user_id, name, description, articles, created_at, updated_at, deleted_at)
+        VALUES ('t2', 'u1', 'Terhapus', '', '[]', 3, 3, 4);
+    `);
+    old.close();
+
+    const db = openDatabase(path);
+    expect(schemaVersion(db)).toBe(3);
+    expect(db.prepare('SELECT id, name, articles, icon, deleted_at FROM themes').all()).toEqual([
+      { id: 't1', name: 'Lama', articles: '["Alfa"]', icon: 'buku', deleted_at: null },
+      { id: 't2', name: 'Terhapus', articles: '[]', icon: 'buku', deleted_at: 4 },
+    ]);
+    db.prepare("UPDATE themes SET icon = 'roket' WHERE id = 't1'").run();
+    expect(() => db.prepare("UPDATE themes SET icon = NULL WHERE id = 't1'").run()).toThrow();
+    db.prepare(
+      "INSERT INTO themes (id, owner_user_id, name, description, articles, created_at, updated_at) VALUES ('t3', 'u1', 'Baru', '', '[]', 5, 5)",
+    ).run();
+    expect(db.prepare("SELECT icon FROM themes WHERE id = 't3'").get()).toEqual({ icon: 'buku' });
+    db.close();
+  });
+
   it('keeps the version where it was when a step fails', () => {
     const db = openDatabase(MEMORY_DATABASE);
     const broken = [

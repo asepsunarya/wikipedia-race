@@ -56,7 +56,7 @@ function setUp(articles: string[] = ARTICLES): {
   );
   const id = themes.create(
     'owner',
-    { name: 'Huruf Yunani', description: 'Delapan huruf.', articles },
+    { name: 'Huruf Yunani', description: 'Delapan huruf.', articles, icon: 'bintang' },
     10,
   )!;
   return { db, themes, source: combinedThemes(BUILTINS, themes.source()), id };
@@ -204,13 +204,29 @@ describe('themes made by people', () => {
   it('reads the theme anew each time: an edit shows at once, a deleted theme is gone', () => {
     const { source, themes, id } = setUp();
     const fewer = ARTICLES.map((title) => `${title} baru`);
-    themes.update(id, { name: 'Nama baru', description: '', articles: fewer }, 20);
+    themes.update(id, { name: 'Nama baru', description: '', articles: fewer, icon: 'roket' }, 20);
     expect(source.get(id)).toMatchObject({ name: 'Nama baru', articles: fewer });
     expect(pickThemePair(source, id, 'hard', [], lcg(1))!.start).toMatch(/ baru$/);
     themes.remove(id, 30);
     expect(source.get(id)).toBeUndefined();
     expect(source.pairs(id, 'medium')).toEqual([]);
     expect(pickThemePair(source, id, 'medium', [], lcg(1))).toBeNull();
+  });
+
+  it('keeps the icon its maker chose, and shows the default for one the table cannot name', () => {
+    const { db, themes, id } = setUp();
+    expect(themes.find(id, null)!.icon).toBe('bintang');
+    expect(themes.list({ search: '', ownerId: null, viewerId: null, cursor: null }).themes).toEqual(
+      [expect.objectContaining({ id, icon: 'bintang' })],
+    );
+    themes.update(
+      id,
+      { name: 'Huruf Yunani', description: '', articles: ARTICLES, icon: 'roket' },
+      20,
+    );
+    expect(themes.find(id, null)!.icon).toBe('roket');
+    db.prepare("UPDATE themes SET icon = 'tidak-ada'").run();
+    expect(themes.find(id, null)!.icon).toBe('buku');
   });
 
   it('does not offer a theme whose stored articles fell below the minimum', () => {

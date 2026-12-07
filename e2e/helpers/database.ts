@@ -58,13 +58,13 @@ export async function signInAs(
 /** A theme as its owner would have saved it; the id a room names it by is returned. */
 export function seedTheme(
   ownerId: string,
-  theme: { name: string; description: string; articles: string[] },
+  theme: { name: string; description: string; articles: string[]; icon?: string },
 ): string {
   const key = randomUUID();
   withDatabase((db) =>
     db
       .prepare(
-        'INSERT INTO themes (id, owner_user_id, name, description, articles, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO themes (id, owner_user_id, name, description, articles, icon, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       )
       .run(
         key,
@@ -72,6 +72,7 @@ export function seedTheme(
         theme.name,
         theme.description,
         JSON.stringify(theme.articles),
+        theme.icon ?? 'buku',
         Date.now(),
         Date.now(),
       ),

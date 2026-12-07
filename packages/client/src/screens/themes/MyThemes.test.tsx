@@ -2,7 +2,8 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { UserThemeDetail } from '@wiki-sprint/shared';
+import { THEME_ICONS } from '@wiki-sprint/shared';
+import type { ThemeIcon, UserThemeDetail } from '@wiki-sprint/shared';
 import { t } from '../../text/id';
 import { MyThemes } from './MyThemes';
 
@@ -25,13 +26,19 @@ let wikipediaDown = false;
 /** While set, article lookups wait here until the test lets them through. */
 let heldLookups: (() => void)[] | null = null;
 
-function detail(name: string, articles = EIGHT, description = ''): UserThemeDetail {
+function detail(
+  name: string,
+  articles = EIGHT,
+  description = '',
+  icon: ThemeIcon = 'buku',
+): UserThemeDetail {
   return {
     id: `u:00000000-0000-4000-8000-${String(stored.length).padStart(12, '0')}`,
     name,
     description,
     articleCount: articles.length,
     owner: 'Rani Wijaya',
+    icon,
     mine: true,
     articles,
   };
@@ -70,7 +77,12 @@ async function server(input: URL | string, init: RequestInit = {}): Promise<Resp
     stored = stored.filter((theme) => theme.id !== id);
     return new Response(null, { status: 204 });
   }
-  const input_ = body as { name: string; description: string; articles: string[] };
+  const input_ = body as {
+    name: string;
+    description: string;
+    articles: string[];
+    icon: ThemeIcon;
+  };
   const saved = {
     ...(found ?? detail(input_.name)),
     ...input_,
@@ -133,6 +145,21 @@ async function open() {
     alerts: () =>
       [...container.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent),
     editor: () => container.querySelector('[data-testid="theme-editor"]'),
+    icons: () => [
+      ...container.querySelectorAll<HTMLInputElement>('[data-testid="icon-picker"] input'),
+    ],
+    pickIcon: (label: string) =>
+      act(async () =>
+        container
+          .querySelector<HTMLInputElement>(
+            `[data-testid="icon-picker"] input[aria-label="${label}"]`,
+          )!
+          .click(),
+      ),
+    rowIcons: () =>
+      [...container.querySelectorAll<HTMLElement>('[data-testid="my-theme"] .theme-tile')].map(
+        (tile) => tile.dataset.icon,
+      ),
   };
 }
 
@@ -337,7 +364,12 @@ describe('Tema saya', () => {
         method: 'POST',
         path: 'api/themes',
         headers: { 'X-Wiki-Sprint': '1', 'Content-Type': 'application/json' },
-        body: { name: 'Huruf Yunani', description: 'Delapan huruf.', articles: EIGHT },
+        body: {
+          name: 'Huruf Yunani',
+          description: 'Delapan huruf.',
+          articles: EIGHT,
+          icon: 'buku',
+        },
       },
     ]);
     expect(page.editor()).toBeNull();
@@ -366,6 +398,51 @@ describe('Tema saya', () => {
       },
     ]);
     expect(page.rows()).toEqual(['Huruf']);
+  });
+
+  it('offers every icon by name with the book chosen, and saves the one picked', async () => {
+    const page = await open();
+    await page.click(t.themes.create);
+    const picker = page.container.querySelector('[data-testid="icon-picker"]')!;
+    expect(picker.querySelector('legend')!.textContent).toBe('Ikon');
+    expect(page.icons().map((input) => input.value)).toEqual([...THEME_ICONS]);
+    expect(page.icons().map((input) => input.getAttribute('aria-label'))).toEqual(
+      THEME_ICONS.map((icon) => t.themes.icons[icon]),
+    );
+    expect(new Set(Object.values(t.themes.icons)).size).toBe(THEME_ICONS.length);
+    expect(new Set(page.icons().map((input) => input.name)).size).toBe(1);
+    expect(page.icons().filter((input) => input.checked)).toEqual([
+      page.icons().find((input) => input.value === 'buku'),
+    ]);
+
+    await page.type(t.themes.name, 'Huruf Yunani');
+    for (const title of EIGHT) await page.add(title);
+    await page.pickIcon('Roket');
+    expect(
+      page
+        .icons()
+        .filter((input) => input.checked)
+        .map((input) => input.value),
+    ).toEqual(['roket']);
+    await page.click(t.themes.save);
+    expect(writes()).toMatchObject([{ method: 'POST', body: { icon: 'roket' } }]);
+    expect(page.rowIcons()).toEqual(['roket']);
+  });
+
+  it('opens a theme with its icon chosen, and keeps it when something else is changed', async () => {
+    stored = [detail('Huruf Yunani', EIGHT, '', 'bintang')];
+    const page = await open();
+    expect(page.rowIcons()).toEqual(['bintang']);
+    await page.click(t.themes.editLabel('Huruf Yunani'));
+    expect(
+      page
+        .icons()
+        .filter((input) => input.checked)
+        .map((input) => input.value),
+    ).toEqual(['bintang']);
+    await page.type(t.themes.name, 'Huruf');
+    await page.click(t.themes.save);
+    expect(writes()).toMatchObject([{ method: 'PUT', body: { name: 'Huruf', icon: 'bintang' } }]);
   });
 
   it.each([

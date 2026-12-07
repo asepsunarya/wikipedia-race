@@ -133,9 +133,33 @@ describe('theme routes', () => {
         description: 'Makanan daerah.',
         articleCount: USER_THEME_MIN_ARTICLES,
         owner: 'Rani',
+        icon: 'buku',
         mine: true,
         articles: ['Nasi goreng', ...titles(USER_THEME_MIN_ARTICLES - 1)],
       });
+    });
+
+    it('keeps the icon sent with a theme, and gives the default to a theme sent without one', async () => {
+      await start();
+      const rani = signedIn('Rani');
+      const withIcon = await send('POST', '', {
+        cookie: rani.cookie,
+        body: theme({ icon: 'roket' }),
+      });
+      expect([withIcon.statusCode, withIcon.json()]).toEqual([
+        201,
+        expect.objectContaining({ icon: 'roket' }),
+      ]);
+      const id = await create(rani, { name: 'Tanpa ikon' });
+      expect((await send('GET', `/${id}`)).json()).toMatchObject({ icon: 'buku' });
+      expect((await list()).themes.map((item) => [item.name, item.icon])).toEqual([
+        ['Tanpa ikon', 'buku'],
+        ['Kuliner Nusantara', 'roket'],
+      ]);
+      expect(app.storage!.prepare('SELECT icon FROM themes ORDER BY created_at').all()).toEqual([
+        { icon: 'roket' },
+        { icon: 'buku' },
+      ]);
     });
 
     it.each([
@@ -148,6 +172,9 @@ describe('theme routes', () => {
       ['a description of 121 characters', { description: 'd'.repeat(121) }, 'description-length'],
       ['a description with a hidden character', { description: 'a​b' }, 'description-characters'],
       ['no description', { description: undefined }, 'shape'],
+      ['an icon that is not in the set', { icon: 'naga' }, 'shape'],
+      ['an icon that is not text', { icon: 7 }, 'shape'],
+      ['an icon spelled in capitals', { icon: 'Roket' }, 'shape'],
       ['seven articles', { articles: titles(7) }, 'articles-count'],
       ['61 articles', { articles: titles(USER_THEME_MAX_ARTICLES + 1) }, 'articles-count'],
       ['articles that are not a list', { articles: 'Alfa' }, 'articles-count'],
@@ -310,7 +337,12 @@ describe('theme routes', () => {
       clock.now += 5_000;
       const changed = await send('PUT', `/${id}`, {
         cookie: rani.cookie,
-        body: theme({ name: 'Kuliner Jawa', description: '', articles: titles(9, 'Masakan') }),
+        body: theme({
+          name: 'Kuliner Jawa',
+          description: '',
+          articles: titles(9, 'Masakan'),
+          icon: 'makanan',
+        }),
       });
       expect(changed.statusCode).toBe(200);
       expect(changed.json()).toMatchObject({
@@ -318,6 +350,7 @@ describe('theme routes', () => {
         name: 'Kuliner Jawa',
         description: '',
         articleCount: 9,
+        icon: 'makanan',
         mine: true,
         articles: titles(9, 'Masakan'),
       });
@@ -328,7 +361,18 @@ describe('theme routes', () => {
         body: theme({ articles: titles(7) }),
       });
       expect(invalid.json()).toEqual({ error: 'invalid', problem: 'articles-count' });
-      expect(((await send('GET', `/${id}`)).json() as UserThemeDetail).articleCount).toBe(9);
+      const unknownIcon = await send('PUT', `/${id}`, {
+        cookie: rani.cookie,
+        body: theme({ icon: 'naga' }),
+      });
+      expect([unknownIcon.statusCode, unknownIcon.json()]).toEqual([
+        400,
+        { error: 'invalid', problem: 'shape' },
+      ]);
+      expect((await send('GET', `/${id}`)).json()).toMatchObject({
+        articleCount: 9,
+        icon: 'makanan',
+      });
     });
 
     it('lets the owner delete a theme, and nobody else who is not an admin', async () => {
@@ -417,6 +461,7 @@ describe('theme routes', () => {
             description: '',
             articleCount: 8,
             owner: 'Bimo',
+            icon: 'buku',
             mine: false,
           },
           {
@@ -425,6 +470,7 @@ describe('theme routes', () => {
             description: 'Makanan dari berbagai daerah.',
             articleCount: 8,
             owner: 'Rani',
+            icon: 'buku',
             mine: false,
           },
         ],

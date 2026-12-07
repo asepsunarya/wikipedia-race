@@ -16,6 +16,35 @@ export const USER_THEMES_PER_USER = 30;
 export const USER_THEMES_PAGE_SIZE = 20;
 export const USER_THEME_SEARCH_MAX_CHARS = 40;
 
+/**
+ * The pictures a theme may carry on its card: one per built-in theme, and a few general ones.
+ * The client draws a glyph for each; the list only ever grows, because stored themes name them.
+ */
+export const THEME_ICONS = [
+  'campuran',
+  'geografi',
+  'tokoh',
+  'makanan',
+  'sains',
+  'sejarah',
+  'olahraga',
+  'budaya',
+  'teknologi',
+  'alam',
+  'bintang',
+  'buku',
+  'musik',
+  'film',
+  'hati',
+  'bendera',
+  'jejak',
+  'roket',
+] as const;
+export const themeIconSchema = z.enum(THEME_ICONS);
+export type ThemeIcon = z.infer<typeof themeIconSchema>;
+/** The icon of a theme whose maker chose none, or sent it from a page older than the icons. */
+export const DEFAULT_THEME_ICON: ThemeIcon = 'buku';
+
 /** Far more than any field may hold once tidied; text past it is not read at all. */
 const RAW_MAX_CHARS = 1024;
 /** Control and format characters: invisible, and some reverse or hide the text around them. */
@@ -124,6 +153,7 @@ export const userThemeInputSchema = z.object({
       (titles) => new Set(titles).size === titles.length,
       'articles-duplicate' satisfies UserThemeProblem,
     ),
+  icon: themeIconSchema.default(DEFAULT_THEME_ICON),
 });
 
 export type UserThemeInput = z.infer<typeof userThemeInputSchema>;
@@ -151,6 +181,8 @@ export const userThemeSummarySchema = z.object({
   description: z.string(),
   articleCount: z.number(),
   owner: z.string(),
+  /** An icon this page does not know, from a newer server, is shown as the default one. */
+  icon: themeIconSchema.catch(DEFAULT_THEME_ICON),
   /** The person asking made this theme. */
   mine: z.boolean(),
 });

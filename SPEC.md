@@ -537,7 +537,7 @@ ronde yang belum dimainkan).
 | Pengaturan | Pilihan | Bawaan |
 |---|---|---|
 | Mode | Balapan, Tim Lawan Waktu, Estafet, Tim Lawan Tim | Balapan |
-| Tema (satu untuk seluruh sesi) | Campuran, atau salah satu tema bawaan | Campuran |
+| Tema (satu untuk seluruh sesi) | Campuran, salah satu tema bawaan, atau tema buatan pengguna | Campuran |
 | Jumlah ronde | 1 sampai 10 | 3 |
 | Cara mengatur | Sama untuk semua ronde, atau atur per ronde | Sama untuk semua |
 | Kesulitan (per ronde) | Easy, Medium, Hard, Professional | Medium |
@@ -646,6 +646,33 @@ pasangan diambil dari daftar umum, seperti sebelum tema ada.
   Minuman · 3 ronde"). Daftar tema yang bisa dipilih (id, nama, keterangan,
   jumlah artikel) dikirim server saat browser tersambung; pasangannya tidak
   pernah dikirim ke browser.
+- **Memilih tema (host).** Di panel pengaturan, juga di antara ronde, bidang
+  "Tema" menampilkan tema yang sedang dipakai sebagai kartu kecil: ikon, nama,
+  dan satu baris isi (keterangan dan jumlah artikel, atau "Pasangan acak
+  diambil dari semua topik." untuk Campuran), dengan tombol "Ganti tema".
+  Catatan yang bergantung pada pilihan tetap di bawah kartu itu. Tombol itu
+  membuka dialog "Pilih tema": dialog modal yang menahan fokus di dalamnya,
+  ditutup dengan Escape atau tombol "Tutup", lalu mengembalikan fokus ke
+  tombol "Ganti tema"; halaman di belakangnya tidak bergulir dan tertutup
+  warna rata. Di layar selebar 640px atau kurang dialog memenuhi layar; di
+  layar lebih lebar ia berupa panel di tengah (paling lebar 880px, paling
+  tinggi 85% tinggi layar) yang isinya bergulir di dalam. Lobi di perangkat
+  presenter memakai dialog yang sama.
+- Dialog punya dua tab: "Tema bawaan" dan "Buatan pengguna" (tab kedua, dan
+  deretan tabnya, tidak ada bila server tanpa penyimpanan). Tab "Tema bawaan"
+  berisi kartu Campuran lalu kartu tiap tema bawaan, dua per baris di ponsel
+  dan tiga atau empat di layar lebih lebar. Tiap kartu berisi ikon di petak
+  berwarna, nama, keterangan, dan jumlah artikel. Kartu tema yang sedang
+  dipakai diberi bingkai kuning dan tanda centang. Menekan sebuah kartu
+  memilih tema itu, menutup dialog, dan mengirim pengaturan seperti perubahan
+  lain di panel.
+- **Ikon.** Ikon adalah gambar garis satu warna yang digambar di klien, bukan
+  dari pustaka, dan hanya hiasan (nama tema selalu ada di sampingnya). Ada 18:
+  sepuluh untuk Campuran dan tema bawaan (acak, peta, tokoh, mangkuk, labu
+  kimia, candi, bola, topeng, cip, daun) dan delapan umum (bintang, buku, not
+  musik, film, hati, bendera, jejak kaki hewan, roket). Ikon dan warna petak
+  tema bawaan ditentukan klien dari id temanya, jadi peristiwa `hello` tidak
+  berubah; tema bawaan yang id-nya belum dikenal klien memakai ikon buku.
 - Tema buatan pengguna dijelaskan di bagian berikut.
 
 #### Tema buatan pengguna
@@ -655,7 +682,8 @@ tema, dan semua tema buatan pengguna **terbuka untuk umum**: host mana pun,
 masuk atau tidak, bisa mencari dan memakainya. Alasannya ada di ADR-0010.
 
 - **Isi tema:** nama (3 sampai 40 karakter), keterangan (boleh kosong, paling
-  banyak 120 karakter), dan 8 sampai 60 judul artikel (tiap judul 1 sampai
+  banyak 120 karakter), satu ikon dari 18 ikon yang tersedia (bila tidak
+  dikirim: buku; nilai di luar daftar ditolak), dan 8 sampai 60 judul artikel (tiap judul 1 sampai
   255 karakter). Spasi di tepi dibuang dan spasi beruntun dijadikan satu;
   karakter kendali ditolak; judul yang sama dua kali ditolak, dibandingkan
   dengan normalisasi judul yang sama dengan permainan. Judul harus berupa
@@ -667,13 +695,24 @@ masuk atau tidak, bisa mencari dan memakainya. Alasannya ada di ADR-0010.
   Episode IV" tetap diterima. Satu akun paling banyak punya 30 tema yang
   masih ada.
 - **Id tema** berbentuk `u:<uuid>`; tema bawaan tetap `bawaan:<kelompok>`.
-- **Mencari dan memakai (lobi, host):** pilihan tema tetap berisi Campuran
-  dan tema bawaan, lalu satu pilihan terakhir "Tema buatan pengguna…" yang
-  membuka daftar di bawahnya: kotak cari (nama, tanpa membedakan huruf besar
-  dan kecil), saringan "Tema saya" bila host sedang masuk, dan tiap baris
-  berisi nama, keterangan, jumlah artikel, nama pemilik, serta tombol
-  "Pakai". Daftar diurutkan dari yang terbaru, 20 per halaman. Setelah
-  dipilih, pilihan tema menampilkan nama tema itu.
+- **Mencari dan memakai (lobi, host):** tab "Buatan pengguna" di dialog
+  "Pilih tema" berisi kotak cari (nama, tanpa membedakan huruf besar dan
+  kecil; pencarian dikirim setelah ketikan berhenti sejenak), saringan "Tema
+  saya" bila host sedang masuk, lalu kartu tiap tema: ikon pilihan pembuatnya
+  di petak yang warnanya ditentukan dari id tema, nama, keterangan, dan "n
+  artikel · oleh {pemilik}". Daftar diurutkan dari yang terbaru, 20 per
+  halaman. Halaman berikutnya dimuat sendiri saat ujung daftar tergulir ke
+  dalam tampilan dialog; di ujung daftar juga ada tombol "Muat lagi" untuk
+  yang tidak menggulir (papan ketik, pembaca layar, atau browser tanpa
+  IntersectionObserver), dan setelah ditekan fokus pindah ke kartu pertama
+  yang baru. Selama halaman dimuat tertulis "Memuat…"; setelah halaman
+  terakhir "Sudah semua."; bila gagal, pesan galat dengan tombol "Coba lagi",
+  tanpa percobaan ulang otomatis. Hanya satu halaman yang diminta pada satu
+  waktu, dan jawaban untuk pencarian yang sudah diganti dibuang. Menekan
+  sebuah kartu memakai tema itu dan menutup dialog; kartu di panel pengaturan
+  lalu menampilkan nama dan ikonnya. Ruang yang dibuka ulang dan sudah memakai
+  tema buatan pengguna menanyakan tema itu sekali untuk ikonnya; bila gagal,
+  kartunya memakai ikon buku.
 - **Pasangan tema buatan pengguna tidak disiapkan lebih dulu.** Saat ronde
   dimulai server mengundi artikel awal dan tujuan dari judul-judul tema itu
   (dua artikel berbeda), dengan aturan yang sama dengan tema bawaan: pasangan
@@ -685,7 +724,9 @@ masuk atau tidak, bisa mencari dan memakainya. Alasannya ada di ADR-0010.
 - **Tema saya:** dari baris akun di beranda, pengguna yang masuk membuka
   daftar temanya sendiri dengan "Ubah", "Hapus" (dengan konfirmasi), dan
   "Buat tema". Di penyunting, artikel ditambahkan satu per satu lewat kotak
-  cari yang sama dengan pasangan pilihan host. Browser memeriksa tiap judul
+  cari yang sama dengan pasangan pilihan host, dan ikon dipilih dari 18 ikon di
+  bawah label "Ikon" (awalnya buku); tiap baris di daftar tema menampilkan
+  ikonnya. Browser memeriksa tiap judul
   saat ditambahkan: artikelnya ada, berada di ruang nama utama, dan disimpan
   dengan judul resminya (setelah pengalihan). Judul yang sudah ada di daftar,
   tidak ditemukan, atau bukan artikel ditolak dengan pesan singkat. Penghitung
@@ -713,8 +754,8 @@ masuk atau tidak, bisa mencari dan memakainya. Alasannya ada di ADR-0010.
   depan dari akun Google, atau kata pertama nama akunnya. Bila keduanya
   kosong atau memuat `@`, yang tampil adalah "Pengguna". Email tidak pernah
   dikirim, juga bila Google mengisi nama akun dengan alamat email.
-- Tanpa penyimpanan, rute tema menjawab 503, pilihan "Tema buatan pengguna…"
-  dan tombol "Tema saya" tidak ada, dan game sama persis seperti sebelumnya.
+- Tanpa penyimpanan, rute tema menjawab 503, tab "Buatan pengguna" di dialog
+  tema dan tombol "Tema saya" tidak ada, dan game sama persis seperti sebelumnya.
 
 ### Tingkat kesulitan
 
@@ -842,7 +883,7 @@ riwayatnya ikut dicatat. Permainan yang sedang berjalan tetap di memori.
   tetap berjalan dan permainan tidak berubah; akun dan riwayat tidak
   tersedia. Galat penyimpanan di tengah sesi tidak pernah menghentikan ronde.
 - **Tema buatan pengguna** disimpan di tabel `themes`: pemilik, nama,
-  keterangan, daftar judul, waktu dibuat, diubah, dan dihapus. Rutenya di
+  keterangan, daftar judul, ikon, waktu dibuat, diubah, dan dihapus. Rutenya di
   bawah `<BASE_PATH>api/themes`: `GET` (daftar; `q`, `mine=1`, `cursor`) dan
   `GET /:id` terbuka untuk siapa saja; `POST`, `PUT /:id`, dan `DELETE /:id`
   butuh sesi masuk, header `X-Wiki-Sprint: 1`, dan `Origin` milik server ini.

@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_THEME_ICON,
+  THEME_ICONS,
   isUserThemeId,
   mayBeArticleTitle,
   userThemeId,
   userThemeInputSchema,
   userThemeKey,
   userThemeProblem,
+  userThemeSummarySchema,
 } from './user-themes';
 
 const UUID = '3f2b8c1e-9a4d-4e6f-8b7a-0c1d2e3f4a5b';
@@ -38,7 +41,38 @@ describe('themes made by people: the shared rules', () => {
       name: 'Kuliner Nusantara',
       description: '',
       articles: ['Nasi goreng', 'Soto ayam', ...titles(6)],
+      icon: 'buku',
     });
+  });
+
+  it('offers eighteen icons, the book among them as the default', () => {
+    expect(THEME_ICONS).toHaveLength(18);
+    expect(new Set(THEME_ICONS).size).toBe(18);
+    expect(DEFAULT_THEME_ICON).toBe('buku');
+    expect(THEME_ICONS).toContain(DEFAULT_THEME_ICON);
+  });
+
+  it('takes every icon of the set, gives a theme sent without one the default, and refuses any other', () => {
+    const theme = { name: 'Kuliner', description: '', articles: titles(8) };
+    for (const icon of THEME_ICONS)
+      expect(userThemeInputSchema.parse({ ...theme, icon }).icon).toBe(icon);
+    expect(userThemeInputSchema.parse(theme).icon).toBe('buku');
+    for (const icon of ['naga', 'Buku', '', ' buku', null, 3, ['buku']])
+      expect(problemOf({ ...theme, icon })).toBe('shape');
+  });
+
+  it('reads a listed theme whose icon it does not know as one with the default icon', () => {
+    const listed = {
+      id: `u:${UUID}`,
+      name: 'Kuliner',
+      description: '',
+      articleCount: 8,
+      owner: 'Rani',
+      mine: false,
+    };
+    expect(userThemeSummarySchema.parse({ ...listed, icon: 'roket' }).icon).toBe('roket');
+    expect(userThemeSummarySchema.parse({ ...listed, icon: 'belum-ada' }).icon).toBe('buku');
+    expect(userThemeSummarySchema.parse(listed).icon).toBe('buku');
   });
 
   it.each([

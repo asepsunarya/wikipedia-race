@@ -79,6 +79,9 @@ export const MIGRATIONS: readonly string[] = [
   CREATE INDEX themes_by_owner ON themes(owner_user_id, created_at);
   CREATE INDEX themes_by_age ON themes(created_at, id);
   `,
+  `
+  ALTER TABLE themes ADD COLUMN icon TEXT NOT NULL DEFAULT 'buku';
+  `,
 ];
 
 /** Runs `work` in one transaction: all of it is kept, or none. */

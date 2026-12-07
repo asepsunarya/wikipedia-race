@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { defaultRoundConfig, selectView } from '@wiki-sprint/shared';
+import { defaultRoundConfig, defaultSettings, selectView } from '@wiki-sprint/shared';
 import type { ClientView, SessionSettings, ThemeInfo } from '@wiki-sprint/shared';
 import { T0, lobby } from '@wiki-sprint/shared/testkit';
 import type { ClientAck } from '../../state/connection';
@@ -235,54 +235,211 @@ describe('SettingsPanel', () => {
       );
     const chooser = (container: HTMLElement) =>
       container.querySelector<HTMLElement>('[data-testid="theme"]')!;
+    const part = (container: HTMLElement, name: string) =>
+      chooser(container).querySelector(`[data-testid="theme-current-${name}"]`)!.textContent;
     const hint = (container: HTMLElement) =>
       container.querySelector('[data-testid="theme-hint"]')!.textContent;
+    const tileIcon = (within: Element) =>
+      within.querySelector<HTMLElement>('.theme-tile')!.dataset.icon;
+    const dialog = (container: HTMLElement) => container.querySelector('dialog');
+    const cards = (container: HTMLElement) => [
+      ...dialog(container)!.querySelectorAll<HTMLButtonElement>('[data-testid="theme-card"]'),
+    ];
+    const cardNamed = (container: HTMLElement, name: string) =>
+      cards(container).find(
+        (card) => card.querySelector('.theme-card-name')!.textContent === name,
+      )!;
+
+    type Panel = ReturnType<typeof mount>;
+    const open = (panel: Panel) => panel.click(panel.button(t.settings.themeChange));
+    /** Opens the dialog and presses the card of a theme, as the host does to choose it. */
+    async function choose(panel: Panel, name: string): Promise<void> {
+      await open(panel);
+      await panel.click(cardNamed(panel.container, name));
+    }
 
     function offerThemes(themes = THEMES): void {
       useSession.setState({ themes });
       cleanups.push(() => useSession.setState({ themes: [] }));
     }
 
-    it('is a select right after the mode, offering Campuran first and then every theme', () => {
+    it('is a card right after the mode, showing Campuran, with a button that opens the chooser', () => {
       fakeServer();
       offerThemes();
-      const { container } = mount(viewWith());
-      const select = chooser(container).querySelector('select')!;
-      expect(chooser(container).querySelector('label')?.textContent).toBe(t.settings.theme);
-      expect([...select.options].map((o) => [o.value, o.textContent])).toEqual([
-        ['', t.settings.themeMixed],
-        ['bawaan:makanan', 'Makanan & Minuman'],
-        ['bawaan:olahraga', 'Olahraga'],
-      ]);
-      expect(select.value).toBe('');
-      expect(hint(container)).toBe(t.settings.themeMixedHint);
+      const panel = mount(viewWith());
+      const { container } = panel;
+      const card = chooser(container).querySelector('[role="group"]')!;
+      expect(document.getElementById(card.getAttribute('aria-labelledby')!)!.textContent).toBe(
+        t.settings.theme,
+      );
+      expect(part(container, 'name')).toBe(t.settings.themeMixed);
+      expect(part(container, 'line')).toBe(t.settings.themeMixedHint);
+      expect(tileIcon(card)).toBe('campuran');
+      expect(panel.button(t.settings.themeChange)).toBeDefined();
+      expect(hint(container)).toBe('');
+      expect(container.querySelector('select[id$="theme"]')).toBeNull();
+      expect(dialog(container)).toBeNull();
       const groups = [...container.querySelectorAll('fieldset, [data-testid="theme"]')];
       expect(groups.indexOf(chooser(container))).toBe(1);
       expect(groups[0]?.querySelector('legend')?.textContent).toBe(t.settings.mode);
+    });
+
+    it('opens a dialog offering Campuran first and then every theme, each as a card with its icon', async () => {
+      fakeServer();
+      offerThemes([
+        ...THEMES,
+        {
+          id: 'bawaan:belum-dikenal',
+          name: 'Tema Baru',
+          description: 'Belum punya gambar di halaman ini.',
+          articleCount: 12,
+          fallbacks: {},
+        },
+      ]);
+      const panel = mount(viewWith());
+      await open(panel);
+      const shown = dialog(panel.container)!;
+      expect(shown.hasAttribute('open')).toBe(true);
+      expect(document.getElementById(shown.getAttribute('aria-labelledby')!)!.textContent).toBe(
+        'Pilih tema',
+      );
+      expect(shown.contains(document.activeElement)).toBe(true);
+      expect(
+        cards(panel.container).map((card) => [
+          card.querySelector('.theme-card-name')!.textContent,
+          card.querySelector('.theme-card-text')!.textContent,
+          card.querySelector('.theme-card-meta')?.textContent ?? null,
+          tileIcon(card),
+          card.getAttribute('aria-pressed'),
+        ]),
+      ).toEqual([
+        [t.settings.themeMixed, t.settings.themeMixedHint, null, 'campuran', 'true'],
+        [
+          'Makanan & Minuman',
+          'Masakan Nusantara dan minuman sehari-hari.',
+          '44 artikel',
+          'makanan',
+          'false',
+        ],
+        ['Olahraga', 'Cabang olahraga dan kejuaraan.', '26 artikel', 'olahraga', 'false'],
+        ['Tema Baru', 'Belum punya gambar di halaman ini.', '12 artikel', 'buku', 'false'],
+      ]);
+      expect(shown.querySelector('[role="tablist"]')).toBeNull();
+      for (const icon of shown.querySelectorAll('svg'))
+        expect(icon.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('marks the chosen theme in the dialog with a tick, not by colour alone', async () => {
+      fakeServer();
+      offerThemes();
+      const panel = mount(themedView('rani'));
+      await open(panel);
+      const pressed = cards(panel.container).filter(
+        (card) => card.getAttribute('aria-pressed') === 'true',
+      );
+      expect(pressed).toEqual([cardNamed(panel.container, 'Makanan & Minuman')]);
+      expect(
+        cards(panel.container).map(
+          (card) => card.querySelector('[data-testid="theme-card-check"]') !== null,
+        ),
+      ).toEqual([false, true, false]);
+    });
+
+    it('closes by its button or by Escape without a change, and gives the focus back to the button', async () => {
+      const server = fakeServer();
+      offerThemes();
+      const panel = mount(viewWith());
+      const trigger = panel.button(t.settings.themeChange);
+      await open(panel);
+      expect(document.activeElement).not.toBe(trigger);
+      await panel.click(
+        [...dialog(panel.container)!.querySelectorAll('button')].find(
+          (button) => button.textContent === 'Tutup',
+        )!,
+      );
+      expect(dialog(panel.container)).toBeNull();
+      expect(document.activeElement).toBe(trigger);
+
+      await open(panel);
+      trigger.blur();
+      // What the browser sends the dialog when Escape is pressed.
+      const escape = new Event('cancel', { cancelable: true });
+      await act(async () => dialog(panel.container)!.dispatchEvent(escape));
+      expect(escape.defaultPrevented).toBe(true);
+      expect(dialog(panel.container)).toBeNull();
+      expect(document.activeElement).toBe(trigger);
+      expect(server.sent).toEqual([]);
+
+      // Escape typed inside the dialog closes it too, wherever the focus is in it.
+      await open(panel);
+      const key = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      await act(async () => cards(panel.container)[1]!.dispatchEvent(key));
+      expect(key.defaultPrevented).toBe(true);
+      expect(dialog(panel.container)).toBeNull();
+      expect(document.activeElement).toBe(trigger);
+      expect(server.sent).toEqual([]);
+    });
+
+    it('keeps Tab inside the dialog: past the last stop comes the first, and the other way round', async () => {
+      fakeServer();
+      offerThemes();
+      const panel = mount(viewWith());
+      await open(panel);
+      const close = [...dialog(panel.container)!.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Tutup',
+      )!;
+      const last = cards(panel.container).at(-1)!;
+      const tab = (from: HTMLElement, shiftKey: boolean) => {
+        from.focus();
+        const event = new KeyboardEvent('keydown', {
+          key: 'Tab',
+          shiftKey,
+          bubbles: true,
+          cancelable: true,
+        });
+        act(() => void from.dispatchEvent(event));
+        return event.defaultPrevented;
+      };
+      expect(tab(last, false)).toBe(true);
+      expect(document.activeElement).toBe(close);
+      expect(tab(close, true)).toBe(true);
+      expect(document.activeElement).toBe(last);
+      // Between the ends the browser moves the focus itself.
+      expect(tab(cards(panel.container)[0]!, false)).toBe(false);
+      expect(tab(last, true)).toBe(false);
     });
 
     it('choosing a theme sends its id and shows its description and size at once', async () => {
       const server = fakeServer();
       offerThemes();
       const panel = mount(viewWith());
-      panel.select(t.settings.theme, 'bawaan:olahraga');
-      expect(server.sent[0]).toMatchObject({ mode: 'balapan', theme: 'bawaan:olahraga' });
-      expect(chooser(panel.container).querySelector('select')!.value).toBe('bawaan:olahraga');
-      expect(hint(panel.container)).toBe(
+      await choose(panel, 'Olahraga');
+      expect(server.sent).toHaveLength(1);
+      expect(server.sent[0]).toEqual({
+        ...defaultSettings(),
+        theme: 'bawaan:olahraga',
+      });
+      expect(dialog(panel.container)).toBeNull();
+      expect(document.activeElement).toBe(panel.button(t.settings.themeChange));
+      expect(part(panel.container, 'name')).toBe('Olahraga');
+      expect(part(panel.container, 'line')).toBe(
         t.settings.themeHint('Cabang olahraga dan kejuaraan.', 26),
       );
+      expect(tileIcon(chooser(panel.container))).toBe('olahraga');
       await server.answer({ ok: true });
-      panel.select(t.settings.theme, '');
+      await choose(panel, t.settings.themeMixed);
       expect(server.sent[1]).toMatchObject({ theme: null });
+      expect(part(panel.container, 'name')).toBe(t.settings.themeMixed);
     });
 
     it('goes back to the theme the server holds when the change is refused', async () => {
       const server = fakeServer();
       offerThemes();
       const panel = mount(themedView('rani'));
-      panel.select(t.settings.theme, 'bawaan:olahraga');
+      await choose(panel, 'Olahraga');
+      expect(part(panel.container, 'name')).toBe('Olahraga');
       await server.answer({ ok: false, reason: 'invalid-settings' });
-      expect(chooser(panel.container).querySelector('select')!.value).toBe('bawaan:makanan');
+      expect(part(panel.container, 'name')).toBe('Makanan & Minuman');
       expect(panel.container.querySelector('[role="alert"]')?.textContent).toBe(
         t.settings.rejected,
       );
@@ -293,11 +450,12 @@ describe('SettingsPanel', () => {
       offerThemes();
       const easy = { ...defaultRoundConfig(), difficulty: 'easy' as const };
       const panel = mount(themedView('rani'));
-      expect(hint(panel.container)).toBe(
+      expect(part(panel.container, 'line')).toBe(
         t.settings.themeHint('Masakan Nusantara dan minuman sehari-hari.', 44),
       );
+      expect(hint(panel.container)).toBe('');
       panel.show(themedView('rani', { rounds: [easy, easy, easy] }));
-      expect(hint(panel.container)).toContain(
+      expect(hint(panel.container)).toBe(
         t.settings.themeFallback(t.difficulties.easy, t.difficulties.medium),
       );
     });
@@ -305,17 +463,19 @@ describe('SettingsPanel', () => {
     it('still shows the chosen theme by name before the list of themes has arrived', () => {
       fakeServer();
       const { container } = mount(themedView('rani'));
-      const select = chooser(container).querySelector('select')!;
-      expect(select.value).toBe('bawaan:makanan');
-      expect(select.selectedOptions[0]?.textContent).toBe('Makanan & Minuman');
+      expect(part(container, 'name')).toBe('Makanan & Minuman');
+      expect(part(container, 'line')).toBe('');
+      expect(tileIcon(chooser(container))).toBe('makanan');
     });
 
-    it('can be changed between rounds, where the mode cannot', () => {
-      fakeServer();
+    it('can be changed between rounds, where the mode cannot', async () => {
+      const server = fakeServer();
       offerThemes();
-      const { container } = mount({ ...viewWith(), phase: 'round-result' });
-      expect(chooser(container)).not.toBeNull();
-      expect(container.textContent).not.toContain(t.modes.estafet);
+      const panel = mount({ ...viewWith(), phase: 'round-result' });
+      expect(chooser(panel.container)).not.toBeNull();
+      expect(panel.container.textContent).not.toContain(t.modes.estafet);
+      await choose(panel, 'Olahraga');
+      expect(server.sent[0]).toMatchObject({ theme: 'bawaan:olahraga' });
     });
 
     it('a guest reads the theme in the summary, Campuran when there is none', () => {
@@ -323,7 +483,8 @@ describe('SettingsPanel', () => {
       expect(themed.querySelector('[data-testid="summary-theme"]')?.textContent).toBe(
         'Makanan & Minuman',
       );
-      expect(themed.querySelector('select')).toBeNull();
+      expect(themed.querySelector('[data-testid="theme"]')).toBeNull();
+      expect(themed.querySelector('button')).toBeNull();
       const mixed = mount(selectView(lobby(['Rani', 'Bimo']), 'bimo', T0)).container;
       expect(mixed.querySelector('[data-testid="summary-theme"]')?.textContent).toBe(
         t.settings.themeMixed,

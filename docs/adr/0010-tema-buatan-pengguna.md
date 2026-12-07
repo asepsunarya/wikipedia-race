@@ -84,14 +84,42 @@ rng)` yang opsional; `pickThemePair` menanyainya lebih dulu dan baru
    Nama tema di ruang tetap salinan saat dipilih (ADR-0007).
 8. **Kemampuan server diumumkan lewat `api/me`.** Jawabannya mendapat
    `themesAvailable`, benar bila ada penyimpanan, seperti `signInAvailable`.
-   Tanpa itu klien tidak menampilkan pilihan "Tema buatan pengguna…" maupun
-   tombol "Tema saya". Panel pengaturan host menanyakan `api/me` sendiri,
+   Tanpa itu klien tidak menampilkan tab "Buatan pengguna" di dialog tema
+   maupun tombol "Tema saya". Panel pengaturan host menanyakan `api/me` sendiri,
    karena lobi yang dibuka lewat muat ulang tidak melewati beranda.
 9. **Admin.** `ADMIN_EMAILS` berisi email dipisah koma. Akun yang emailnya
    (sudah diverifikasi Google saat masuk) tercantum, tanpa membedakan huruf
    besar dan kecil, boleh menghapus tema siapa pun. Admin tidak boleh mengubah
    isi tema orang lain. Penghapusan oleh admin dicatat di log
    (`theme.deleted`, `asAdmin: true`) tanpa nama dan email.
+
+## Catatan: ikon tema
+
+Ditambahkan bersama dialog pemilihan tema. Migrasi ketiga menambah kolom
+`icon TEXT NOT NULL DEFAULT 'buku'` ke `themes`, sehingga tema yang sudah ada
+mendapat ikon buku tanpa diubah satu per satu. Nilainya salah satu dari 18 id
+di `THEME_ICONS` (`packages/shared/src/protocol/user-themes.ts`); gambarnya
+hanya ada di klien (`components/ThemeIcon.tsx`), dan satu tes menjaga tiap id
+punya gambar.
+
+- **Masuk:** `POST` dan `PUT` menerima `icon`. Nilai di luar daftar ditolak
+  (400, `shape`). Bila `icon` tidak dikirim, yang disimpan adalah `buku`,
+  supaya halaman yang dimuat sebelum ikon ada masih bisa menyimpan. Akibatnya
+  `PUT` dari halaman lama mengembalikan ikon tema ke buku.
+- **Keluar:** daftar dan rincian tema menyertakan `icon`. Klien membaca nilai
+  yang tidak dikenalnya (dari server yang lebih baru) sebagai `buku`, bukan
+  menolak seluruh halaman daftar; server melakukan hal yang sama untuk nilai
+  di tabel yang tidak dikenalnya.
+- Daftar id hanya boleh bertambah: id yang dihapus akan membuat tema lama
+  kembali ke buku.
+- Warna petak ikon tidak disimpan. Klien menurunkannya dari id tema, jadi
+  tema yang sama selalu berwarna sama.
+- Tema bawaan tidak punya kolom ini. Klien memetakan id tema bawaan ke ikon,
+  dan memakai buku untuk id yang belum dikenalnya, sehingga `hello` tidak
+  berubah.
+- Pengaturan ruang hanya menyimpan id dan nama tema. Panel host yang dibuka
+  ulang menanyakan `GET api/themes/<id>` sekali untuk ikon tema yang sedang
+  dipakai.
 
 ## Mengapa pasangan acak
 

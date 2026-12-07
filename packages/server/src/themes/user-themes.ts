@@ -1,7 +1,9 @@
 import {
+  DEFAULT_THEME_ICON,
   USER_THEMES_PAGE_SIZE,
   USER_THEMES_PER_USER,
   USER_THEME_MIN_ARTICLES,
+  themeIconSchema,
   userThemeId,
   userThemeKey,
 } from '@wiki-sprint/shared';
@@ -63,12 +65,13 @@ function summaryOf(row: Row, viewerId: string | null): UserThemeSummary {
     description: String(row.description),
     articleCount: Number(row.article_count),
     owner: ownerLabel(row.owner_given_name, row.owner_name),
+    icon: themeIconSchema.catch(DEFAULT_THEME_ICON).parse(row.icon),
     mine: viewerId !== null && row.owner_user_id === viewerId,
   };
 }
 
 const LIVE_THEME = `
-  SELECT t.id, t.name, t.description, t.articles, t.owner_user_id, t.created_at,
+  SELECT t.id, t.name, t.description, t.articles, t.icon, t.owner_user_id, t.created_at,
     json_array_length(t.articles) AS article_count, u.name AS owner_name,
     u.given_name AS owner_given_name
   FROM themes t JOIN users u ON u.id = t.owner_user_id
@@ -139,10 +142,20 @@ export class UserThemes {
       const key = this.newId();
       this.db
         .prepare(
-          `INSERT INTO themes (id, owner_user_id, name, description, articles, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO themes
+             (id, owner_user_id, name, description, articles, icon, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .run(key, ownerId, input.name, input.description, JSON.stringify(input.articles), now, now);
+        .run(
+          key,
+          ownerId,
+          input.name,
+          input.description,
+          JSON.stringify(input.articles),
+          input.icon,
+          now,
+          now,
+        );
       return userThemeId(key);
     });
   }
@@ -150,10 +163,17 @@ export class UserThemes {
   update(id: string, input: UserThemeInput, now: number): void {
     this.db
       .prepare(
-        `UPDATE themes SET name = ?, description = ?, articles = ?, updated_at = ?
+        `UPDATE themes SET name = ?, description = ?, articles = ?, icon = ?, updated_at = ?
          WHERE id = ? AND deleted_at IS NULL`,
       )
-      .run(input.name, input.description, JSON.stringify(input.articles), now, userThemeKey(id));
+      .run(
+        input.name,
+        input.description,
+        JSON.stringify(input.articles),
+        input.icon,
+        now,
+        userThemeKey(id),
+      );
   }
 
   remove(id: string, now: number): void {

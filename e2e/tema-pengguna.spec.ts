@@ -4,11 +4,18 @@ import { waitForPhase } from './helpers/play';
 import { expectNoSideScroll } from './helpers/screen';
 import { createRoom, joinRoom, newPlayerPage, twoPlayersInLobby } from './helpers/session';
 import { expect, test } from './helpers/test';
+import {
+  chooseBuiltInTheme,
+  openThemeDialog,
+  searchUserThemes,
+  themeCard,
+  themeCards,
+  themeDialog,
+} from './helpers/theme';
 import type { Page } from './helpers/test';
 
 /** Every article of the mock Wikipedia: the least a theme may hold. */
 const ARTICLES = ['Alfa', 'Beta', 'Gama', 'Delta', 'Epsilon', 'Zeta', 'Omikron', 'Sigma'];
-const USER_THEMES = 'Tema buatan pengguna…';
 
 const unique = (name: string): string => `${name} ${Math.random().toString(36).slice(2, 8)}`;
 
@@ -29,12 +36,10 @@ async function addArticle(page: Page, title: string): Promise<void> {
   await page.getByRole('button', { name: t.themes.add, exact: true }).click();
 }
 
-/** Opens the list of themes people made from the lobby's theme select and searches it. */
+/** Opens the theme dialog on the themes people made and searches for one by name. */
 async function findTheme(host: Page, name: string): Promise<void> {
-  await settings(host).getByLabel(t.settings.theme).selectOption({ label: USER_THEMES });
-  await expect(host.getByTestId('theme-picker')).toBeVisible();
-  await host.getByLabel(t.settings.themeSearch).fill(name);
-  await expect(host.getByTestId('theme-row')).toHaveCount(1);
+  await searchUserThemes(host, name);
+  await expect(themeCards(host)).toHaveCount(1);
 }
 
 test('a signed-in user makes a theme in the editor and hosts a round drawn from it', async ({
@@ -58,6 +63,8 @@ test('a signed-in user makes a theme in the editor and hosts a round drawn from 
   await expect(host.getByTestId('theme-problem')).toHaveText(t.themes.problems['name-length']);
   await host.getByLabel(t.themes.name).fill(name);
   await host.getByLabel(t.themes.description).fill('Huruf dari Alfa sampai Sigma.');
+  await expect(host.getByRole('radio', { name: t.themes.icons.buku })).toBeChecked();
+  await host.getByRole('radio', { name: t.themes.icons.bintang }).check({ force: true });
 
   // A suggestion can be picked from the list; a redirect is kept under the article's own name.
   await host.getByLabel(t.themes.addLabel).pressSequentially('omi');
@@ -87,6 +94,10 @@ test('a signed-in user makes a theme in the editor and hosts a round drawn from 
   await host.getByRole('button', { name: t.themes.save }).click();
   await expect(host.getByTestId('my-theme')).toContainText([name]);
   await expect(host.getByTestId('my-theme')).toContainText(t.themes.articleCount(8));
+  await expect(host.getByTestId('my-theme').locator('.theme-tile')).toHaveAttribute(
+    'data-icon',
+    'bintang',
+  );
   await expectNoSideScroll(host);
 
   await host.getByRole('button', { name: t.themes.back }).click();
@@ -96,12 +107,18 @@ test('a signed-in user makes a theme in the editor and hosts a round drawn from 
 
   await findTheme(host, name);
   await host.getByLabel(t.settings.themeMineOnly).check();
-  await expect(host.getByTestId('theme-row')).toContainText(t.themes.byOwner(8, 'Sari'));
+  await expect(themeCard(host, name)).toContainText(t.themes.byOwner(8, 'Sari'));
+  await expect(themeCard(host, name).locator('.theme-tile')).toHaveAttribute(
+    'data-icon',
+    'bintang',
+  );
   await expectNoSideScroll(host);
-  await host.getByRole('button', { name: t.settings.themeUseLabel(name) }).click();
-  await expect(host.getByTestId('theme-picker')).toHaveCount(0);
-  await expect(settings(host).getByLabel(t.settings.theme).locator('option:checked')).toHaveText(
-    name,
+  await themeCard(host, name).click();
+  await expect(themeDialog(host)).toHaveCount(0);
+  await expect(host.getByTestId('theme-current-name')).toHaveText(name);
+  await expect(host.getByTestId('theme-current').locator('.theme-tile')).toHaveAttribute(
+    'data-icon',
+    'bintang',
   );
   await expect(host.getByTestId('theme-hint')).toHaveText(t.settings.themeUserHint);
   await expect(guest.getByTestId('summary-theme')).toHaveText(name);
@@ -124,30 +141,37 @@ test('a host who is not signed in finds a theme someone made, plays it, and is t
     name,
     description: 'Tema uji buatan pengguna.',
     articles: ARTICLES,
+    icon: 'jejak',
   });
   const [host, guest] = await twoPlayersInLobby(browser);
   await expect(host.getByTestId('account')).toHaveCount(0);
-  await expect(settings(host).getByLabel(t.settings.theme).locator('option').last()).toHaveText(
-    USER_THEMES,
-  );
 
   await findTheme(host, name.toLowerCase());
   await expect(host.getByLabel(t.settings.themeMineOnly)).toHaveCount(0);
-  await expect(host.getByTestId('theme-row')).toContainText([name]);
-  await expect(host.getByTestId('theme-row')).toContainText('Tema uji buatan pengguna.');
-  await expect(host.getByTestId('theme-row')).not.toContainText('@');
-  await host.getByRole('button', { name: t.settings.themeUseLabel(name) }).click();
-  await expect(settings(host).getByLabel(t.settings.theme)).toHaveValue(themeId);
+  await expect(themeCard(host, name)).toContainText('Tema uji buatan pengguna.');
+  await expect(themeCard(host, name)).toContainText(t.themes.byOwner(8, 'Sari'));
+  await expect(themeCard(host, name)).not.toContainText('@');
+  await themeCard(host, name).click();
+  await expect(host.getByTestId('theme-current-name')).toHaveText(name);
   await expect(guest.getByTestId('summary-theme')).toHaveText(name);
 
-  // A reload opens the lobby without the home screen; the chooser still knows the theme.
+  // A reload opens the lobby without the home screen; the chooser still knows the theme, asks
+  // for its icon, and its dialog opens on the tab the theme is on with the theme marked.
   await host.reload();
-  await expect(settings(host).getByLabel(t.settings.theme).locator('option:checked')).toHaveText(
-    name,
+  await expect(host.getByTestId('theme-current-name')).toHaveText(name);
+  await expect(host.getByTestId('theme-current').locator('.theme-tile')).toHaveAttribute(
+    'data-icon',
+    'jejak',
   );
-  await expect(settings(host).getByLabel(t.settings.theme).locator('option').last()).toHaveText(
-    USER_THEMES,
-  );
+  await expect(host.getByTestId('theme-hint')).toHaveText(t.settings.themeUserHint);
+  await openThemeDialog(host);
+  await expect(
+    themeDialog(host).getByRole('tab', { name: t.settings.themeTabUser }),
+  ).toHaveAttribute('aria-selected', 'true');
+  await host.getByLabel(t.settings.themeSearch).fill(name);
+  await expect(themeCards(host)).toHaveCount(1);
+  await expect(themeCard(host, name)).toHaveAttribute('aria-pressed', 'true');
+  await host.keyboard.press('Escape');
 
   await host.getByRole('button', { name: t.lobby.start }).click();
   const seen = new Set<string>();
@@ -169,8 +193,52 @@ test('a host who is not signed in finds a theme someone made, plays it, and is t
   await host.getByRole('button', { name: t.result.next }).click();
   await expect(host.getByRole('alert')).toHaveText(t.settings.themeGone);
   await waitForPhase(guest, 'round-result');
-  await settings(host).getByLabel(t.settings.theme).selectOption('');
-  await expect(settings(host).getByLabel(t.settings.theme)).toHaveValue('');
+  await chooseBuiltInTheme(host, t.settings.themeMixed);
+  await expect(settings(host).getByTestId('theme-current-name')).toHaveText(t.settings.themeMixed);
   await host.getByRole('button', { name: t.result.next }).click();
   for (const page of [host, guest]) await waitForPhase(page, 'playing');
+});
+
+test('the list of themes people made grows page by page as the dialog is scrolled to its end', async ({
+  browser,
+}) => {
+  const prefix = unique('Gulir');
+  const owner = seedUser('Sari Dewi');
+  const names = Array.from({ length: 45 }, (_, index) => `${prefix} ${index + 1}`);
+  for (const name of names) seedTheme(owner, { name, description: '', articles: ARTICLES });
+  const [host] = await twoPlayersInLobby(browser);
+  await host.setViewportSize({ width: 390, height: 844 });
+  const pages: string[] = [];
+  host.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.endsWith('/api/themes') && url.searchParams.get('q') === prefix)
+      pages.push(url.searchParams.get('cursor') ?? 'first');
+  });
+
+  await searchUserThemes(host, prefix);
+  const end = host.getByTestId('theme-list-end');
+  const toEnd = () =>
+    host.getByTestId('theme-dialog-body').evaluate((body) => body.scrollTo(0, body.scrollHeight));
+  // The first page is longer than the sheet, so nothing more is asked for until it is scrolled.
+  await expect(themeCards(host)).toHaveCount(20);
+  await expect(end).not.toBeInViewport();
+  expect(pages).toEqual(['first']);
+
+  await toEnd();
+  await expect(themeCards(host)).toHaveCount(40);
+  expect(pages).toHaveLength(2);
+  await toEnd();
+  await expect(themeCards(host)).toHaveCount(45);
+  await expect(end).toHaveText(t.settings.themeAllLoaded);
+  await toEnd();
+  await expect(end).toBeInViewport();
+
+  expect(pages).toHaveLength(3);
+  expect(new Set(pages).size).toBe(3);
+  const shown = await themeCards(host).locator('.theme-card-name').allInnerTexts();
+  expect([...shown].sort()).toEqual([...names].sort());
+  await expectNoSideScroll(host);
+
+  await themeCard(host, `${prefix} 45`).click();
+  await expect(host.getByTestId('theme-current-name')).toHaveText(`${prefix} 45`);
 });

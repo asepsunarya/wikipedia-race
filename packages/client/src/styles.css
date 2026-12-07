@@ -2079,8 +2079,7 @@
     color: var(--color-ink);
   }
 
-  .pair-picker,
-  .theme-picker {
+  .pair-picker {
     display: grid;
     gap: 16px;
     padding: 16px;
@@ -2088,7 +2087,6 @@
     background: var(--color-mint);
   }
 
-  .theme-picker-head,
   .theme-articles-head {
     display: flex;
     flex-wrap: wrap;
@@ -2131,8 +2129,9 @@
     background: var(--color-white);
   }
 
-  .theme-row > :first-child {
-    flex: 1 1 200px;
+  .theme-row-words {
+    flex: 1 1 180px;
+    min-width: 0;
   }
 
   .theme-row-name {
@@ -2149,6 +2148,402 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+  }
+
+  /* A theme's glyph on a soft rounded tile, like a player's initial on theirs. */
+  .theme-tile {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+    color: var(--color-ink);
+  }
+
+  .theme-icon {
+    display: block;
+    width: 28px;
+    height: 28px;
+  }
+
+  .theme-tile-0 {
+    background: var(--color-tone-0);
+  }
+
+  .theme-tile-1 {
+    background: var(--color-tone-1);
+  }
+
+  .theme-tile-2 {
+    background: var(--color-tone-2);
+  }
+
+  .theme-tile-3 {
+    background: var(--color-tone-3);
+  }
+
+  .theme-tile-4 {
+    background: var(--color-tone-4);
+  }
+
+  .theme-tile-5 {
+    background: var(--color-tone-5);
+  }
+
+  .theme-tile-6 {
+    background: var(--color-tone-6);
+  }
+
+  .theme-tile-7 {
+    background: var(--color-tone-7);
+  }
+
+  .theme-tile-8 {
+    background: var(--color-tag);
+  }
+
+  .theme-tile-9 {
+    background: var(--color-grass);
+  }
+
+  /* The theme the room plays, as a small card with the button that opens the chooser. */
+  .theme-current {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+    padding: 10px 12px;
+    border: 2px solid var(--color-line);
+    border-radius: 22px;
+    background: var(--color-white);
+  }
+
+  .theme-current-words {
+    flex: 1 1 150px;
+    min-width: 0;
+  }
+
+  .theme-current-name {
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 22px;
+    overflow-wrap: anywhere;
+  }
+
+  .theme-current-line {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--color-muted);
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .theme-current-line:empty {
+    display: none;
+  }
+
+  /*
+   * A modal dialog: a sheet over the whole screen on a phone, a centred panel on anything wider.
+   * Its head stays put and its body scrolls. The page behind it is covered by flat ink.
+   */
+  .modal {
+    flex-direction: column;
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    overflow: hidden;
+  }
+
+  .modal[open] {
+    display: flex;
+    animation: modal-in 160ms ease-out;
+  }
+
+  .modal::backdrop {
+    background: rgb(74 58 36 / 0.6);
+  }
+
+  @keyframes modal-in {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
+
+  html:has(.modal[open]) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  .modal-head {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px 12px;
+  }
+
+  .modal-title {
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 6px 16px 24px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  @media (min-width: 641px) {
+    .modal {
+      width: min(880px, calc(100vw - 48px));
+      height: auto;
+      max-height: 85vh;
+      margin: auto;
+      border-radius: 32px;
+    }
+
+    .modal-head {
+      padding: 20px 24px 14px;
+    }
+
+    .modal-body {
+      padding: 6px 24px 28px;
+    }
+  }
+
+  /* The two kinds of theme as tabs in a tray, like the pills of a segmented choice. */
+  .theme-tabs {
+    display: grid;
+    flex-shrink: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    margin: 0 16px 10px;
+    padding: 4px;
+    border-radius: 26px;
+    background: var(--color-surface);
+  }
+
+  @media (min-width: 641px) {
+    .theme-tabs {
+      align-self: flex-start;
+      min-width: 400px;
+      margin: 0 24px 12px;
+    }
+  }
+
+  .theme-tab {
+    min-height: 48px;
+    padding: 4px 10px;
+    border-radius: 22px;
+    color: var(--color-muted);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 18px;
+    cursor: pointer;
+  }
+
+  .theme-tab[aria-selected='true'] {
+    background: var(--color-signal);
+    box-shadow: 0 3px 0 var(--color-ledge);
+    color: var(--color-ink);
+    font-weight: 800;
+  }
+
+  .theme-tab:focus-visible {
+    outline-offset: 1px;
+  }
+
+  /* Themes as cards: two to a row on a phone, more where there is room. */
+  .theme-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  @media (min-width: 641px) {
+    .theme-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+  }
+
+  @media (min-width: 860px) {
+    .theme-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .theme-grid > li {
+    display: flex;
+    min-width: 0;
+  }
+
+  .theme-card {
+    --ledge: var(--color-ledge-soft);
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    padding: 12px 12px 14px;
+    border: 2px solid var(--color-line);
+    border-radius: 22px;
+    background: var(--color-white);
+    box-shadow: 0 4px 0 var(--ledge);
+    color: var(--color-ink);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .theme-card:hover {
+    border-color: var(--color-muted);
+  }
+
+  .theme-card:active {
+    box-shadow: 0 2px 0 var(--ledge);
+    translate: 0 2px;
+  }
+
+  /* The chosen theme: a ring in the signal yellow and a tick, so it is not told by colour alone. */
+  .theme-card[aria-pressed='true'] {
+    --ledge: var(--color-ledge);
+    border-color: var(--color-ledge);
+    outline: 4px solid var(--color-signal);
+    outline-offset: 0;
+  }
+
+  .theme-card[aria-pressed='true']:focus-visible {
+    outline-color: var(--color-ink);
+  }
+
+  .theme-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .theme-card-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-pill);
+    background: var(--color-signal);
+    color: var(--color-ink);
+  }
+
+  .theme-card-name {
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 21px;
+    overflow-wrap: anywhere;
+  }
+
+  .theme-card-text {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 19px;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+  }
+
+  .theme-card-meta {
+    margin-top: auto;
+    padding-top: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 18px;
+    color: var(--color-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .theme-search {
+    display: grid;
+    gap: 12px;
+  }
+
+  .theme-search > .hint:empty {
+    display: none;
+  }
+
+  /* The end of the list of themes: what is still to come, or that there is no more. */
+  .theme-list-end {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    min-height: 1px;
+    text-align: center;
+  }
+
+  .theme-list-end [aria-disabled='true'] {
+    --ledge: var(--color-line);
+    background: var(--color-surface);
+    color: var(--color-muted);
+    cursor: default;
+  }
+
+  /* The icons a theme may carry, one to choose: each a tile to press. */
+  .icon-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .icon-choice {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border: 2px solid var(--color-line);
+    border-radius: 16px;
+    background: var(--color-white);
+    color: var(--color-muted);
+  }
+
+  .icon-choice input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .icon-choice:has(input:checked) {
+    border-color: var(--color-ink);
+    background: var(--color-signal);
+    box-shadow: 0 3px 0 var(--color-ledge);
+    color: var(--color-ink);
+  }
+
+  .icon-choice:has(input:focus-visible) {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
   }
 
   .my-themes {

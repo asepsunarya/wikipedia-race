@@ -15,6 +15,8 @@ import type {
   ThemeInfo,
   UserThemeSummary,
 } from '@wiki-sprint/shared';
+import { ThemeTile, builtInThemeLook, userThemeLook } from '../../components/ThemeIcon';
+import type { ThemeLook } from '../../components/ThemeIcon';
 import { useAccount } from '../../state/account';
 import {
   previewView,
@@ -27,10 +29,11 @@ import {
   withRoundCount,
 } from '../../state/settings-draft';
 import { useSession } from '../../state/store';
+import { loadUserTheme } from '../../state/user-themes';
 import { settingsNoticeText, t } from '../../text/id';
 import { RoundTable } from './RoundTable';
 import { SettingsSummary } from './SettingsSummary';
-import { UserThemePicker } from './UserThemePicker';
+import { ThemeDialog } from './ThemeDialog';
 
 const MODES: Mode[] = ['balapan', 'tim-lawan-waktu', 'estafet', 'tim-lawan-tim'];
 const TEAM_PLAYS: TeamPlay[] = ['serentak', 'estafet'];
@@ -76,9 +79,6 @@ export function Segmented<V extends string>({
   );
 }
 
-/** The select's entry that opens the list of themes people made; no theme has this id. */
-const USER_THEMES_OPTION = 'cari-tema-pengguna';
-
 type ThemeChooserProps = {
   id: string;
   settings: SettingsView;
@@ -87,20 +87,39 @@ type ThemeChooserProps = {
   /** The server keeps themes made by people, so the chooser offers to look for one. */
   userThemes: boolean;
   signedIn: boolean;
+  /** Themes people made that this panel has seen, for the look and words of a chosen one. */
+  knownUserThemes: UserThemeSummary[];
   onChange: (theme: string | null) => void;
   onUseUserTheme: (theme: UserThemeSummary) => void;
 };
 
-function themeHint(settings: SettingsView, chosen: ThemeInfo | undefined): string {
-  if (chosen !== undefined) return t.settings.themeHint(chosen.description, chosen.articleCount);
-  if (settings.theme === null) return t.settings.themeMixedHint;
-  return isUserThemeId(settings.theme.id) ? t.settings.themeUserHint : '';
+/** The chosen theme as its card shows it: its tile and a line about what it holds. */
+function currentTheme(
+  settings: SettingsView,
+  chosen: ThemeInfo | undefined,
+  knownUserThemes: UserThemeSummary[],
+): { look: ThemeLook; line: string } {
+  if (settings.theme === null)
+    return { look: builtInThemeLook(null), line: t.settings.themeMixedHint };
+  const { id } = settings.theme;
+  if (!isUserThemeId(id))
+    return {
+      look: builtInThemeLook(id),
+      line:
+        chosen === undefined ? '' : t.settings.themeHint(chosen.description, chosen.articleCount),
+    };
+  const known = knownUserThemes.find((theme) => theme.id === id);
+  if (known === undefined) return { look: userThemeLook(id), line: t.settings.themeUserLine };
+  return {
+    look: userThemeLook(id, known.icon),
+    line: known.description || t.themes.byOwner(known.articleCount, known.owner),
+  };
 }
 
 /**
- * Where random pairs come from: every topic, or one theme. A list too long for pills, so a
- * select, with what the chosen theme holds as a hint below it. Themes people made are too many
- * to list: the last entry opens a search for them under the select.
+ * Where random pairs come from: every topic, or one theme. The chosen theme shows as a small
+ * card; its button opens a dialog with every theme to choose from. What the choice means for
+ * the rounds is said in the lines below the card.
  */
 function ThemeChooser({
   id,
@@ -109,69 +128,79 @@ function ThemeChooser({
   firstRound,
   userThemes,
   signedIn,
+  knownUserThemes,
   onChange,
   onUseUserTheme,
 }: ThemeChooserProps) {
-  const [picking, setPicking] = useState(false);
-  const select = useRef<HTMLSelectElement>(null);
+  const [choosing, setChoosing] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const wasChoosing = useRef(false);
   const chosen = themes.find((theme) => theme.id === settings.theme?.id);
   const fallbacks = chosen === undefined ? [] : themeFallbacks(settings, chosen, firstRound);
+  const { look, line } = currentTheme(settings, chosen, knownUserThemes);
+  const ofUser = settings.theme !== null && isUserThemeId(settings.theme.id);
 
-  function closePicker(): void {
-    setPicking(false);
-    select.current?.focus();
-  }
+  // The dialog is gone and the page behind it can be used again: the focus goes back to the
+  // button that opened it.
+  useEffect(() => {
+    if (wasChoosing.current && !choosing) trigger.current?.focus();
+    wasChoosing.current = choosing;
+  }, [choosing]);
 
   return (
     <div data-testid="theme">
-      <label htmlFor={`${id}-theme`} className="label block">
+      <p id={`${id}-theme`} className="label">
         {t.settings.theme}
-      </label>
-      <select
-        id={`${id}-theme`}
-        ref={select}
-        className="field mt-1"
-        value={settings.theme?.id ?? ''}
-        aria-describedby={`${id}-theme-hint`}
-        onChange={(event) => {
-          if (event.target.value === USER_THEMES_OPTION) {
-            setPicking(true);
-            return;
-          }
-          setPicking(false);
-          onChange(event.target.value === '' ? null : event.target.value);
-        }}
+      </p>
+      <div
+        className="theme-current mt-1"
+        role="group"
+        aria-labelledby={`${id}-theme`}
+        data-testid="theme-current"
       >
-        <option value="">{t.settings.themeMixed}</option>
-        {settings.theme !== null && chosen === undefined && (
-          <option value={settings.theme.id}>{settings.theme.name}</option>
-        )}
-        {themes.map((theme) => (
-          <option key={theme.id} value={theme.id}>
-            {theme.name}
-          </option>
-        ))}
-        {userThemes && <option value={USER_THEMES_OPTION}>{t.settings.themeUser}</option>}
-      </select>
-      <div id={`${id}-theme-hint`} className="hint mt-1" data-testid="theme-hint">
-        <p>{themeHint(settings, chosen)}</p>
+        <ThemeTile look={look} />
+        <div className="theme-current-words">
+          <p className="theme-current-name" data-testid="theme-current-name">
+            {settings.theme?.name ?? t.settings.themeMixed}
+          </p>
+          <p className="theme-current-line" data-testid="theme-current-line">
+            {line}
+          </p>
+        </div>
+        <button
+          type="button"
+          ref={trigger}
+          className="btn btn-secondary btn-small"
+          aria-haspopup="dialog"
+          onClick={() => setChoosing(true)}
+        >
+          {t.settings.themeChange}
+        </button>
+      </div>
+      <div className="hint mt-1" data-testid="theme-hint">
+        {ofUser && <p>{t.settings.themeUserHint}</p>}
         {fallbacks.map(({ wanted, used }) => (
           <p key={wanted}>
             {t.settings.themeFallback(t.difficulties[wanted], t.difficulties[used])}
           </p>
         ))}
       </div>
-      {picking && userThemes && (
-        <div className="mt-3">
-          <UserThemePicker
-            signedIn={signedIn}
-            onUse={(theme) => {
-              closePicker();
-              onUseUserTheme(theme);
-            }}
-            onClose={closePicker}
-          />
-        </div>
+      {choosing && (
+        <ThemeDialog
+          selectedId={settings.theme?.id ?? null}
+          themes={themes}
+          userThemes={userThemes}
+          signedIn={signedIn}
+          onChoose={(theme) => {
+            setChoosing(false);
+            onChange(theme);
+          }}
+          onUseUserTheme={(theme) => {
+            setChoosing(false);
+            onUseUserTheme(theme);
+          }}
+          onClose={() => setChoosing(false)}
+        />
       )}
     </div>
   );
@@ -198,9 +227,12 @@ function SettingsForm({ view }: { view: ClientView }) {
   const userThemes = useAccount((s) => s.themesAvailable);
   const signedIn = useAccount((s) => s.user !== null);
   const loadAccount = useAccount((s) => s.load);
-  // Themes people made that the host chose here: their names, for the panel to show a choice
-  // the server has not confirmed yet.
+  // Themes people made that the room plays or the host chose here: their names, for the panel
+  // to show a choice the server has not confirmed yet, and their icons for its card.
   const [picked, setPicked] = useState<UserThemeSummary[]>([]);
+  const pickedRef = useRef(picked);
+  pickedRef.current = picked;
+  const heldThemeId = view.settings.theme?.id ?? null;
   const between = view.phase === 'round-result';
   const played = between ? view.outcomes.length : 0;
   const id = useId();
@@ -225,6 +257,22 @@ function SettingsForm({ view }: { view: ClientView }) {
   useEffect(() => {
     void loadAccount();
   }, [loadAccount]);
+
+  // A room that already plays a theme someone made, such as after a reload: only its name came
+  // with the room, so the rest is asked for. Without an answer the card shows the default icon.
+  useEffect(() => {
+    if (!userThemes || heldThemeId === null || !isUserThemeId(heldThemeId)) return;
+    if (pickedRef.current.some((theme) => theme.id === heldThemeId)) return;
+    let left = false;
+    void loadUserTheme(heldThemeId).then((result) => {
+      if (left || !result.ok) return;
+      const theme = result.value;
+      setPicked((before) => [...before.filter((other) => other.id !== theme.id), theme]);
+    });
+    return () => {
+      left = true;
+    };
+  }, [userThemes, heldThemeId]);
 
   useEffect(() => {
     held.current = view.settings;
@@ -304,6 +352,7 @@ function SettingsForm({ view }: { view: ClientView }) {
           firstRound={played}
           userThemes={userThemes}
           signedIn={signedIn}
+          knownUserThemes={picked}
           onChange={(theme) => void change((s) => ({ ...s, theme }))}
           onUseUserTheme={(theme) => {
             setPicked((before) => [...before.filter((other) => other.id !== theme.id), theme]);

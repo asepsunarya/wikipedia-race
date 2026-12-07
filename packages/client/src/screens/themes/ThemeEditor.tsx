@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
+  DEFAULT_THEME_ICON,
+  THEME_ICONS,
   USER_THEME_DESCRIPTION_MAX_CHARS,
   USER_THEME_MAX_ARTICLES,
   USER_THEME_NAME_MAX_CHARS,
@@ -9,8 +11,9 @@ import {
   userThemeInputSchema,
   userThemeProblem,
 } from '@wiki-sprint/shared';
-import type { UserThemeDetail } from '@wiki-sprint/shared';
+import type { ThemeIcon as ThemeIconId, UserThemeDetail } from '@wiki-sprint/shared';
 import { ArticleError, fetchArticle } from '../../article/api';
+import { ThemeIcon } from '../../components/ThemeIcon';
 import { useSession } from '../../state/store';
 import { createUserTheme, updateUserTheme } from '../../state/user-themes';
 import { t } from '../../text/id';
@@ -123,6 +126,7 @@ export function ThemeEditor({ theme, onSaved, onCancel }: ThemeEditorProps) {
   const id = useId();
   const [name, setName] = useState(theme?.name ?? '');
   const [description, setDescription] = useState(theme?.description ?? '');
+  const [icon, setIcon] = useState<ThemeIconId>(theme?.icon ?? DEFAULT_THEME_ICON);
   const [articles, setArticles] = useState<string[]>(theme?.articles ?? []);
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -138,7 +142,7 @@ export function ThemeEditor({ theme, onSaved, onCancel }: ThemeEditorProps) {
   async function save(event: FormEvent): Promise<void> {
     event.preventDefault();
     if (saving) return;
-    const parsed = userThemeInputSchema.safeParse({ name, description, articles });
+    const parsed = userThemeInputSchema.safeParse({ name, description, articles, icon });
     if (!parsed.success) {
       setProblem(t.themes.problems[userThemeProblem(parsed.error.issues)]);
       return;
@@ -205,6 +209,24 @@ export function ThemeEditor({ theme, onSaved, onCancel }: ThemeEditorProps) {
           {t.themes.descriptionHint}
         </p>
       </div>
+      <fieldset data-testid="icon-picker">
+        <legend className="label mb-1">{t.themes.icon}</legend>
+        <div className="icon-choices">
+          {THEME_ICONS.map((each) => (
+            <label key={each} className="icon-choice" title={t.themes.icons[each]}>
+              <input
+                type="radio"
+                name={`${id}-icon`}
+                value={each}
+                checked={icon === each}
+                aria-label={t.themes.icons[each]}
+                onChange={() => edit(setIcon)(each)}
+              />
+              <ThemeIcon icon={each} />
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <section aria-labelledby={`${id}-articles`} className="theme-articles">
         <div className="theme-articles-head">
           <h3 id={`${id}-articles`} className="label">
