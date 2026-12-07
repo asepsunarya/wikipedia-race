@@ -1,6 +1,7 @@
 const API_URL = 'https://id.wikipedia.org/w/api.php';
 const RETRY_DELAYS_MS = [1000, 2000, 4000];
 const SEARCH_LIMIT = '8';
+const MAX_RETRY_AFTER_MS = 10_000;
 
 export type Article = { title: string; displayTitle: string; html: string };
 
@@ -77,6 +78,7 @@ async function callApi(params: Record<string, string>, deps: ApiDeps): Promise<A
     }
 
     if (attempt >= RETRY_DELAYS_MS.length) throw failure;
+    if (retryAfter !== null && retryAfter > MAX_RETRY_AFTER_MS) throw failure;
     await sleep(retryAfter ?? RETRY_DELAYS_MS[backoffStep++]!);
   }
 }
@@ -89,12 +91,7 @@ export async function fetchArticle(title: string, deps: ApiDeps): Promise<Articl
   const code = answer.error?.code;
   if (code === 'missingtitle' || code === 'invalidtitle') throw new ArticleError('missing');
   const { parse } = answer;
-  if (
-    parse?.title === undefined ||
-    parse.text === undefined ||
-    typeof parse.title !== 'string' ||
-    typeof parse.text !== 'string'
-  ) {
+  if (typeof parse?.title !== 'string' || typeof parse.text !== 'string') {
     throw new ArticleError('bad-response', code);
   }
   return {

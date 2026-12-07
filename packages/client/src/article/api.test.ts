@@ -101,6 +101,28 @@ describe('fetchArticle', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(3);
   });
 
+  it('gives up at once when Retry-After asks for more than 10 s', async () => {
+    const sleeps: number[] = [];
+    const fetchImpl = mockFetch(
+      async () => new Response('slow down', { status: 429, headers: { 'Retry-After': '3600' } }),
+    );
+    await expect(
+      fetchArticle('Beta', { ...deps(fetchImpl), sleep: async (ms) => void sleeps.push(ms) }),
+    ).rejects.toMatchObject({ kind: 'rate-limited' });
+    expect(sleeps).toEqual([]);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for a Retry-After of exactly 10 s', async () => {
+    const sleeps: number[] = [];
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response('', { status: 429, headers: { 'Retry-After': '10' } }))
+      .mockResolvedValueOnce(json({ parse: { title: 'Beta', displaytitle: 'Beta', text: '' } }));
+    await fetchArticle('Beta', { ...deps(fetchImpl), sleep: async (ms) => void sleeps.push(ms) });
+    expect(sleeps).toEqual([10000]);
+  });
+
   it('reports a persistent network error as network', async () => {
     const fetchImpl = mockFetch(async () => {
       throw new TypeError('Failed to fetch');
