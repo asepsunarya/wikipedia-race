@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { sameTitle } from '@wiki-sprint/shared';
-import type { ClientView, Move, RoundView } from '@wiki-sprint/shared';
+import type { ClientView, MoveMessage, RoundView } from '@wiki-sprint/shared';
 import { ArticleView } from '../article/ArticleView';
 import { fetchArticle } from '../article/api';
 import { createArticleCache } from '../article/cache';
 import { createNavigator } from '../article/navigator';
-import type { NavError, NavState } from '../article/navigator';
+import type { NavError, NavState, Navigator, ServerPosition } from '../article/navigator';
 import { Board } from '../components/Board';
 import { ArrowLeftIcon, CheckIcon } from '../components/icons';
 import { formatClock, useRemainingMs } from '../state/clock';
@@ -15,19 +14,22 @@ import { t } from '../text/id';
 
 const LAST_SECONDS_MS = 10_000;
 
-// Articles stay cached for the whole session, so Back and reloads are quick.
+// Articles stay cached while the page is open, so Back and revisits are quick.
 const articles = createArticleCache((title) =>
   fetchArticle(title, { apiContact: useSession.getState().apiContact }),
 );
 
-async function sendMove(move: Move): Promise<ClientAck> {
-  const { view, send } = useSession.getState();
-  const me = view?.round?.me;
-  if (!view?.round || !me) return { ok: false, reason: 'not-playing' };
-  const ack = await send('move', { ...move, round: view.round.index, step: me.route.length - 1 });
-  // The play screen explains a failed move itself.
-  if (!ack.ok) useSession.setState({ notice: null });
-  return ack;
+function sendMove(move: MoveMessage): Promise<ClientAck> {
+  // The navigator explains a failed move itself, so the store shows no notice for it.
+  return useSession.getState().send('move', move, { quiet: true });
+}
+
+/** The player's position in the latest server view, or null when they cannot move. */
+function serverPosition(view: ClientView | null): ServerPosition | null {
+  const round = view?.phase === 'playing' ? view.round : null;
+  const title = round?.me?.trail.at(-1);
+  if (!round?.me || title === undefined) return null;
+  return { round: round.index, step: round.me.route.length - 1, title };
 }
 
 function errorText(error: NavError): string {
@@ -103,7 +105,7 @@ function Notice() {
   );
 }
 
-/** Keeps the shown article in step with the article the server says the player is on. */
+/** The trail from the server, scrolled so the current article is in view. */
 function Breadcrumb({ trail }: { trail: string[] }) {
   const scroller = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -121,27 +123,32 @@ function Breadcrumb({ trail }: { trail: string[] }) {
   );
 }
 
-function useNavigation(serverTitle: string | null) {
-  const latest = useRef<NavState>({ article: null, pending: null, error: null });
-  const [nav, setNav] = useState(latest.current);
-  const [navigator] = useState(() =>
-    createNavigator({
-      load: (title) => articles.get(title),
-      sendMove,
-      onChange: (state) => {
-        latest.current = state;
-        setNav(state);
-      },
-    }),
-  );
+const IDLE: NavState = { article: null, pending: null, error: null };
+
+/**
+ * Owns the navigator for one round: created on mount, disposed on unmount, and
+ * asked to fall back to the server's article whenever the player's position changes.
+ */
+function useNavigation(me: NonNullable<RoundView['me']>) {
+  const [nav, setNav] = useState(IDLE);
+  const [navigator, setNavigator] = useState<Navigator | null>(null);
 
   useEffect(() => {
-    if (serverTitle === null) return;
-    const { article, pending } = latest.current;
-    if (pending !== null && sameTitle(pending, serverTitle)) return;
-    if (pending === null && article !== null && sameTitle(article.title, serverTitle)) return;
-    void navigator.show(serverTitle);
-  }, [navigator, serverTitle]);
+    const created = createNavigator({
+      load: (title) => articles.get(title),
+      sendMove,
+      position: () => serverPosition(useSession.getState().view),
+      onChange: setNav,
+    });
+    setNavigator(created);
+    return () => created.dispose();
+  }, []);
+
+  const step = me.route.length - 1;
+  const title = me.trail.at(-1);
+  useEffect(() => {
+    void navigator?.sync();
+  }, [navigator, step, title]);
 
   return { nav, navigator };
 }
@@ -155,7 +162,7 @@ function Reader({
   round: RoundView;
   me: NonNullable<RoundView['me']>;
 }) {
-  const { nav, navigator } = useNavigation(me.trail.at(-1) ?? null);
+  const { nav, navigator } = useNavigation(me);
   const previous = me.trail.at(-2);
   const canGoBack = round.backAllowed && previous !== undefined;
   return (
@@ -169,7 +176,7 @@ function Reader({
                 type="button"
                 className="btn btn-secondary btn-small shrink-0 gap-2"
                 disabled={nav.pending !== null}
-                onClick={() => void navigator.back(previous)}
+                onClick={() => void navigator?.back(previous)}
               >
                 <ArrowLeftIcon />
                 {t.play.back}
@@ -192,7 +199,7 @@ function Reader({
                 <button
                   type="button"
                   className="btn btn-secondary btn-small"
-                  onClick={() => void navigator.retry()}
+                  onClick={() => void navigator?.retry()}
                 >
                   {t.article.retry}
                 </button>
@@ -215,7 +222,7 @@ function Reader({
             <ArticleView
               article={nav.article}
               disabled={nav.pending !== null}
-              onFollow={(title) => void navigator.follow(title)}
+              onFollow={(title) => void navigator?.follow(title)}
             />
           )}
           <Attribution />

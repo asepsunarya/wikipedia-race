@@ -1,12 +1,37 @@
 import { t } from '../packages/client/src/text/id';
 import { articleLink, waitForPhase, walkTo } from './helpers/play';
-import { twoPlayersInLobby } from './helpers/session';
-import { expect, test } from './helpers/test';
-import type { Page } from './helpers/test';
+import { createRoom, joinRoom, newPlayerPage, twoPlayersInLobby } from './helpers/session';
+import { expect, newMockedContext, test } from './helpers/test';
+import type { BrowserContext, Page } from './helpers/test';
 
 async function startRound(host: Page, guest: Page): Promise<void> {
   await host.getByRole('button', { name: t.lobby.start }).click();
   for (const page of [host, guest]) await waitForPhase(page, 'playing');
+}
+
+/**
+ * Passes the game socket through, but swallows the server's answer to the
+ * first move, as if the connection dropped just after the server applied it.
+ */
+async function loseFirstMoveAnswer(context: BrowserContext): Promise<void> {
+  let ackId: string | null = null;
+  let lost = false;
+  await context.routeWebSocket(/\/socket\.io\//, (page) => {
+    const server = page.connectToServer();
+    page.onMessage((message) => {
+      const move = typeof message === 'string' ? /^42(\d+)\["move"/.exec(message) : null;
+      if (move !== null && !lost) ackId = move[1]!;
+      server.send(message);
+    });
+    server.onMessage((message) => {
+      if (ackId !== null && typeof message === 'string' && message.startsWith(`43${ackId}[`)) {
+        ackId = null;
+        lost = true;
+        return;
+      }
+      page.send(message);
+    });
+  });
 }
 
 function boardRow(page: Page, name: string) {
@@ -86,13 +111,35 @@ test("the board shows opponents' steps but never their article", async ({ browse
 test('a double click on a link counts one step', async ({ browser }) => {
   const [host, guest] = await twoPlayersInLobby(browser);
   await startRound(host, guest);
-  await articleLink(host, 'Gama').dblclick();
-  await expect(host.getByTestId('article-title')).toHaveText('Gama');
+  // Beta and Alfa are never a Medium target in the e2e pool, so the round keeps going.
+  await articleLink(host, 'Beta').dblclick();
+  await expect(host.getByTestId('article-title')).toHaveText('Beta');
   await expect(boardRow(guest, 'Rani').getByTestId('board-steps')).toHaveText('1');
-  await articleLink(host, 'Delta').click();
-  await expect(host.getByTestId('article-title')).toHaveText('Delta');
+  await articleLink(host, 'Alfa').click();
+  await expect(host.getByTestId('article-title')).toHaveText('Alfa');
   await expect(host.getByTestId('steps')).toHaveText('2');
-  await expect(host.getByTestId('breadcrumb')).toHaveText(/^Alfa.*Gama.*Delta$/);
+  await expect(host.getByTestId('breadcrumb')).toHaveText(/^Alfa.*Beta.*Alfa$/);
+});
+
+test('a move whose answer is lost counts once and the article follows the server', async ({
+  browser,
+}) => {
+  test.slow();
+  const context = await newMockedContext(browser);
+  await loseFirstMoveAnswer(context);
+  const host = await context.newPage();
+  const guest = await newPlayerPage(browser);
+  const { inviteUrl } = await createRoom(host, 'Rani');
+  await joinRoom(guest, inviteUrl, 'Bimo');
+  await startRound(host, guest);
+  await articleLink(host, 'Gama').click();
+  await expect(boardRow(guest, 'Rani').getByTestId('board-steps')).toHaveText('1');
+  // The client gives up on the answer after 8 s, then shows what the server has.
+  await expect(host.getByTestId('article-title')).toHaveText('Gama', { timeout: 15_000 });
+  await expect(host.getByRole('alert')).toHaveCount(0);
+  await expect(host.getByTestId('steps')).toHaveText('1');
+  await expect(host.getByTestId('breadcrumb')).toHaveText(/^Alfa.*Gama$/);
+  await expect(boardRow(guest, 'Rani').getByTestId('board-steps')).toHaveText('1');
 });
 
 test('a failed article load shows Coba lagi and costs no step', async ({ browser }) => {

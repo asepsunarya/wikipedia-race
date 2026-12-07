@@ -75,6 +75,17 @@ describe('session store connection', () => {
     expect(fake.sent).toEqual([]);
   });
 
+  it('a quiet send leaves the notice alone, whether it fails or not', async () => {
+    const { startSession, useSession } = await load();
+    const fake = fakeSocket(() => ({ ok: false, reason: 'stale-move' }));
+    startSession(fake.socket);
+    fake.setConnected(true);
+    useSession.setState({ notice: 'Pesan host' });
+    const ack = await useSession.getState().send('move', {}, { quiet: true });
+    expect(ack).toEqual({ ok: false, reason: 'stale-move' });
+    expect(useSession.getState().notice).toBe('Pesan host');
+  });
+
   it('resumes before anything else after a reconnect', async () => {
     const { startSession, useSession, saveCredentials } = await load();
     saveCredentials({ code: 'K7QM', playerId: 'p1', secret: 's' });

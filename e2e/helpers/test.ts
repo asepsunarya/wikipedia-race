@@ -53,4 +53,4 @@ export const test = base.extend<{ outsideRequestGuard: void }>({
 });
 
 export { expect };
-export type { Page } from '@playwright/test';
+export type { BrowserContext, Page } from '@playwright/test';

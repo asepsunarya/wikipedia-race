@@ -314,7 +314,6 @@
     color: var(--color-paper);
   }
 
-  /* Only the end of a long trail fits; the start is clipped on the left. */
   /* A long trail scrolls sideways and opens at its end, the current article. */
   .crumbs {
     flex: 1;
