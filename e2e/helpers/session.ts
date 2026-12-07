@@ -1,14 +1,12 @@
-import { expect } from '@playwright/test';
 import type { Browser, Page } from '@playwright/test';
 import { t } from '../../packages/client/src/text/id';
-import { mockWikipedia } from './mock-wikipedia';
+import { expect, newMockedContext } from './test';
 
 export async function newPlayerPage(
   browser: Browser,
   opts: { failOnce?: string[] } = {},
 ): Promise<Page> {
-  const context = await browser.newContext();
-  await mockWikipedia(context, opts);
+  const context = await newMockedContext(browser, opts);
   return context.newPage();
 }
 

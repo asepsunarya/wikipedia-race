@@ -14,7 +14,7 @@ const PIXEL = Buffer.from(
 );
 
 function isLocal(url: URL): boolean {
-  return url.hostname === '127.0.0.1' || url.hostname === 'localhost';
+  return url.hostname === '127.0.0.1';
 }
 
 function searchAnswer(prefix: string): unknown {
@@ -28,17 +28,21 @@ function searchAnswer(prefix: string): unknown {
 /**
  * Serves the mock article graph in place of the Indonesian Wikipedia API and
  * blocks every other request that leaves the test server.
- * `failOnce` titles answer with HTTP 503 the first time they are parsed.
+ * `failOnce` titles answer with HTTP 503 the first time they are parsed;
+ * `onBlocked` hears the URL of every request that was blocked.
  */
 export async function mockWikipedia(
   context: BrowserContext,
-  opts: { failOnce?: string[] } = {},
+  opts: { failOnce?: string[]; onBlocked?: (url: string) => void } = {},
 ): Promise<void> {
   const failing = new Set(opts.failOnce ?? []);
 
   await context.route(
     (url) => !isLocal(url),
-    (route) => route.abort('blockedbyclient'),
+    (route) => {
+      opts.onBlocked?.(route.request().url());
+      return route.abort('blockedbyclient');
+    },
   );
 
   await context.route('https://*.wikimedia.org/**', (route) =>

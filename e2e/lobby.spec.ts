@@ -1,4 +1,3 @@
-import { expect, test } from '@playwright/test';
 import { t } from '../packages/client/src/text/id';
 import {
   createRoom,
@@ -8,10 +7,7 @@ import {
   twoPlayersInLobby,
   waitUntilOnline,
 } from './helpers/session';
-
-test.afterEach(async ({ browser, context }) => {
-  for (const opened of browser.contexts()) if (opened !== context) await opened.close();
-});
+import { expect, test } from './helpers/test';
 
 test('host creates a room; a guest joins from the invite link in two actions', async ({
   browser,
