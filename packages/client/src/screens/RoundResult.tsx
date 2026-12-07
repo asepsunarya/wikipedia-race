@@ -38,7 +38,9 @@ function PointsTable({ outcome, view }: { outcome: RoundOutcome; view: ClientVie
               <td className="num">{place === -1 ? '–' : place + 1}</td>
               <td className="w-full break-all">
                 <span className="font-medium">{playerName(view.players, id)}</span>
-                {place === -1 && <span className="text-muted"> {t.result.notArrived}</span>}
+                {place === -1 && (
+                  <span className="result-note text-muted"> {t.result.notArrived}</span>
+                )}
               </td>
               <td className="num pr-4 text-right">{outcome.routes[id]?.steps ?? 0}</td>
               <td className="num text-right text-lg">{outcome.points[id] ?? 0}</td>
@@ -103,19 +105,26 @@ export function RoundResult({ view }: { view: ClientView }) {
   const outcome = view.outcomes.at(-1);
   if (outcome === undefined) return null;
   const standings = view.session?.mode === 'balapan' ? view.session.standings : [];
+  // On the big screen the host moves the session on from the top, without scrolling.
+  const presenting = view.you.role === 'presenter';
   return (
     <div className="shell pt-8 md:pt-12">
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h1 className="text-3xl font-semibold">{t.result.heading(outcome.index + 1)}</h1>
-        <p className="text-muted">{t.result.endedBy[outcome.endedBy]}</p>
+      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-6">
+        <div>
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <h1 className="text-3xl font-semibold">{t.result.heading(outcome.index + 1)}</h1>
+            <p className="text-muted">{t.result.endedBy[outcome.endedBy]}</p>
+          </div>
+          <p className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="font-medium">{outcome.pair.start}</span>
+            <span aria-hidden="true" className="text-muted">
+              →
+            </span>
+            <span className="target-sign">{outcome.pair.target}</span>
+          </p>
+        </div>
+        {presenting && <HostActions view={view} />}
       </div>
-      <p className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="font-medium">{outcome.pair.start}</span>
-        <span aria-hidden="true" className="text-muted">
-          →
-        </span>
-        <span className="target-sign">{outcome.pair.target}</span>
-      </p>
       {notice !== null && (
         <p role="alert" className="notice mt-6">
           {notice}
@@ -133,7 +142,7 @@ export function RoundResult({ view }: { view: ClientView }) {
           </section>
           <PresenterChoice view={view} />
           {view.you.isHost && <SettingsPanel view={view} />}
-          <HostActions view={view} />
+          {!presenting && <HostActions view={view} />}
         </div>
       </div>
       <p className="attribution mt-12">{t.attribution}</p>

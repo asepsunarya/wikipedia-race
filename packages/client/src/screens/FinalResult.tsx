@@ -77,7 +77,7 @@ export function FinalResult({ view }: { view: ClientView }) {
           {notice}
         </p>
       )}
-      <div className="mt-8 max-w-3xl">
+      <div className="result-table mt-8 max-w-3xl">
         <StandingsTable rows={rows} players={view.players} full />
       </div>
       <div className="mt-10 max-w-3xl">

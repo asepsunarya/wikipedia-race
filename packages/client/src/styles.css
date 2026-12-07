@@ -1007,13 +1007,6 @@
     overflow-wrap: anywhere;
   }
 
-  .p-title {
-    font-size: var(--p-title);
-    font-weight: 600;
-    line-height: 1.15;
-    overflow-wrap: anywhere;
-  }
-
   .presenter .target-sign {
     max-width: 100%;
     padding: 0.08em 0.3em;
@@ -1021,13 +1014,16 @@
     line-height: 1.25;
   }
 
+  /* After the target sign, so a title on a sign keeps the title size. */
   .presenter .p-title {
     font-size: var(--p-title);
+    font-weight: 600;
     line-height: 1.15;
+    overflow-wrap: anywhere;
   }
 
   /* The result screens are reused as they are; their tables get the room's width. */
-  .presenter .max-w-3xl {
+  .presenter .result-table {
     max-width: min(100%, 1280px);
   }
 
@@ -1146,8 +1142,7 @@
     }
   }
 
-  /* Intro: where from, where to, and the count down to the start. */
-  /* The intro sits in the middle of the screen, the calm before the start. */
+  /* Intro: where from, where to, and the count down, in the middle of the screen. */
   .p-intro {
     display: grid;
     flex: 1;
@@ -1283,7 +1278,7 @@
     font-size: var(--p-name);
   }
 
-  .presenter .ruled td:not(.p-status) .text-muted {
+  .presenter .result-note {
     font-size: 0.7em;
   }
 

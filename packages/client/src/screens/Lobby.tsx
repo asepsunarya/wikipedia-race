@@ -33,7 +33,6 @@ function RoomPanel({ code }: { code: string }) {
           type="button"
           className="btn btn-secondary gap-2"
           aria-expanded={qrOpen}
-          aria-controls="invite-qr"
           onClick={() => setQrOpen(!qrOpen)}
         >
           <QrIcon />
@@ -41,7 +40,7 @@ function RoomPanel({ code }: { code: string }) {
         </button>
       </div>
       {qrOpen && (
-        <figure id="invite-qr" className="mt-4">
+        <figure className="mt-4">
           <QrCode url={link} size={240} />
           <figcaption className="hint mt-2">{t.lobby.qrHint}</figcaption>
         </figure>

@@ -3,10 +3,10 @@ import { FinalResult } from '../screens/FinalResult';
 import { EndRoundButton } from '../screens/Playing';
 import { RoundResult } from '../screens/RoundResult';
 import { LAST_SECONDS_MS, formatClock, useRemainingMs } from '../state/clock';
-import { useSession } from '../state/store';
 import { t } from '../text/id';
 import { PresenterBoard } from './PresenterBoard';
 import { PresenterLobby } from './PresenterLobby';
+import { PresenterNotice } from './PresenterNotice';
 
 function phaseLine(view: ClientView): string {
   switch (view.phase) {
@@ -43,17 +43,7 @@ function Band({ view }: { view: ClientView }) {
   );
 }
 
-function Notice() {
-  const notice = useSession((s) => s.notice);
-  if (notice === null) return null;
-  return (
-    <p role="alert" className="notice mt-6">
-      {notice}
-    </p>
-  );
-}
-
-function Intro({ view, round }: { view: ClientView; round: RoundView }) {
+function PresenterIntro({ view, round }: { view: ClientView; round: RoundView }) {
   const left = Math.ceil(useRemainingMs(round.introEndsAt) / 1000);
   const lastRound = round.index === view.settings.roundCount - 1;
   return (
@@ -93,7 +83,7 @@ function Intro({ view, round }: { view: ClientView; round: RoundView }) {
   );
 }
 
-function Timer({ endsAt }: { endsAt: number }) {
+function PresenterTimer({ endsAt }: { endsAt: number }) {
   const left = useRemainingMs(endsAt);
   return (
     <p className="p-timer">
@@ -109,7 +99,7 @@ function Timer({ endsAt }: { endsAt: number }) {
   );
 }
 
-function Playing({ view, round }: { view: ClientView; round: RoundView }) {
+function PresenterPlaying({ view, round }: { view: ClientView; round: RoundView }) {
   const arrived = round.board.filter((row) => row.arrived).length;
   return (
     <div className="shell p-play">
@@ -126,7 +116,7 @@ function Playing({ view, round }: { view: ClientView; round: RoundView }) {
             {t.presenter.from} {round.pair.start}
           </p>
         </div>
-        {round.endsAt !== null && <Timer endsAt={round.endsAt} />}
+        {round.endsAt !== null && <PresenterTimer endsAt={round.endsAt} />}
       </div>
       <section aria-labelledby="presenter-board-heading">
         <div className="p-board-head">
@@ -138,7 +128,7 @@ function Playing({ view, round }: { view: ClientView; round: RoundView }) {
         </div>
         <PresenterBoard rows={round.board} players={view.players} />
       </section>
-      <Notice />
+      <PresenterNotice className="mt-6" />
     </div>
   );
 }
@@ -148,9 +138,9 @@ function Stage({ view }: { view: ClientView }) {
     case 'lobby':
       return <PresenterLobby view={view} />;
     case 'intro':
-      return view.round && <Intro view={view} round={view.round} />;
+      return view.round && <PresenterIntro view={view} round={view.round} />;
     case 'playing':
-      return view.round && <Playing view={view} round={view.round} />;
+      return view.round && <PresenterPlaying view={view} round={view.round} />;
     case 'round-result':
       return <RoundResult view={view} />;
     case 'final':

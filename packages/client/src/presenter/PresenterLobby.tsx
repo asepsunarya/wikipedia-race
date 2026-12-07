@@ -6,12 +6,11 @@ import { QrCode } from '../components/QrCode';
 import { StartPanel } from '../screens/Lobby';
 import { SettingsPanel } from '../screens/lobby/SettingsPanel';
 import { inviteUrl } from '../state/invite';
-import { useSession } from '../state/store';
 import { t } from '../text/id';
+import { PresenterNotice } from './PresenterNotice';
 
 /** The lobby on the big screen: how to join, who is in, and the host's controls. */
 export function PresenterLobby({ view }: { view: ClientView }) {
-  const notice = useSession((s) => s.notice);
   const link = inviteUrl(view.code, document.baseURI);
   const players = view.players.filter((p) => p.role === 'player');
   return (
@@ -19,11 +18,7 @@ export function PresenterLobby({ view }: { view: ClientView }) {
       <h1 className="sr-only">
         {t.lobby.roomLabel} {view.code}
       </h1>
-      {notice !== null && (
-        <p role="alert" className="notice p-wide">
-          {notice}
-        </p>
-      )}
+      <PresenterNotice className="p-wide" />
       <section className="p-join" aria-labelledby="presenter-room">
         <div className="p-qr">
           <QrCode url={link} size={320} />

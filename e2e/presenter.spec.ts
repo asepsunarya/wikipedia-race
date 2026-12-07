@@ -83,6 +83,16 @@ test('presenter text is large enough to read across a room', async ({ browser })
   await expectAtLeast(screen!, 'presenter-timer', 56);
   await expectAtLeast(screen!, 'presenter-name', 28);
   await expectNoSideScroll(screen!);
+
+  await screen!.getByRole('button', { name: t.play.endRound }).click();
+  await waitForPhase(screen!, 'round-result');
+  await expect(screen!.getByRole('button', { name: t.result.next })).toBeInViewport();
+  await expect(screen!.getByRole('button', { name: t.result.finish })).toBeInViewport();
+  await expectNoSideScroll(screen!);
+  await screen!.getByRole('button', { name: t.result.finish }).click();
+  await waitForPhase(screen!, 'final');
+  await expect(screen!.getByTestId('standings')).toBeVisible();
+  await expectNoSideScroll(screen!);
 });
 
 test('host can switch back to playing in the lobby and between rounds', async ({ browser }) => {
@@ -93,7 +103,7 @@ test('host can switch back to playing in the lobby and between rounds', async ({
   await host!.getByLabel(t.lobby.presenterMode).check();
   await expect(host!.getByTestId('presenter')).toBeVisible();
   await expect(guest!.getByTestId('player-count')).toHaveText('2/8');
-  await expect(guest!.getByTestId('player')).not.toContainText(['Rani']);
+  await expect(guest!.getByTestId('player').filter({ hasText: 'Rani' })).toHaveCount(0);
   await expect(guest!.getByTestId('presenter-note')).toContainText('Rani');
 
   await host!.getByLabel(t.lobby.playMode).check();
