@@ -1,0 +1,26 @@
+import { useEffect, useState } from 'react';
+import { useSession } from './store';
+
+/** Milliseconds left until `endsAt` (server time), read through the server clock offset. */
+export function remainingMs(endsAt: number, clockOffsetMs: number, localNow: number): number {
+  return Math.max(0, endsAt - (localNow + clockOffsetMs));
+}
+
+/** `m:ss`, with seconds rounded up so the clock reads 0:00 only when time is up. */
+export function formatClock(ms: number): string {
+  const totalSec = Math.ceil(Math.max(0, ms) / 1000);
+  return `${Math.floor(totalSec / 60)}:${String(totalSec % 60).padStart(2, '0')}`;
+}
+
+const TICK_MS = 250;
+
+/** Time left until `endsAt` (server time), refreshed four times a second. */
+export function useRemainingMs(endsAt: number): number {
+  const clockOffsetMs = useSession((s) => s.clockOffsetMs);
+  const [localNow, setLocalNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setLocalNow(Date.now()), TICK_MS);
+    return () => clearInterval(timer);
+  }, []);
+  return remainingMs(endsAt, clockOffsetMs, localNow);
+}

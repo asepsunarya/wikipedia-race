@@ -209,7 +209,7 @@ function StartPanel({ view }: { view: ClientView }) {
 export function Lobby({ view }: { view: ClientView }) {
   const notice = useSession((s) => s.notice);
   return (
-    <div className="grid gap-x-8 gap-y-12 pt-8 md:grid-cols-12 md:pt-12">
+    <div className="shell grid gap-x-8 gap-y-12 pt-8 md:grid-cols-12 md:pt-12">
       <h1 className="sr-only">
         {t.lobby.roomLabel} {view.code}
       </h1>

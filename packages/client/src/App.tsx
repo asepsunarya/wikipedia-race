@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react';
+import type { ClientView } from '@wiki-sprint/shared';
+import { FinalResult } from './screens/FinalResult';
 import { Home } from './screens/Home';
+import { Intro } from './screens/Intro';
 import { Lobby } from './screens/Lobby';
+import { Playing } from './screens/Playing';
+import { RoundResult } from './screens/RoundResult';
 import { useSession } from './state/store';
 import { t } from './text/id';
 
@@ -36,9 +41,11 @@ function ConnectionBanner() {
 
 function Message({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="max-w-xl py-10" role="status">
-      <h1 className="text-2xl font-semibold">{title}</h1>
-      {children}
+    <div className="shell">
+      <div className="max-w-xl py-10" role="status">
+        <h1 className="text-2xl font-semibold">{title}</h1>
+        {children}
+      </div>
     </div>
   );
 }
@@ -55,6 +62,21 @@ function Replaced() {
   );
 }
 
+function Room({ view }: { view: ClientView }) {
+  switch (view.phase) {
+    case 'lobby':
+      return <Lobby view={view} />;
+    case 'intro':
+      return view.round && <Intro view={view} round={view.round} />;
+    case 'playing':
+      return view.round && <Playing view={view} round={view.round} />;
+    case 'round-result':
+      return <RoundResult view={view} />;
+    case 'final':
+      return <FinalResult view={view} />;
+  }
+}
+
 export function App() {
   const status = useSession((s) => s.status);
   const view = useSession((s) => s.view);
@@ -63,11 +85,11 @@ export function App() {
     <div className="flex min-h-dvh flex-col">
       <Header code={inRoom && view.phase !== 'lobby' ? view.code : null} />
       <ConnectionBanner />
-      <main className="shell flex-1 pb-16">
+      <main className="flex-1 pb-16" data-phase={inRoom ? view.phase : undefined}>
         {status === 'home' && <Home />}
         {status === 'connecting' && <Message title={t.connecting} />}
         {status === 'replaced' && <Replaced />}
-        {inRoom && <Lobby view={view} />}
+        {inRoom && <Room view={view} />}
       </main>
     </div>
   );

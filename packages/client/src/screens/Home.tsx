@@ -117,7 +117,7 @@ export function Home() {
   );
 
   return (
-    <div className="grid gap-x-8 gap-y-12 pt-8 md:grid-cols-12 md:pt-12">
+    <div className="shell grid gap-x-8 gap-y-12 pt-8 md:grid-cols-12 md:pt-12">
       <h1 className="sr-only">{t.home.title}</h1>
       <div className="md:col-span-6 lg:col-span-5">
         {message !== null && (

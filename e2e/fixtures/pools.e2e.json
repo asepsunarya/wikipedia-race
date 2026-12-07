@@ -40,21 +40,14 @@
         "inbound": 100
       },
       {
-        "start": "Beta",
-        "target": "Zeta",
+        "start": "Alfa",
+        "target": "Epsilon",
         "startGroup": "uji-a",
         "targetGroup": "uji-b",
         "inbound": 100
       },
       {
-        "start": "Zeta",
-        "target": "Alfa",
-        "startGroup": "uji-a",
-        "targetGroup": "uji-b",
-        "inbound": 100
-      },
-      {
-        "start": "Epsilon",
+        "start": "Alfa",
         "target": "Delta",
         "startGroup": "uji-a",
         "targetGroup": "uji-b",

@@ -36,7 +36,7 @@ Setiap tugas baru selesai kalau `npm test`, `npm run lint`, dan
 - [x] **Task 9: Klien — kerangka aplikasi, beranda, lobi**
   - Diterima bila: tamu masuk dari tautan undangan dalam dua tindakan; tautan ke ruang yang sudah tidak ada memberi pesan jelas; muat ulang di lobi tidak membuat pemain ganda.
   - Bukti: `npm run test:e2e -- --trace off e2e/lobby.spec.ts`
-- [ ] **Task 10: Klien — layar bermain dan hasil**
+- [x] **Task 10: Klien — layar bermain dan hasil**
   - Diterima bila: dua pemain menyelesaikan sesi Balapan 3 ronde dari lobi sampai hasil akhir; klik ganda hanya satu langkah; gagal memuat tidak menambah langkah; atribusi tampil.
   - Bukti: `npm run test:e2e -- --trace off e2e/balapan.spec.ts`, lalu satu ronde manual melawan Wikipedia asli
 

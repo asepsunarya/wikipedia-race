@@ -1,0 +1,134 @@
+import { t } from '../packages/client/src/text/id';
+import { articleLink, waitForPhase, walkTo } from './helpers/play';
+import { twoPlayersInLobby } from './helpers/session';
+import { expect, test } from './helpers/test';
+import type { Page } from './helpers/test';
+
+async function startRound(host: Page, guest: Page): Promise<void> {
+  await host.getByRole('button', { name: t.lobby.start }).click();
+  for (const page of [host, guest]) await waitForPhase(page, 'playing');
+}
+
+function boardRow(page: Page, name: string) {
+  return page.getByTestId('board').getByRole('row').filter({ hasText: name });
+}
+
+test('two players finish the default three-round Balapan session', async ({ browser }) => {
+  test.slow();
+  const [host, guest] = await twoPlayersInLobby(browser);
+  await host.getByRole('button', { name: t.lobby.start }).click();
+  for (let round = 1; round <= 3; round++) {
+    for (const page of [host, guest]) {
+      await expect(page.getByTestId('intro-start')).toBeVisible();
+      await expect(page.getByTestId('intro-target')).toBeVisible();
+      await expect(page.getByTestId('intro-difficulty')).toHaveText('Medium');
+    }
+    const target = await host.getByTestId('intro-target').innerText();
+    await waitForPhase(host, 'playing');
+    await expect(host.getByTestId('target')).toHaveText(target);
+    await expect(host.getByTestId('timer')).toHaveText(/^[23]:\d\d$/);
+    await walkTo(host, target);
+    await expect(host.getByTestId('arrived')).toBeVisible();
+    await expect(guest.getByTestId('board')).toContainText('Rani');
+    await walkTo(guest, target);
+    for (const page of [host, guest]) await waitForPhase(page, 'round-result');
+    await expect(guest.getByTestId('routes').getByRole('link').first()).toHaveAttribute(
+      'href',
+      /^https:\/\/id\.wikipedia\.org\/wiki\//,
+    );
+    await expect(guest.getByText(t.attribution)).toBeVisible();
+    await host.getByRole('button', { name: round < 3 ? t.result.next : t.result.toFinal }).click();
+  }
+  await waitForPhase(guest, 'final');
+  await expect(guest.getByTestId('standings').getByRole('row').nth(1)).toContainText('Rani');
+  await host.getByRole('button', { name: t.final.again }).click();
+  await waitForPhase(guest, 'lobby');
+});
+
+test('only article links can be followed; in-page links and blocked links cost nothing', async ({
+  browser,
+}) => {
+  const [host, guest] = await twoPlayersInLobby(browser);
+  await startRound(host, guest);
+  const title = host.getByTestId('article-title');
+  const steps = host.getByTestId('steps');
+  await expect(title).toHaveText('Alfa');
+  for (const name of ['Omega', 'Situs luar', 'Kategori:Huruf', 'Epsilon'])
+    await expect(host.getByRole('link', { name })).toHaveCount(0);
+  await expect(host.getByTestId('article')).toContainText('belum punya artikel: Omega.');
+  expect(await host.evaluate(() => (window as { __xss?: unknown }).__xss)).toBeUndefined();
+
+  await articleLink(host, 'ke bawah').click();
+  await expect(host.getByRole('heading', { name: 'Sejarah' })).toBeInViewport();
+  await expect(steps).toHaveText('0');
+
+  await articleLink(host, 'Beta lama').click();
+  await expect(title).toHaveText('Beta');
+  await expect(steps).toHaveText('1');
+  await expect(host.getByTestId('breadcrumb')).toHaveText(/Alfa.*Beta/);
+
+  await host.getByRole('button', { name: t.play.back }).click();
+  await expect(title).toHaveText('Alfa');
+  await expect(steps).toHaveText('2');
+  await expect(host.getByTestId('breadcrumb')).toHaveText('Alfa');
+  await expect(host.getByRole('button', { name: t.play.back })).toHaveCount(0);
+});
+
+test("the board shows opponents' steps but never their article", async ({ browser }) => {
+  const [host, guest] = await twoPlayersInLobby(browser);
+  await startRound(host, guest);
+  await articleLink(guest, 'Beta').click();
+  await expect(guest.getByTestId('article-title')).toHaveText('Beta');
+  await expect(boardRow(host, 'Bimo').getByTestId('board-steps')).toHaveText('1');
+  await expect(host.getByTestId('board')).not.toContainText('Beta');
+});
+
+test('a double click on a link counts one step', async ({ browser }) => {
+  const [host, guest] = await twoPlayersInLobby(browser);
+  await startRound(host, guest);
+  await articleLink(host, 'Gama').dblclick();
+  await expect(host.getByTestId('article-title')).toHaveText('Gama');
+  await expect(boardRow(guest, 'Rani').getByTestId('board-steps')).toHaveText('1');
+  await articleLink(host, 'Delta').click();
+  await expect(host.getByTestId('article-title')).toHaveText('Delta');
+  await expect(host.getByTestId('steps')).toHaveText('2');
+  await expect(host.getByTestId('breadcrumb')).toHaveText(/^Alfa.*Gama.*Delta$/);
+});
+
+test('a failed article load shows Coba lagi and costs no step', async ({ browser }) => {
+  const [host, guest] = await twoPlayersInLobby(browser, { failOnce: ['Gama'] });
+  await startRound(host, guest);
+  await articleLink(host, 'Gama').click();
+  await expect(host.getByRole('alert')).toBeVisible();
+  await expect(host.getByTestId('article-title')).toHaveText('Alfa');
+  await expect(host.getByTestId('steps')).toHaveText('0');
+  await host.getByRole('button', { name: t.article.retry }).click();
+  await expect(host.getByTestId('article-title')).toHaveText('Gama');
+  await expect(host.getByTestId('steps')).toHaveText('1');
+  await expect(host.getByRole('alert')).toHaveCount(0);
+});
+
+test('host can end a round early and end the session after any round', async ({ browser }) => {
+  const [host, guest] = await twoPlayersInLobby(browser);
+  await startRound(host, guest);
+  await expect(guest.getByRole('button', { name: t.play.endRound })).toHaveCount(0);
+  await walkTo(host, await host.getByTestId('target').innerText());
+  await expect(host.getByTestId('arrived')).toBeVisible();
+  await host.getByRole('button', { name: t.play.endRound }).click();
+  for (const page of [host, guest]) await waitForPhase(page, 'round-result');
+  await expect(guest.getByRole('button', { name: t.result.finish })).toHaveCount(0);
+  await host.getByRole('button', { name: t.result.finish }).click();
+  for (const page of [host, guest]) await waitForPhase(page, 'final');
+  const rows = guest.getByTestId('standings').getByRole('row');
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(1)).toContainText('Rani');
+  await expect(rows.nth(1).getByTestId('points')).toHaveText('2');
+  await expect(rows.nth(2).getByTestId('points')).toHaveText('0');
+});
+
+test('attribution is visible while reading an article', async ({ browser }) => {
+  const [host, guest] = await twoPlayersInLobby(browser);
+  await startRound(host, guest);
+  await expect(host.getByTestId('article-title')).toHaveText('Alfa');
+  await expect(host.getByText(t.attribution)).toBeVisible();
+});

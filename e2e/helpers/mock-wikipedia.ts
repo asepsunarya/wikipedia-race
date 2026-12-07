@@ -17,6 +17,11 @@ function isLocal(url: URL): boolean {
   return url.hostname === '127.0.0.1';
 }
 
+/** A title as the API reads it: underscores are spaces, outer spaces do not count. */
+function spaced(title: string): string {
+  return title.replace(/_/g, ' ').trim();
+}
+
 function searchAnswer(prefix: string): unknown {
   const wanted = prefix.trim().toLowerCase();
   const hits = Object.keys(LINKS)
@@ -28,14 +33,15 @@ function searchAnswer(prefix: string): unknown {
 /**
  * Serves the mock article graph in place of the Indonesian Wikipedia API and
  * blocks every other request that leaves the test server.
- * `failOnce` titles answer with HTTP 503 the first time they are parsed;
+ * `failOnce` titles answer with HTTP 503 the first time they are parsed in this
+ * context, however the client spells the title (spaces or underscores);
  * `onBlocked` hears the URL of every request that was blocked.
  */
 export async function mockWikipedia(
   context: BrowserContext,
   opts: { failOnce?: string[]; onBlocked?: (url: string) => void } = {},
 ): Promise<void> {
-  const failing = new Set(opts.failOnce ?? []);
+  const failing = new Set((opts.failOnce ?? []).map(spaced));
 
   await context.route(
     (url) => !isLocal(url),
@@ -57,7 +63,7 @@ export async function mockWikipedia(
     const params = new URL(route.request().url()).searchParams;
     if (params.get('action') === 'parse') {
       const page = params.get('page') ?? '';
-      if (failing.delete(page)) {
+      if (failing.delete(spaced(page))) {
         await route.fulfill({ status: 503, headers: CORS_HEADERS, body: 'Service Unavailable' });
         return;
       }
