@@ -36,8 +36,16 @@ export const t = {
   lobby: {
     roomLabel: 'Ruang',
     inviteLabel: 'Tautan undangan',
-    copy: 'Salin tautan',
+    copyLink: 'Salin tautan',
     copied: 'Tautan tersalin',
+    showQr: 'Kode QR',
+    hideQr: 'Tutup kode QR',
+    qrLabel: 'Kode QR tautan undangan',
+    qrHint: 'Teman bisa memindai kode ini dengan kamera ponsel untuk masuk.',
+    deviceLegend: 'Perangkat ini',
+    playMode: 'Ikut main',
+    presenterMode: 'Layar presenter',
+    presenterFull: 'Ruang sudah berisi 8 pemain, jadi perangkat ini tetap jadi layar presenter.',
     playersHeading: 'Pemain',
     playerColumn: 'Nama',
     actionColumn: 'Aksi',
@@ -94,6 +102,13 @@ export const t = {
     rejected: 'Pengaturan tidak diterima server. Yang tampil adalah pengaturan yang berlaku.',
     wrongPhase:
       'Pengaturan tidak bisa diubah sekarang. Yang tampil adalah pengaturan yang berlaku.',
+  },
+  presenter: {
+    joinHint: 'Pindai kode QR atau buka tautan, lalu isi nama.',
+    noPlayers: 'Belum ada pemain. Bagikan kode ruang.',
+    rounds: (count: number) => `${count} ronde`,
+    from: 'Dari',
+    arrivedCount: (arrived: number, total: number) => `${arrived} dari ${total} sampai`,
   },
   attribution: 'Sumber: Wikipedia bahasa Indonesia, CC BY-SA 4.0',
   intro: {
@@ -200,6 +215,10 @@ export function settingsNoticeText(reason: FailureReason): string {
     default:
       return noticeText(reason);
   }
+}
+
+export function presenterNoticeText(reason: FailureReason): string {
+  return reason === 'room-full' ? t.lobby.presenterFull : noticeText(reason);
 }
 
 export function noticeText(reason: FailureReason): string {

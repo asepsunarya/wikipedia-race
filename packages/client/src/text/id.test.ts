@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { noticeText, t } from './id';
+import { noticeText, presenterNoticeText, t } from './id';
 
 describe('notices', () => {
   it('turns rejection reasons into messages', () => {
@@ -15,5 +15,13 @@ describe('notices', () => {
 
   it('explains a request that could not reach the server', () => {
     expect(noticeText('offline')).toBe(t.notice.offline);
+  });
+});
+
+describe('presenter notices', () => {
+  it('explains why the host cannot leave the presenter screen in a full room', () => {
+    expect(presenterNoticeText('room-full')).toBe(t.lobby.presenterFull);
+    expect(presenterNoticeText('offline')).toBe(t.notice.offline);
+    expect(presenterNoticeText('wrong-phase')).toBe(t.notice.generic);
   });
 });

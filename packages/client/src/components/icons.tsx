@@ -36,3 +36,11 @@ export function CheckIcon({ className }: IconProps) {
     </Icon>
   );
 }
+
+export function QrIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M2.75 2.75h4v4h-4zM9.25 2.75h4v4h-4zM2.75 9.25h4v4h-4zM9.25 9.25h1.5v1.5M13.25 9.25v4h-4" />
+    </Icon>
+  );
+}

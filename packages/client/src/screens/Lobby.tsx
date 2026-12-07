@@ -1,34 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { MAX_PLAYERS } from '@wiki-sprint/shared';
 import type { ClientView, PlayerView } from '@wiki-sprint/shared';
+import { CopyLink } from '../components/CopyLink';
+import { PresenterChoice } from '../components/PresenterChoice';
+import { QrCode } from '../components/QrCode';
+import { QrIcon } from '../components/icons';
 import { inviteUrl } from '../state/invite';
 import { useSession } from '../state/store';
 import { t } from '../text/id';
 import { SettingsPanel } from './lobby/SettingsPanel';
 
-const COPIED_MS = 2_000;
-
 function RoomPanel({ code }: { code: string }) {
-  const [copied, setCopied] = useState(false);
-  const [copyFailed, setCopyFailed] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const link = inviteUrl(code, document.baseURI);
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), COPIED_MS);
-    return () => clearTimeout(timer);
-  }, [copied]);
-
-  async function copy(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopyFailed(false);
-      setCopied(true);
-    } catch {
-      setCopyFailed(true);
-    }
-  }
-
   return (
     <section aria-labelledby="room-heading">
       <h2 id="room-heading" className="label">
@@ -37,24 +21,30 @@ function RoomPanel({ code }: { code: string }) {
       <p className="room-code mt-3" data-testid="room-code">
         {code}
       </p>
-      <div className="mt-6 flex items-center gap-4">
-        <button type="button" className="btn btn-secondary" onClick={() => void copy()}>
-          {t.lobby.copy}
-        </button>
-        <p className="text-sm font-medium text-go" aria-live="polite">
-          {copied ? t.lobby.copied : ''}
-        </p>
-      </div>
-      <p className="mt-4">
+      <p className="mt-6">
         <span className="label block">{t.lobby.inviteLabel}</span>
         <span className="num mt-1 block text-sm break-all text-muted" data-testid="invite-url">
           {link}
         </span>
       </p>
-      {copyFailed && (
-        <p role="alert" className="notice mt-4">
-          {t.notice.copyFailed}
-        </p>
+      <div className="mt-4 flex flex-wrap items-start gap-3">
+        <CopyLink link={link} />
+        <button
+          type="button"
+          className="btn btn-secondary gap-2"
+          aria-expanded={qrOpen}
+          aria-controls="invite-qr"
+          onClick={() => setQrOpen(!qrOpen)}
+        >
+          <QrIcon />
+          {qrOpen ? t.lobby.hideQr : t.lobby.showQr}
+        </button>
+      </div>
+      {qrOpen && (
+        <figure id="invite-qr" className="mt-4">
+          <QrCode url={link} size={240} />
+          <figcaption className="hint mt-2">{t.lobby.qrHint}</figcaption>
+        </figure>
       )}
     </section>
   );
@@ -92,6 +82,19 @@ function PlayerRow({ player, view }: { player: PlayerView; view: ClientView }) {
   );
 }
 
+/** The host's device when it is the room's big screen: shown apart, it takes no seat. */
+function PresenterNote({ view }: { view: ClientView }) {
+  const presenter = view.players.find((p) => p.role === 'presenter');
+  if (presenter === undefined) return null;
+  return (
+    <p className="mt-4 flex flex-wrap items-baseline gap-x-2" data-testid="presenter-note">
+      <span className="label">{t.lobby.presenterMode}</span>
+      <span className="font-medium break-all">{presenter.name}</span>
+      {presenter.isHost && <span className="text-muted">{t.lobby.hostTag}</span>}
+    </p>
+  );
+}
+
 function PlayersPanel({ view }: { view: ClientView }) {
   const players = view.players.filter((p) => p.role === 'player');
   return (
@@ -117,11 +120,12 @@ function PlayersPanel({ view }: { view: ClientView }) {
           ))}
         </tbody>
       </table>
+      <PresenterNote view={view} />
     </section>
   );
 }
 
-function StartPanel({ view }: { view: ClientView }) {
+export function StartPanel({ view }: { view: ClientView }) {
   const send = useSession((s) => s.send);
   if (!view.you.isHost) return <p className="text-muted">{t.lobby.waitForHost}</p>;
   const blocked = view.startBlocked;
@@ -162,6 +166,7 @@ export function Lobby({ view }: { view: ClientView }) {
         <PlayersPanel view={view} />
       </div>
       <div className="flex flex-col gap-10 md:col-span-6 md:col-start-7">
+        <PresenterChoice view={view} />
         <SettingsPanel view={view} />
         <StartPanel view={view} />
       </div>

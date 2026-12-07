@@ -1,6 +1,7 @@
 import { articleUrl } from '@wiki-sprint/shared';
 import type { ClientView, PlayerId, RoundOutcome } from '@wiki-sprint/shared';
 import { playerName } from '../components/Board';
+import { PresenterChoice } from '../components/PresenterChoice';
 import { useSession } from '../state/store';
 import { t } from '../text/id';
 import { StandingsTable } from './FinalResult';
@@ -130,6 +131,7 @@ export function RoundResult({ view }: { view: ClientView }) {
             <h2 className="label mb-3">{t.result.standingsHeading}</h2>
             <StandingsTable rows={standings} players={view.players} />
           </section>
+          <PresenterChoice view={view} />
           {view.you.isHost && <SettingsPanel view={view} />}
           <HostActions view={view} />
         </div>

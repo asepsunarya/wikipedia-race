@@ -25,7 +25,7 @@ type SegmentedProps<V extends string> = {
   onChange: (value: V) => void;
 };
 
-function Segmented<V extends string>({
+export function Segmented<V extends string>({
   legend,
   name,
   value,

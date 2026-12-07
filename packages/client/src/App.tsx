@@ -6,6 +6,7 @@ import { Intro } from './screens/Intro';
 import { Lobby } from './screens/Lobby';
 import { Playing } from './screens/Playing';
 import { RoundResult } from './screens/RoundResult';
+import { PresenterScreen } from './presenter/PresenterScreen';
 import { useSession } from './state/store';
 import { t } from './text/id';
 
@@ -81,15 +82,19 @@ export function App() {
   const status = useSession((s) => s.status);
   const view = useSession((s) => s.view);
   const inRoom = status === 'in-room' && view !== null;
+  const presenting = inRoom && view.you.role === 'presenter';
   return (
     <div className="flex min-h-dvh flex-col">
-      <Header code={inRoom && view.phase !== 'lobby' ? view.code : null} />
+      {!presenting && <Header code={inRoom && view.phase !== 'lobby' ? view.code : null} />}
       <ConnectionBanner />
-      <main className="flex-1 pb-16" data-phase={inRoom ? view.phase : undefined}>
+      <main
+        className={presenting ? 'flex flex-1 flex-col' : 'flex-1 pb-16'}
+        data-phase={inRoom ? view.phase : undefined}
+      >
         {status === 'home' && <Home />}
         {status === 'connecting' && <Message title={t.connecting} />}
         {status === 'replaced' && <Replaced />}
-        {inRoom && <Room view={view} />}
+        {inRoom && (presenting ? <PresenterScreen view={view} /> : <Room view={view} />)}
       </main>
     </div>
   );

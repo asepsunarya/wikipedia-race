@@ -895,3 +895,424 @@
     background: var(--color-surface);
   }
 }
+
+@layer components {
+  /* The quiet zone is part of the code; the rule only marks its edge on a white page. */
+  .qr {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+  }
+
+  .qr-field {
+    fill: var(--color-paper);
+  }
+
+  .qr-module {
+    fill: var(--color-ink);
+  }
+}
+
+/*
+ * The presenter screen: the host's device on a projector, read from several metres.
+ * Sizes follow the viewport width, so 1280 px and 1920 px wide screens show the same
+ * composition; this layer comes after Tailwind's, so it also enlarges the result
+ * screens it reuses.
+ */
+@layer presenter {
+  .presenter {
+    --p-gutter: clamp(16px, 4vw, 96px);
+    --p-name: clamp(20px, 2.3vw, 48px);
+    --p-title: clamp(32px, 4.5vw, 104px);
+    --p-body: clamp(16px, 1.5vw, 30px);
+    --p-row: clamp(48px, 4.4vw, 88px);
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .presenter .shell {
+    max-width: 1760px;
+    padding-inline: var(--p-gutter);
+  }
+
+  .p-stage {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    font-size: var(--p-body);
+    line-height: 1.4;
+  }
+
+  .p-band {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+    min-height: clamp(56px, 5.6vw, 104px);
+    padding-block: 8px;
+  }
+
+  .presenter .wordmark {
+    gap: 0.75em;
+    font-size: clamp(16px, 1.6vw, 30px);
+  }
+
+  .presenter .wordmark::before {
+    width: 0.75em;
+    height: 0.75em;
+  }
+
+  .p-band-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px clamp(24px, 3vw, 64px);
+    font-size: clamp(14px, 1.4vw, 26px);
+    font-weight: 500;
+  }
+
+  .p-band-code {
+    font-size: clamp(18px, 2vw, 38px);
+    letter-spacing: 0.08em;
+  }
+
+  .presenter .label {
+    font-size: clamp(12px, 1.05vw, 20px);
+    line-height: 1.35;
+  }
+
+  .presenter .btn:not(.btn-small) {
+    min-height: clamp(48px, 4.4vw, 84px);
+    padding-inline: clamp(20px, 2vw, 40px);
+    font-size: clamp(16px, 1.4vw, 28px);
+  }
+
+  .presenter .btn:not(.btn-small):focus-visible {
+    padding-inline: calc(clamp(20px, 2vw, 40px) - 1px);
+  }
+
+  .p-hint {
+    margin-top: 0.75em;
+    color: var(--color-muted);
+  }
+
+  .p-name {
+    font-size: var(--p-name);
+    font-weight: 500;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .p-title {
+    font-size: var(--p-title);
+    font-weight: 600;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .presenter .target-sign {
+    max-width: 100%;
+    padding: 0.08em 0.3em;
+    font-size: clamp(20px, 2.4vw, 48px);
+    line-height: 1.25;
+  }
+
+  .presenter .p-title {
+    font-size: var(--p-title);
+    line-height: 1.15;
+  }
+
+  /* The result screens are reused as they are; their tables get the room's width. */
+  .presenter .max-w-3xl {
+    max-width: min(100%, 1280px);
+  }
+
+  /* Lobby: the way in on the left, who is in on the right, the host's controls below. */
+  .p-lobby {
+    display: grid;
+    gap: clamp(24px, 2.5vw, 56px) clamp(32px, 5vw, 112px);
+    padding-block: clamp(20px, 2.2vw, 48px);
+  }
+
+  .p-wide,
+  .p-controls,
+  .p-settings {
+    grid-column: 1 / -1;
+  }
+
+  .p-join {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: clamp(20px, 2.5vw, 56px);
+    align-items: start;
+  }
+
+  .p-qr .qr {
+    width: clamp(200px, 22vw, 460px);
+    border-color: var(--color-ink);
+  }
+
+  .p-code {
+    margin-top: 0.08em;
+    font-size: clamp(64px, 7.6vw, 176px);
+    line-height: 1;
+    letter-spacing: 0.06em;
+  }
+
+  .p-invite {
+    grid-column: 1 / -1;
+    padding-top: clamp(12px, 1.2vw, 24px);
+    border-top: 1px solid var(--color-line);
+  }
+
+  .p-link {
+    margin: 4px 0 clamp(12px, 1.2vw, 24px);
+    font-size: clamp(14px, 1.45vw, 28px);
+    overflow-wrap: anywhere;
+  }
+
+  .p-list-head,
+  .p-board-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+  }
+
+  .p-list-head {
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--color-ink);
+  }
+
+  .p-count {
+    font-size: var(--p-name);
+    line-height: 1.2;
+  }
+
+  .p-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.5em;
+    min-height: var(--p-row);
+    padding-block: 8px;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .p-tag {
+    color: var(--color-muted);
+  }
+
+  .p-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px 48px;
+    padding-top: clamp(16px, 1.6vw, 32px);
+    border-top: 1px solid var(--color-ink);
+  }
+
+  .p-controls .presenter-choice {
+    flex: 0 1 480px;
+  }
+
+  .presenter .segment {
+    min-height: clamp(48px, 4.4vw, 84px);
+    font-size: clamp(14px, 1.3vw, 26px);
+    line-height: 1.2;
+  }
+
+  .p-settings {
+    max-width: 1040px;
+    padding-top: clamp(20px, 2vw, 40px);
+    border-top: 1px solid var(--color-line);
+  }
+
+  @media (min-width: 1024px) {
+    .p-lobby {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+  }
+
+  @media (max-width: 639px) {
+    .p-join {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Intro: where from, where to, and the count down to the start. */
+  /* The intro sits in the middle of the screen, the calm before the start. */
+  .p-intro {
+    display: grid;
+    flex: 1;
+    align-content: center;
+    gap: clamp(24px, 3vw, 64px);
+    padding-block: clamp(24px, 4vw, 96px);
+  }
+
+  .p-tagline {
+    font-size: var(--p-body);
+    line-height: 1.4;
+  }
+
+  .p-route {
+    margin-top: clamp(16px, 2vw, 40px);
+    border-top: 1px solid var(--color-ink);
+  }
+
+  .p-route-row {
+    display: grid;
+    grid-template-columns: clamp(56px, 8vw, 180px) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 16px;
+    padding-block: clamp(16px, 2vw, 44px);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .p-countdown {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .p-countdown-value {
+    font-size: clamp(72px, 10vw, 220px);
+    line-height: 1;
+  }
+
+  @media (min-width: 1024px) {
+    .p-intro {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+    }
+
+    .p-countdown {
+      align-items: flex-end;
+      padding-left: clamp(32px, 4vw, 96px);
+      border-left: 1px solid var(--color-line);
+    }
+  }
+
+  /* Playing: destination and clock on top, the whole board below. */
+  .p-play {
+    padding-block: clamp(16px, 2vw, 48px);
+  }
+
+  .p-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px clamp(24px, 4vw, 96px);
+    padding-bottom: clamp(12px, 1.6vw, 32px);
+    border-bottom: 1px solid var(--color-ink);
+  }
+
+  .p-dest {
+    display: grid;
+    flex: 1 1 320px;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .p-from {
+    color: var(--color-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .p-timer {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .p-timer-value {
+    padding: 0 0.12em;
+    margin-right: -0.12em;
+    border-radius: var(--radius-md);
+    font-size: clamp(56px, 6.4vw, 144px);
+    line-height: 1;
+  }
+
+  .p-timer-value.is-stop {
+    background: var(--color-stop);
+    color: var(--color-paper);
+  }
+
+  .p-board-head {
+    padding-block: clamp(12px, 1.4vw, 28px);
+  }
+
+  .p-sub {
+    color: var(--color-muted);
+  }
+
+  .p-board {
+    display: grid;
+    gap: 0 clamp(32px, 4vw, 96px);
+    align-items: start;
+  }
+
+  @media (min-width: 1024px) {
+    .p-board:has(> table + table) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Ruled tables (board, results, standings) get large rows on the big screen. */
+  .presenter .ruled th {
+    font-size: clamp(12px, 1.05vw, 20px);
+    line-height: 1.35;
+  }
+
+  .presenter .ruled td {
+    height: var(--p-row);
+    font-size: clamp(16px, 2vw, 40px);
+    line-height: 1.2;
+  }
+
+  .presenter .ruled td.p-steps,
+  .presenter .ruled td .p-name {
+    font-size: var(--p-name);
+  }
+
+  .presenter .ruled td:not(.p-status) .text-muted {
+    font-size: 0.7em;
+  }
+
+  .presenter .ruled td.p-status {
+    font-size: clamp(16px, 1.8vw, 36px);
+  }
+
+  .presenter .ruled svg {
+    width: 0.8em;
+    height: 0.8em;
+  }
+
+  .presenter h1 {
+    font-size: clamp(28px, 3.4vw, 72px);
+    line-height: 1.15;
+  }
+
+  .presenter .route {
+    font-size: clamp(14px, 1.4vw, 28px);
+    line-height: 1.4;
+  }
+
+  .presenter .route a {
+    padding-block: 0.25em;
+  }
+
+  .presenter .hint,
+  .presenter .attribution {
+    font-size: clamp(13px, 1.1vw, 22px);
+    line-height: 1.4;
+  }
+}

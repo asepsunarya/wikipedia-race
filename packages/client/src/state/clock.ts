@@ -14,6 +14,9 @@ export function formatClock(ms: number): string {
 
 const TICK_MS = 250;
 
+/** From here on the round timer shows in the stop colour. */
+export const LAST_SECONDS_MS = 10_000;
+
 /** Time left until `endsAt` (server time), refreshed four times a second. */
 export function useRemainingMs(endsAt: number): number {
   const clockOffsetMs = useSession((s) => s.clockOffsetMs);

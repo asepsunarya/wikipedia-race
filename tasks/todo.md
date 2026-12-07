@@ -54,7 +54,7 @@ Setiap tugas baru selesai kalau `npm test`, `npm run lint`, dan
 - [x] **Task 12: Mode presenter — mesin dan server**
   - Diterima bila: layar presenter tidak dihitung pemain, tidak menghalangi ronde, dan menerima data yang sama dengan penonton tanpa tim.
   - Bukti: `npm test -- packages/shared/src/engine/presenter.test.ts packages/server`
-- [ ] **Task 13: Mode presenter — layar dan kode QR**
+- [x] **Task 13: Mode presenter — layar dan kode QR**
   - Diterima bila: satu sesi penuh dijalankan dari layar presenter 1280×720; kode QR memuat tautan yang sama dengan tombol Salin tautan.
   - Bukti: `npm run test:e2e -- --trace off e2e/presenter.spec.ts`
 

@@ -7,12 +7,10 @@ import { createNavigator } from '../article/navigator';
 import type { NavError, NavState, Navigator, ServerPosition } from '../article/navigator';
 import { Board } from '../components/Board';
 import { ArrowLeftIcon, CheckIcon } from '../components/icons';
-import { formatClock, useRemainingMs } from '../state/clock';
+import { LAST_SECONDS_MS, formatClock, useRemainingMs } from '../state/clock';
 import type { ClientAck } from '../state/connection';
 import { useSession } from '../state/store';
 import { t } from '../text/id';
-
-const LAST_SECONDS_MS = 10_000;
 
 // Articles stay cached while the page is open, so Back and revisits are quick.
 const articles = createArticleCache((title) =>
@@ -77,13 +75,19 @@ function PlayBar({ round, steps }: { round: RoundView; steps: number }) {
   );
 }
 
-function EndRoundButton({ view }: { view: ClientView }) {
+export function EndRoundButton({
+  view,
+  className = 'mt-6 w-full',
+}: {
+  view: ClientView;
+  className?: string;
+}) {
   const send = useSession((s) => s.send);
   if (!view.you.isHost) return null;
   return (
     <button
       type="button"
-      className="btn btn-stop mt-6 w-full"
+      className={`btn btn-stop ${className}`}
       onClick={() => void send('host:endRound', {})}
     >
       {t.play.endRound}

@@ -8,7 +8,8 @@ export function playerName(players: PlayerView[], id: string): string {
   return players.find((p) => p.id === id)?.name ?? '';
 }
 
-function Status({ row }: { row: BoardRow }) {
+/** Arrived, dropped or still underway, as one short word. */
+export function BoardStatus({ row }: { row: BoardRow }) {
   if (row.arrived)
     return (
       <span className="inline-flex items-center gap-1 font-medium text-go">
@@ -88,7 +89,7 @@ export function Board({
                   {row.steps}
                 </td>
                 <td className="whitespace-nowrap">
-                  <Status row={row} />
+                  <BoardStatus row={row} />
                 </td>
               </tr>
             ))}
