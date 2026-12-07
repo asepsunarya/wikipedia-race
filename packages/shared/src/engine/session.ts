@@ -141,13 +141,17 @@ export function updateSettings(
   return withTeams(state, settings, rng);
 }
 
-/** Entering Tim Lawan Tim splits the players into teams; leaving it clears them. */
+/**
+ * Entering Tim Lawan Tim splits the players into teams; leaving it clears them.
+ * Changing the mode also drops the relay order, which belongs to one mode's session.
+ */
 function withTeams(state: SessionState, settings: SessionSettings, rng: Rng): EngineResult {
+  const relayOrder = settings.mode === state.settings.mode ? state.relayOrder : [];
   const before = state.settings.mode === 'tim-lawan-tim';
   const after = settings.mode === 'tim-lawan-tim';
-  if (before === after) return { ok: true, state: { ...state, settings } };
+  if (before === after) return { ok: true, state: { ...state, settings, relayOrder } };
   const players = after
     ? assignTeams(state.players, rng)
     : state.players.map((p) => ({ ...p, team: null }));
-  return { ok: true, state: { ...state, settings, players } };
+  return { ok: true, state: { ...state, settings, players, relayOrder } };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { endRoundNow, startRound, tick } from './round';
-import { balapanPoints, sessionResult, standings } from './scoring';
+import { balapanPoints, standings } from './scoring';
 import { INTRO_MS } from './defaults';
 import { NOW, link, ok, playing, seqRng } from './testkit';
 import type { RoundOutcome } from './types';
@@ -68,10 +68,5 @@ describe('scoring', () => {
     });
     const rows = standings([outcome({ x: 1, y: 1 }, ['x', 'y']), outcome({ x: 1, y: 1 }, ['y'])]);
     expect(rows.map((r) => r.playerId)).toEqual(['y', 'x']);
-  });
-
-  it('sessionResult rejects modes that are not implemented yet', () => {
-    const s = playing(['A'], { settings: { mode: 'estafet' } });
-    expect(() => sessionResult(s)).toThrow(RangeError);
   });
 });

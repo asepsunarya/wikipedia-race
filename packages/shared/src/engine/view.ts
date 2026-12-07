@@ -9,6 +9,7 @@ import type {
   Phase,
   PlayerId,
   RejectReason,
+  RelayState,
   RoundConfig,
   RoundOutcome,
   RoundState,
@@ -85,12 +86,10 @@ export type ClientView = {
   startBlocked: RejectReason | null;
   round: RoundView | null;
   outcomes: RoundOutcome[];
-  // Null while the session result of the current mode is not defined by the engine.
-  session: SessionResult | null;
+  session: SessionResult;
 };
 
 const ROUND_PHASES: readonly Phase[] = ['intro', 'playing'];
-const SESSION_MODES: readonly Mode[] = ['balapan', 'tim-lawan-waktu', 'tim-lawan-tim'];
 
 export function selectView(state: SessionState, viewerId: PlayerId, now: number): ClientView {
   const viewer = state.players.find((p) => p.id === viewerId);
@@ -119,7 +118,7 @@ export function selectView(state: SessionState, viewerId: PlayerId, now: number)
     startBlocked: startBlockedReason(state),
     round: round === null ? null : roundView(state, round, viewerId),
     outcomes: state.history,
-    session: SESSION_MODES.includes(state.settings.mode) ? sessionResult(state) : null,
+    session: sessionResult(state),
   };
 }
 
@@ -153,25 +152,45 @@ function roundView(state: SessionState, round: RoundState, viewerId: PlayerId): 
       mine === undefined
         ? null
         : { route: mine.route, trail: mine.trail, arrived: mine.arrivedAt !== null },
-    board: round.participants.map((id): BoardRow => {
-      const traveler = round.travelers[id];
-      const route = traveler?.route ?? [];
-      const own = id === viewerId;
-      const arrived = traveler?.arrivedAt != null;
-      // Tim Lawan Waktu works together: every article is open to everyone. In Tim Lawan Tim
-      // that holds for team-mates only; a viewer without a team sees both teams as opponents.
-      const sharedArticle =
-        mode === 'tim-lawan-waktu' ||
-        (mode === 'tim-lawan-tim' && viewerTeam !== null && teamOf(id) === viewerTeam);
-      return {
-        playerId: id,
-        steps: Math.max(route.length - 1, 0),
-        arrived,
-        dropped: round.dropped.includes(id),
-        current: own || sharedArticle ? (route[route.length - 1] ?? null) : null,
-        route: own || (sharedArticle && arrived) ? route : null,
-      };
-    }),
-    relay: null,
+    board:
+      round.relay !== null
+        ? []
+        : round.participants.map((id): BoardRow => {
+            const traveler = round.travelers[id];
+            const route = traveler?.route ?? [];
+            const own = id === viewerId;
+            const arrived = traveler?.arrivedAt != null;
+            // Tim Lawan Waktu works together: every article is open to everyone. In Tim Lawan Tim
+            // that holds for team-mates only; a viewer without a team sees both teams as opponents.
+            const sharedArticle =
+              mode === 'tim-lawan-waktu' ||
+              (mode === 'tim-lawan-tim' && viewerTeam !== null && teamOf(id) === viewerTeam);
+            return {
+              playerId: id,
+              steps: Math.max(route.length - 1, 0),
+              arrived,
+              dropped: round.dropped.includes(id),
+              current: own || sharedArticle ? (route[route.length - 1] ?? null) : null,
+              route: own || (sharedArticle && arrived) ? route : null,
+            };
+          }),
+    relay: round.relay === null ? null : relayView(round.relay),
+  };
+}
+
+function relayView(relay: RelayState): RelayView {
+  const route = relay.traveler.route;
+  return {
+    current: route[route.length - 1] ?? '',
+    route,
+    trail: relay.traveler.trail,
+    steps: route.length - 1,
+    turnOrder: relay.turnOrder,
+    turnPlayerId: relay.turnOrder[relay.turnIndex] ?? null,
+    turnEndsAt: relay.turnEndsAt,
+    suggestions: Object.entries(relay.suggestions).map(([playerId, title]) => ({
+      playerId,
+      title,
+    })),
   };
 }

@@ -85,6 +85,16 @@ export function sessionResult(state: SessionState): SessionResult {
         rounds: state.history.length,
         timeLeftMs: state.history.reduce((sum, outcome) => sum + outcome.timeLeftMs, 0),
       };
+    case 'estafet':
+      return {
+        mode: 'estafet',
+        successes: state.history.filter((outcome) => outcome.success === true).length,
+        rounds: state.history.length,
+        totalSteps: state.history.reduce(
+          (sum, outcome) => sum + (outcome.relayRoute?.steps ?? 0),
+          0,
+        ),
+      };
     case 'tim-lawan-tim': {
       const wins = {
         a: state.history.filter((outcome) => outcome.winner === 'a').length,
@@ -97,7 +107,5 @@ export function sessionResult(state: SessionState): SessionResult {
         winner: wins.a === wins.b ? 'draw' : wins.a > wins.b ? 'a' : 'b',
       };
     }
-    default:
-      throw new RangeError(`No session result for mode ${state.settings.mode} yet`);
   }
 }

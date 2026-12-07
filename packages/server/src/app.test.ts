@@ -249,6 +249,47 @@ describe('app', () => {
     expect(app.rooms.get(code)).toBe(before);
   });
 
+  it('plays an Estafet round: the step is the team step, and suggestions are wired', async () => {
+    expect(
+      await host.emit('host:settings', {
+        settings: { ...settingsWith(null), mode: 'estafet' },
+      }),
+    ).toEqual({ ok: true });
+    await startPlaying();
+    const relay = app.rooms.get(code)!.round!.relay!;
+    const [turnId, otherId] = relay.turnOrder as [string, string];
+    const byId = new Map([
+      [guestId, guest],
+      [turnId === guestId ? otherId : turnId, host],
+    ]);
+    const [holder, other] = [byId.get(turnId)!, byId.get(otherId)!];
+    const first = { via: 'link', toTitle: 'Beta', round: 0, step: 0 };
+    expect(await other.emit('move', first)).toEqual({ ok: false, reason: 'not-your-turn' });
+    expect(await other.emit('relay:suggest', { title: 'Gama' })).toEqual({ ok: true });
+    expect(await holder.emit('relay:suggest', { title: 'Gama' })).toEqual({
+      ok: false,
+      reason: 'own-turn',
+    });
+    expect(await holder.emit('relay:suggest', { title: '' })).toEqual({
+      ok: false,
+      reason: 'invalid-message',
+    });
+    expect(await stranger.emit('relay:suggest', { title: 'Gama' })).toEqual({
+      ok: false,
+      reason: 'not-in-room',
+    });
+    const seen = await holder.viewWhere((v) => v.round?.relay?.suggestions.length === 1);
+    expect(seen.round!.relay!.suggestions).toEqual([{ playerId: otherId, title: 'Gama' }]);
+    expect(await holder.emit('move', first)).toEqual({ ok: true });
+    for (const client of [holder, other])
+      expect(await client.emit('move', first)).toEqual({ ok: false, reason: 'stale-move' });
+    expect(app.rooms.get(code)!.round!.relay).toMatchObject({
+      traveler: { route: ['Alfa', 'Beta'] },
+      suggestions: {},
+    });
+    expect(await other.emit('move', { ...first, step: 1 })).toEqual({ ok: true });
+  });
+
   it('host:next starts the next round with an unused pair, then finishes after the last', async () => {
     const pairs: string[] = [];
     await host.emit('host:start', {});

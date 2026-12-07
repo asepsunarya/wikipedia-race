@@ -69,6 +69,7 @@ describe('message schemas', () => {
       'host:start',
       'move',
       'player:watch',
+      'relay:suggest',
       'room:create',
       'room:join',
       'room:resume',

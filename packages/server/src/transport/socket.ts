@@ -16,6 +16,7 @@ import {
   setWatching,
   startBlockedReason,
   startRound,
+  suggest,
   updateSettings,
 } from '@wiki-sprint/shared';
 import type {
@@ -185,6 +186,8 @@ export function attachTransport(
         return playAgain(state, actor);
       case 'move':
         return applyMove(state, actor, engineMove(data as Data<'move'>), now());
+      case 'relay:suggest':
+        return suggest(state, actor, (data as Data<'relay:suggest'>).title);
     }
   }
 

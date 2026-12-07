@@ -75,7 +75,7 @@ Setiap tugas baru selesai kalau `npm test`, `npm run lint`, dan
 - [x] **Task 16: Tim Lawan Tim — layar**
   - Diterima bila: dua tim memainkan 3 ronde; pemain pindah tim di lobi; ronde tidak bisa dimulai selama ada tim kosong.
   - Bukti: `npm run test:e2e -- --trace off e2e/tim-lawan-tim.spec.ts`
-- [ ] **Task 17: Estafet — mesin**
+- [x] **Task 17: Estafet — mesin**
   - Diterima bila: langkah dari pemain yang bukan gilirannya ditolak; giliran yang habis berpindah tanpa langkah; urutan giliran tetap sepanjang sesi dan pembuka bergeser tiap ronde; saran terhapus saat posisi pindah.
   - Bukti: `npm test -- packages/shared/src/engine/estafet.test.ts`
 - [ ] **Task 18: Estafet — layar**

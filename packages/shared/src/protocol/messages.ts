@@ -96,6 +96,7 @@ export const clientMessages = {
   'host:finish': z.object({}),
   'host:again': z.object({}),
   move: moveSchema,
+  'relay:suggest': z.object({ title: titleSchema }),
 } as const;
 
 export type ClientMessageName = keyof typeof clientMessages;

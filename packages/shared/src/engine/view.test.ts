@@ -110,9 +110,4 @@ describe('selectView', () => {
       endsAt: T0 + 5_000 + 180_000,
     });
   });
-
-  it('does not throw for a mode whose session result is not defined yet', () => {
-    const s = lobby(['A', 'B'], { mode: 'estafet' });
-    expect(selectView(s, 'a', T0).session).toBeNull();
-  });
 });
