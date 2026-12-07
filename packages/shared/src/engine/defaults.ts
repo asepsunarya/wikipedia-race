@@ -56,6 +56,22 @@ export function effectiveRoundConfig(
   };
 }
 
+export type InboundBand = 'easy' | 'medium' | 'hard';
+
+export const INBOUND_BANDS: Record<InboundBand, readonly [number, number]> = {
+  easy: [2000, Infinity],
+  medium: [300, 1999],
+  hard: [50, 299],
+};
+
+export function difficultyBand(inbound: number): InboundBand | null {
+  for (const band of ['easy', 'medium', 'hard'] as const) {
+    const [min, max] = INBOUND_BANDS[band];
+    if (inbound >= min && inbound <= max) return band;
+  }
+  return null;
+}
+
 export function pairKey(pair: ArticlePair): string {
   return `${normalizeTitle(pair.start)}→${normalizeTitle(pair.target)}`;
 }

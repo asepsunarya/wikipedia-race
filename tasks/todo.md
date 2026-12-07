@@ -27,7 +27,7 @@ Setiap tugas baru selesai kalau `npm test`, `npm run lint`, dan
 - [x] **Task 6: Server — Socket.IO dan aplikasi Fastify**
   - Diterima bila: dua klien bisa membuat ruang, masuk, dan memainkan satu ronde lewat jaringan; pesan tidak sah ditolak; sambung ulang dalam masa tenggang melanjutkan pemain yang sama; `GET <BASE_PATH>health` membalas 200.
   - Bukti: `npm test -- packages/server/src/app.test.ts`, lalu `npm run build` dan `curl` ke `/health`
-- [ ] **Task 7: Daftar pasangan dari Wikipedia**
+- [x] **Task 7: Daftar pasangan dari Wikipedia**
   - Diterima bila: `packages/server/data/pools.json` berisi minimal 30 pasangan per kesulitan yang memenuhi ambang, tidak bertaut langsung, dan (Professional) beda kelompok topik.
   - Bukti: `npm run pools:build`, `npm test -- packages/server/src/pools`
 - [ ] **Task 8: Klien — modul artikel**
