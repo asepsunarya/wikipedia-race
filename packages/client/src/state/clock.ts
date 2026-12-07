@@ -17,13 +17,18 @@ const TICK_MS = 250;
 /** From here on the round timer shows in the stop colour. */
 export const LAST_SECONDS_MS = 10_000;
 
-/** Time left until `endsAt` (server time), refreshed four times a second. */
-export function useRemainingMs(endsAt: number): number {
-  const clockOffsetMs = useSession((s) => s.clockOffsetMs);
+/** This device's clock, refreshed four times a second. */
+export function useLocalNow(): number {
   const [localNow, setLocalNow] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => setLocalNow(Date.now()), TICK_MS);
     return () => clearInterval(timer);
   }, []);
-  return remainingMs(endsAt, clockOffsetMs, localNow);
+  return localNow;
+}
+
+/** Time left until `endsAt` (server time), refreshed four times a second. */
+export function useRemainingMs(endsAt: number): number {
+  const clockOffsetMs = useSession((s) => s.clockOffsetMs);
+  return remainingMs(endsAt, clockOffsetMs, useLocalNow());
 }

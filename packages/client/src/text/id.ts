@@ -146,6 +146,25 @@ export const t = {
     watchingTitle: 'Kamu menonton ronde ini',
     watchingBody: 'Kamu ikut lagi di ronde berikutnya.',
   },
+  relay: {
+    turn: 'Giliran',
+    yourTurn: 'Giliranmu',
+    nobody: 'Menunggu pemain tersambung',
+    seconds: 'detik',
+    turnOver: 'Giliranmu sudah habis, jadi langkah itu tidak dihitung.',
+    ownTurn: 'Sekarang giliranmu. Klik tautannya lagi untuk pindah.',
+    suggestions: 'Saran',
+    noSuggestions: 'Belum ada saran.',
+    pickHint: 'Pilih saran, atau klik tautan di artikel.',
+    suggestHint: 'Klik tautan di artikel untuk memberi saran.',
+    yourSuggestion: 'saranmu',
+    pick: (title: string, name: string) => `Pindah ke ${title}, saran ${name}`,
+    pickOwn: (title: string) => `Pindah ke ${title}, saranmu`,
+    order: 'Urutan giliran',
+    complete: 'Tim sampai di tujuan.',
+    teamRoute: 'Rute tim',
+    totalSteps: 'Total langkah',
+  },
   article: {
     failed: 'Artikel gagal dimuat. Langkahmu tidak dihitung.',
     missing: 'Artikel itu tidak ditemukan. Langkahmu tidak dihitung.',
@@ -261,6 +280,10 @@ export function teamNoticeText(reason: FailureReason): string {
     default:
       return noticeText(reason);
   }
+}
+
+export function relayNoticeText(reason: FailureReason): string {
+  return reason === 'own-turn' ? t.relay.ownTurn : noticeText(reason);
 }
 
 export function presenterNoticeText(reason: FailureReason): string {

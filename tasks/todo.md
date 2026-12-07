@@ -78,7 +78,7 @@ Setiap tugas baru selesai kalau `npm test`, `npm run lint`, dan
 - [x] **Task 17: Estafet — mesin**
   - Diterima bila: langkah dari pemain yang bukan gilirannya ditolak; giliran yang habis berpindah tanpa langkah; urutan giliran tetap sepanjang sesi dan pembuka bergeser tiap ronde; saran terhapus saat posisi pindah.
   - Bukti: `npm test -- packages/shared/src/engine/estafet.test.ts`
-- [ ] **Task 18: Estafet — layar**
+- [x] **Task 18: Estafet — layar**
   - Diterima bila: tim berdua menyelesaikan 3 ronde bergiliran; saran tampil pada pemain yang bergiliran dan bisa diklik; layar presenter menampilkan artikel bersama.
   - Bukti: `npm run test:e2e -- --trace off e2e/estafet.spec.ts`
 

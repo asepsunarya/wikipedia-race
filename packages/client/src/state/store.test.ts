@@ -32,6 +32,18 @@ function fakeSocket(reply: (name: string) => unknown = () => ({ ok: true })) {
     failToConnect() {
       handlers.get('connect_error')?.(new Error('xhr poll error'));
     },
+    receive(view: unknown) {
+      handlers.get('view')?.(view);
+    },
+  };
+}
+
+/** A view of a relay round with just what decides the turn: phase, holder and steps. */
+function relayView(turnPlayerId: string | null, steps: number, phase = 'playing') {
+  return {
+    serverNow: 0,
+    phase,
+    round: phase === 'playing' ? { index: 0, relay: { turnPlayerId, steps } } : null,
   };
 }
 
@@ -140,5 +152,54 @@ describe('session store connection', () => {
     expect(useSession.getState()).toMatchObject({ invite: null, notice: t.notice.roomNotFound });
     expect(location.search).toBe('');
     expect('forgetInvite' in useSession.getState()).toBe(false);
+  });
+});
+
+describe('the relay turn-over notice', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    sessionStorage.clear();
+  });
+
+  async function explained() {
+    const { startSession, useSession, t } = await load();
+    const fake = fakeSocket();
+    startSession(fake.socket);
+    fake.receive(relayView('rani', 0));
+    fake.receive(relayView('bimo', 0));
+    useSession.getState().explainTurnOver();
+    expect(useSession.getState().notice).toBe(t.relay.turnOver);
+    return { fake, useSession };
+  }
+
+  it('stays while the turn it describes is unchanged', async () => {
+    const { fake, useSession } = await explained();
+    fake.receive(relayView('bimo', 0));
+    expect(useSession.getState().notice).not.toBeNull();
+  });
+
+  it('goes once the turn passes on', async () => {
+    const { fake, useSession } = await explained();
+    fake.receive(relayView('rani', 0));
+    expect(useSession.getState().notice).toBeNull();
+  });
+
+  it('goes once the team has moved', async () => {
+    const { fake, useSession } = await explained();
+    fake.receive(relayView('bimo', 1));
+    expect(useSession.getState().notice).toBeNull();
+  });
+
+  it('goes when the round is over', async () => {
+    const { fake, useSession } = await explained();
+    fake.receive(relayView(null, 0, 'round-result'));
+    expect(useSession.getState().notice).toBeNull();
+  });
+
+  it('leaves a later notice alone', async () => {
+    const { fake, useSession } = await explained();
+    useSession.setState({ notice: 'Pesan lain' });
+    fake.receive(relayView('rani', 0));
+    expect(useSession.getState().notice).toBe('Pesan lain');
   });
 });

@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ClientView, MoveMessage, RoundView } from '@wiki-sprint/shared';
+import type { ClientView, MoveMessage, RelayView, RoundView } from '@wiki-sprint/shared';
 import { ArticleView } from '../article/ArticleView';
+import type { LinkMark } from '../article/ArticleView';
 import { fetchArticle } from '../article/api';
 import { createArticleCache } from '../article/cache';
 import { createNavigator } from '../article/navigator';
 import type { NavError, NavState, Navigator, ServerPosition } from '../article/navigator';
 import { Board } from '../components/Board';
+import { RelayPanel, relayRole } from '../components/RelayPanel';
 import { ArrowLeftIcon, CheckIcon } from '../components/icons';
 import { LAST_SECONDS_MS, formatClock, useRemainingMs } from '../state/clock';
 import type { ClientAck } from '../state/connection';
 import { useSession } from '../state/store';
-import { t } from '../text/id';
+import { relayNoticeText, t } from '../text/id';
 
 // Articles stay cached while the page is open, so Back and revisits are quick.
 const articles = createArticleCache((title) =>
@@ -28,6 +30,23 @@ function serverPosition(view: ClientView | null): ServerPosition | null {
   const title = round?.me?.trail.at(-1);
   if (!round?.me || title === undefined) return null;
   return { round: round.index, step: round.me.route.length - 1, title };
+}
+
+/** Where the relay's shared traveler is: its step count and article, the same for every device. */
+function relayPosition(view: ClientView | null): ServerPosition | null {
+  const round = view?.phase === 'playing' ? view.round : null;
+  const relay = round?.relay;
+  const title = relay?.trail.at(-1);
+  if (!round || !relay || title === undefined) return null;
+  return { round: round.index, step: relay.steps, title };
+}
+
+/** A relay move that arrives after the turn has passed is explained; other refusals re-sync. */
+async function sendRelayMove(move: MoveMessage): Promise<ClientAck> {
+  useSession.setState({ notice: null });
+  const ack = await sendMove(move);
+  if (!ack.ok && ack.reason === 'not-your-turn') useSession.getState().explainTurnOver();
+  return ack;
 }
 
 function errorText(error: NavError): string {
@@ -130,31 +149,140 @@ function Breadcrumb({ trail }: { trail: string[] }) {
 const IDLE: NavState = { article: null, pending: null, error: null };
 
 /**
- * Owns the navigator for one round: created on mount, disposed on unmount, and
- * asked to fall back to the server's article whenever the player's position changes.
+ * Owns the navigator for one round: created on mount, disposed on unmount, and asked to fall
+ * back to the server's article whenever the position (`step`, `title`) changes.
  */
-function useNavigation(me: NonNullable<RoundView['me']>) {
+function useNavigation(
+  locate: (view: ClientView | null) => ServerPosition | null,
+  send: (move: MoveMessage) => Promise<ClientAck>,
+  step: number,
+  title: string | undefined,
+) {
   const [nav, setNav] = useState(IDLE);
   const [navigator, setNavigator] = useState<Navigator | null>(null);
 
   useEffect(() => {
     const created = createNavigator({
       load: (title) => articles.get(title),
-      sendMove,
-      position: () => serverPosition(useSession.getState().view),
+      sendMove: send,
+      position: () => locate(useSession.getState().view),
       onChange: setNav,
     });
     setNavigator(created);
     return () => created.dispose();
-  }, []);
+  }, [locate, send]);
 
-  const step = me.route.length - 1;
-  const title = me.trail.at(-1);
   useEffect(() => {
     void navigator?.sync();
   }, [navigator, step, title]);
 
   return { nav, navigator };
+}
+
+/** The relay's shared article, shown on every device in the room. */
+export function useRelayNavigation(relay: RelayView) {
+  return useNavigation(relayPosition, sendRelayMove, relay.steps, relay.trail.at(-1));
+}
+
+type Navigation = ReturnType<typeof useNavigation>;
+
+/** Why the article did not change, with a way to try again. */
+export function NavProblem({ nav, navigator }: Navigation) {
+  if (nav.error === null) return null;
+  return (
+    <div role="alert" className="notice flex flex-wrap items-center justify-between gap-3">
+      <p>{errorText(nav.error)}</p>
+      <button
+        type="button"
+        className="btn btn-secondary btn-small"
+        onClick={() => void navigator?.retry()}
+      >
+        {t.article.retry}
+      </button>
+    </div>
+  );
+}
+
+/** Target, timer and steps, then Back, the trail and any problem; it stays at the top. */
+function ReaderHead({
+  round,
+  steps,
+  trail,
+  canGoBack,
+  navigation,
+}: {
+  round: RoundView;
+  steps: number;
+  trail: string[];
+  canGoBack: boolean;
+  navigation: Navigation;
+}) {
+  const { nav, navigator } = navigation;
+  const previous = trail.at(-2);
+  return (
+    <div className="play-sticky">
+      <PlayBar round={round} steps={steps} />
+      <div className="border-b border-line bg-paper">
+        <div className="shell flex min-h-14 items-center gap-3 py-1">
+          {canGoBack && previous !== undefined && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-small shrink-0 gap-2"
+              disabled={nav.pending !== null}
+              onClick={() => void navigator?.back(previous)}
+            >
+              <ArrowLeftIcon />
+              {t.play.back}
+            </button>
+          )}
+          <Breadcrumb trail={trail} />
+          {nav.pending !== null && nav.article !== null && (
+            <p className="shrink-0 text-sm text-muted" role="status">
+              {t.play.loading}
+            </p>
+          )}
+        </div>
+        {nav.error !== null ? (
+          <div className="shell pb-3">
+            <NavProblem {...navigation} />
+          </div>
+        ) : (
+          <div className="shell empty:hidden">
+            <Notice />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The open article in the reading column, with the attribution below it. */
+export function ArticleColumn({
+  nav,
+  onFollow,
+  mark = null,
+}: {
+  nav: NavState;
+  onFollow?: (title: string) => void;
+  mark?: LinkMark | null;
+}) {
+  return (
+    <div className="read-column">
+      {nav.article === null ? (
+        <p className="py-10 text-muted" role="status">
+          {nav.error === null ? t.play.loading : ''}
+        </p>
+      ) : (
+        <ArticleView
+          article={nav.article}
+          disabled={nav.pending !== null}
+          onFollow={onFollow}
+          mark={mark}
+        />
+      )}
+      <Attribution />
+    </div>
+  );
 }
 
 function Reader({
@@ -166,71 +294,19 @@ function Reader({
   round: RoundView;
   me: NonNullable<RoundView['me']>;
 }) {
-  const { nav, navigator } = useNavigation(me);
-  const previous = me.trail.at(-2);
-  const canGoBack = round.backAllowed && previous !== undefined;
+  const navigation = useNavigation(serverPosition, sendMove, me.route.length - 1, me.trail.at(-1));
+  const { nav, navigator } = navigation;
   return (
     <>
-      <div className="play-sticky">
-        <PlayBar round={round} steps={me.route.length - 1} />
-        <div className="border-b border-line bg-paper">
-          <div className="shell flex min-h-14 items-center gap-3 py-1">
-            {canGoBack && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-small shrink-0 gap-2"
-                disabled={nav.pending !== null}
-                onClick={() => void navigator?.back(previous)}
-              >
-                <ArrowLeftIcon />
-                {t.play.back}
-              </button>
-            )}
-            <Breadcrumb trail={me.trail} />
-            {nav.pending !== null && nav.article !== null && (
-              <p className="shrink-0 text-sm text-muted" role="status">
-                {t.play.loading}
-              </p>
-            )}
-          </div>
-          {nav.error !== null ? (
-            <div className="shell pb-3">
-              <div
-                role="alert"
-                className="notice flex flex-wrap items-center justify-between gap-3"
-              >
-                <p>{errorText(nav.error)}</p>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-small"
-                  onClick={() => void navigator?.retry()}
-                >
-                  {t.article.retry}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="shell empty:hidden">
-              <Notice />
-            </div>
-          )}
-        </div>
-      </div>
+      <ReaderHead
+        round={round}
+        steps={me.route.length - 1}
+        trail={me.trail}
+        canGoBack={round.backAllowed}
+        navigation={navigation}
+      />
       <div className="shell play-grid">
-        <div className="read-column">
-          {nav.article === null ? (
-            <p className="py-10 text-muted" role="status">
-              {nav.error === null ? t.play.loading : ''}
-            </p>
-          ) : (
-            <ArticleView
-              article={nav.article}
-              disabled={nav.pending !== null}
-              onFollow={(title) => void navigator?.follow(title)}
-            />
-          )}
-          <Attribution />
-        </div>
+        <ArticleColumn nav={nav} onFollow={(title) => void navigator?.follow(title)} />
         <aside className="play-aside">
           <Board
             rows={round.board}
@@ -244,6 +320,63 @@ function Reader({
           >
             <EndRoundButton view={view} />
           </Board>
+        </aside>
+      </div>
+    </>
+  );
+}
+
+/**
+ * The relay: everyone reads the shared article. A link click moves the team for the player whose
+ * turn it is, and is a suggestion from any other player in the turn order; for anyone else it
+ * does nothing.
+ */
+function RelayReader({
+  view,
+  round,
+  relay,
+}: {
+  view: ClientView;
+  round: RoundView;
+  relay: RelayView;
+}) {
+  const navigation = useRelayNavigation(relay);
+  const { nav, navigator } = navigation;
+  const send = useSession((s) => s.send);
+  const clockOffsetMs = useSession((s) => s.clockOffsetMs);
+  const you = view.you.id;
+  const role = relayRole(view.you, relay);
+  const mine = role === 'onlooker' ? undefined : relay.suggestions.find((s) => s.playerId === you);
+  const follow = (title: string): void => void navigator?.follow(title);
+  const suggest = (title: string): void =>
+    void send('relay:suggest', { title }, { explain: relayNoticeText });
+  // An onlooker gets no handler at all: a link click there does nothing.
+  const onFollow = role === 'holder' ? follow : role === 'suggester' ? suggest : undefined;
+
+  return (
+    <>
+      <ReaderHead
+        round={round}
+        steps={relay.steps}
+        trail={relay.trail}
+        canGoBack={role === 'holder' && round.backAllowed}
+        navigation={navigation}
+      />
+      <div className="shell play-grid">
+        <ArticleColumn
+          nav={nav}
+          onFollow={onFollow}
+          mark={mine === undefined ? null : { title: mine.title, label: t.relay.yourSuggestion }}
+        />
+        <aside className="play-aside relay-aside">
+          <RelayPanel
+            relay={relay}
+            players={view.players}
+            youId={you}
+            clockOffsetMs={clockOffsetMs}
+            access={role === 'holder' ? { role, onPick: follow } : { role }}
+          />
+          <EndRoundButton view={view} className="mt-4 w-full" />
         </aside>
       </div>
     </>
@@ -301,6 +434,8 @@ function Spectator({ view, round }: { view: ClientView; round: RoundView }) {
 }
 
 export function Playing({ view, round }: { view: ClientView; round: RoundView }) {
+  if (round.relay !== null)
+    return <RelayReader key={round.index} view={view} round={round} relay={round.relay} />;
   const me = round.me;
   const dropped = round.board.some((row) => row.playerId === view.you.id && row.dropped);
   if (me === null || me.arrived || dropped) return <Spectator view={view} round={round} />;

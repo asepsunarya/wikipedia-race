@@ -1,30 +1,10 @@
 import { t } from '../packages/client/src/text/id';
 import { waitForPhase, walkTo } from './helpers/play';
+import { expectAtLeast, expectNoSideScroll } from './helpers/screen';
 import { createRoom, newPlayerPage, seatPlayers, threeInLobby } from './helpers/session';
 import { expect, test } from './helpers/test';
-import type { Page } from './helpers/test';
 
 test.use({ viewport: { width: 1280, height: 720 } });
-
-/** The computed font size of every element the locator matches, in CSS pixels. */
-async function fontSizes(page: Page, testId: string): Promise<number[]> {
-  return page
-    .getByTestId(testId)
-    .evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)));
-}
-
-async function expectAtLeast(page: Page, testId: string, px: number): Promise<void> {
-  const sizes = await fontSizes(page, testId);
-  expect(sizes.length, testId).toBeGreaterThan(0);
-  for (const size of sizes) expect(size, testId).toBeGreaterThanOrEqual(px);
-}
-
-async function expectNoSideScroll(page: Page): Promise<void> {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-}
 
 test('host runs a whole session from the presenter screen', async ({ browser }) => {
   test.slow();

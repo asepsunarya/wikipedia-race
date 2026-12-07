@@ -1,8 +1,10 @@
-import type { ClientView, RoundView } from '@wiki-sprint/shared';
+import type { ClientView, RelayView, RoundView } from '@wiki-sprint/shared';
+import { RelayPanel } from '../components/RelayPanel';
 import { FinalResult } from '../screens/FinalResult';
-import { EndRoundButton } from '../screens/Playing';
+import { ArticleColumn, EndRoundButton, NavProblem, useRelayNavigation } from '../screens/Playing';
 import { RoundResult } from '../screens/RoundResult';
 import { LAST_SECONDS_MS, formatClock, useRemainingMs } from '../state/clock';
+import { useSession } from '../state/store';
 import { t } from '../text/id';
 import { PresenterBoard } from './PresenterBoard';
 import { PresenterLobby } from './PresenterLobby';
@@ -144,6 +146,61 @@ function PresenterPlaying({ view, round }: { view: ClientView; round: RoundView 
   );
 }
 
+/**
+ * The relay on the big screen: the shared article on the left; the target, the clocks, whose
+ * turn it is and the suggestions on the right, with the host's End round always in view.
+ */
+function PresenterRelay({
+  view,
+  round,
+  relay,
+}: {
+  view: ClientView;
+  round: RoundView;
+  relay: RelayView;
+}) {
+  const navigation = useRelayNavigation(relay);
+  const clockOffsetMs = useSession((s) => s.clockOffsetMs);
+  return (
+    <div className="shell p-relay">
+      <h1 className="sr-only">{t.intro.round(round.index + 1, view.settings.roundCount)}</h1>
+      <div className="min-w-0">
+        <NavProblem {...navigation} />
+        <ArticleColumn nav={navigation.nav} />
+      </div>
+      <aside className="p-relay-side">
+        <div className="p-dest">
+          <p className="label">{t.play.target}</p>
+          <p>
+            <span className="target-sign p-title" data-testid="presenter-target">
+              {round.pair.target}
+            </span>
+          </p>
+        </div>
+        <div className="p-relay-stats">
+          {round.endsAt !== null && <PresenterTimer endsAt={round.endsAt} />}
+          <p className="p-timer">
+            <span className="label">{t.play.steps}</span>
+            <span className="num p-timer-value" data-testid="steps">
+              {relay.steps}
+            </span>
+          </p>
+          <EndRoundButton view={view} className="" />
+        </div>
+        <RelayPanel
+          relay={relay}
+          players={view.players}
+          youId={view.you.id}
+          clockOffsetMs={clockOffsetMs}
+          access={{ role: 'onlooker' }}
+          nameTestId="presenter-name"
+        />
+        <PresenterNotice className="" />
+      </aside>
+    </div>
+  );
+}
+
 function Stage({ view }: { view: ClientView }) {
   switch (view.phase) {
     case 'lobby':
@@ -151,6 +208,15 @@ function Stage({ view }: { view: ClientView }) {
     case 'intro':
       return view.round && <PresenterIntro view={view} round={view.round} />;
     case 'playing':
+      if (view.round?.relay)
+        return (
+          <PresenterRelay
+            key={view.round.index}
+            view={view}
+            round={view.round}
+            relay={view.round.relay}
+          />
+        );
       return view.round && <PresenterPlaying view={view} round={view.round} />;
     case 'round-result':
       return <RoundResult view={view} />;
@@ -160,8 +226,8 @@ function Stage({ view }: { view: ClientView }) {
 }
 
 /**
- * The host's device as the room's big screen: titles, board and results only,
- * never an article, sized to be read from across the room.
+ * The host's device as the room's big screen: titles, board and results, sized to be read
+ * from across the room. Only the relay shows an article, the one the whole team shares.
  */
 export function PresenterScreen({ view }: { view: ClientView }) {
   return (

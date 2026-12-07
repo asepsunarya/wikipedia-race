@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { noticeText, presenterNoticeText, t, teamNoticeText } from './id';
+import { noticeText, presenterNoticeText, relayNoticeText, t, teamNoticeText } from './id';
 
 describe('notices', () => {
   it('turns rejection reasons into messages', () => {
@@ -23,6 +23,13 @@ describe('presenter notices', () => {
     expect(presenterNoticeText('room-full')).toBe(t.lobby.presenterFull);
     expect(presenterNoticeText('offline')).toBe(t.notice.offline);
     expect(presenterNoticeText('wrong-phase')).toBe(t.notice.generic);
+  });
+});
+
+describe('relay notices', () => {
+  it('tells a player whose turn began while suggesting to click again', () => {
+    expect(relayNoticeText('own-turn')).toBe(t.relay.ownTurn);
+    expect(relayNoticeText('offline')).toBe(t.notice.offline);
   });
 });
 

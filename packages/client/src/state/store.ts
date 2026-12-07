@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Ack, ClientMessageName, ClientView, JoinAck } from '@wiki-sprint/shared';
-import { noticeText } from '../text/id';
+import { noticeText, t } from '../text/id';
 import { request } from './connection';
 import type { ClientAck, ClientJoinAck, FailureReason, GameSocket } from './connection';
 import { clearCredentials, loadCredentials, saveCredentials, saveName } from './identity';
@@ -32,11 +32,31 @@ export type SessionStore = {
     opts?: { quiet?: boolean; explain?: (reason: FailureReason) => string },
   ): Promise<ClientAck>;
   resume(): Promise<void>;
+  /** Says a relay move came after the turn had passed; the notice goes when that turn is over. */
+  explainTurnOver(): void;
 };
 
 const DEFAULT_API_CONTACT = 'https://booster.id';
 
 let socket: GameSocket | null = null;
+
+/** The relay turn a "turn over" notice speaks about, while it shows. */
+let turnOverAt: string | null = null;
+
+/** Which relay turn the view is in: round, holder and steps; null outside a relay round. */
+function relayTurn(view: ClientView | null): string | null {
+  const round = view?.phase === 'playing' ? view.round : null;
+  const relay = round?.relay;
+  if (!round || !relay) return null;
+  return `${round.index}:${relay.turnPlayerId ?? ''}:${relay.steps}`;
+}
+
+/** Drops the "turn over" notice once the view is no longer in the turn it was about. */
+function settleTurnOver(view: ClientView, notice: string | null): { notice: string | null } {
+  if (turnOverAt === null || relayTurn(view) === turnOverAt) return { notice };
+  turnOverAt = null;
+  return { notice: notice === t.relay.turnOver ? null : notice };
+}
 
 function activeSocket(): GameSocket {
   if (socket === null) throw new Error('startSession must run before the session is used');
@@ -111,6 +131,11 @@ export const useSession = create<SessionStore>()((set, get) => {
       set({ status: 'home', view: null, invite: credentials.code });
       fail(ack.reason);
     },
+
+    explainTurnOver() {
+      turnOverAt = relayTurn(get().view);
+      set({ notice: t.relay.turnOver });
+    },
   };
 });
 
@@ -128,6 +153,7 @@ export function startSession(gameSocket: GameSocket): void {
       view,
       clockOffsetMs: view.serverNow - Date.now(),
       status: state.status === 'replaced' ? 'replaced' : 'in-room',
+      ...settleTurnOver(view, state.notice),
     })),
   );
   gameSocket.on('replaced', () => useSession.setState({ status: 'replaced' }));

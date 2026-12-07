@@ -88,7 +88,7 @@ function ArrivalTable({ outcome, view }: { outcome: RoundOutcome; view: ClientVi
   );
 }
 
-/** "Berhasil" or "Belum berhasil", with the time that was left. */
+/** "Berhasil" or "Belum berhasil", with the time that was left, or the relay's steps. */
 function Verdict({ outcome }: { outcome: RoundOutcome }) {
   const success = outcome.success === true;
   return (
@@ -96,7 +96,12 @@ function Verdict({ outcome }: { outcome: RoundOutcome }) {
       <span className={`text-2xl font-semibold ${success ? 'text-go' : 'text-stop'}`}>
         {success ? t.result.success : t.result.failure}
       </span>
-      {success && (
+      {outcome.relayRoute !== null && (
+        <span className="text-muted" data-testid="relay-steps">
+          {t.result.steps} <span className="num text-ink">{outcome.relayRoute.steps}</span>
+        </span>
+      )}
+      {success && outcome.relayRoute === null && (
         <span className="text-muted" data-testid="time-left">
           {t.result.timeLeft}{' '}
           <span className="num text-ink">{formatClock(outcome.timeLeftMs)}</span>
@@ -199,6 +204,19 @@ function Routes({ outcome, view }: { outcome: RoundOutcome; view: ClientView }) 
   );
 }
 
+/** The one route the team took together; the verdict above already gives its steps. */
+function RelayRoute({ route }: { route: string[] }) {
+  return (
+    <section aria-label={t.relay.teamRoute}>
+      <h2 className="label">{t.relay.teamRoute}</h2>
+      <p className="hint mt-1">{t.result.routeHint}</p>
+      <div className="mt-3 border-t border-b border-t-ink border-b-line py-1" data-testid="routes">
+        <RouteTitles route={route} />
+      </div>
+    </section>
+  );
+}
+
 function HostActions({ view }: { view: ClientView }) {
   const send = useSession((s) => s.send);
   if (!view.you.isHost) return <p className="text-muted">{t.result.waitForHost}</p>;
@@ -277,10 +295,15 @@ export function RoundResult({ view }: { view: ClientView }) {
   const standings = view.session?.mode === 'balapan' ? view.session.standings : [];
   const cooperative = outcome.mode === 'tim-lawan-waktu';
   const teams = view.session?.mode === 'tim-lawan-tim' ? view.session : null;
+  const relayRoute = outcome.relayRoute;
   const endedBy =
-    teams !== null && outcome.endedBy === 'complete'
-      ? t.result.teamComplete
-      : t.result.endedBy[outcome.endedBy];
+    outcome.endedBy !== 'complete'
+      ? t.result.endedBy[outcome.endedBy]
+      : teams !== null
+        ? t.result.teamComplete
+        : relayRoute !== null
+          ? t.relay.complete
+          : t.result.endedBy.complete;
   // On the big screen the host moves the session on from the top, without scrolling.
   const presenting = view.you.role === 'presenter';
   return (
@@ -304,7 +327,7 @@ export function RoundResult({ view }: { view: ClientView }) {
         </span>
         <span className="target-sign">{outcome.pair.target}</span>
       </p>
-      {cooperative && <Verdict outcome={outcome} />}
+      {(cooperative || relayRoute !== null) && <Verdict outcome={outcome} />}
       {outcome.winner !== null && <TeamVerdict winner={outcome.winner} />}
       {notice !== null && (
         <p role="alert" className="notice mt-6">
@@ -315,6 +338,8 @@ export function RoundResult({ view }: { view: ClientView }) {
         <div className="flex flex-col gap-12 lg:col-span-7">
           {teams !== null ? (
             <TeamRoutes outcome={outcome} view={view} />
+          ) : relayRoute !== null ? (
+            <RelayRoute route={relayRoute.route} />
           ) : (
             <>
               {cooperative ? (
@@ -336,7 +361,7 @@ export function RoundResult({ view }: { view: ClientView }) {
             </section>
           )}
           {teams !== null && view.you.isHost && <Lineup view={view} />}
-          {!cooperative && teams === null && (
+          {!cooperative && teams === null && relayRoute === null && (
             <section aria-label={t.result.standingsHeading}>
               <h2 className="label mb-3">{t.result.standingsHeading}</h2>
               <StandingsTable rows={standings} players={view.players} />

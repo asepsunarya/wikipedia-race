@@ -1,4 +1,11 @@
-import type { ClientView, PlayerView, SessionResult, StandingRow } from '@wiki-sprint/shared';
+import type { ReactNode } from 'react';
+import type {
+  ClientView,
+  PlayerView,
+  RoundOutcome,
+  SessionResult,
+  StandingRow,
+} from '@wiki-sprint/shared';
 import { playerName } from '../components/Board';
 import { TEAMS, TeamLabel, TeamMarker } from '../components/Team';
 import { formatClock } from '../state/clock';
@@ -142,24 +149,67 @@ function TeamSummary({ view, result }: { view: ClientView; result: TeamResult })
   );
 }
 
-/** The cooperative session: how many rounds the room won, the time that was left, and each round. */
+/** What a cooperative session adds up besides the rounds won, in total and per round. */
+type CoopTally = {
+  label: string;
+  total: string;
+  testId: string;
+  column: string;
+  cell(outcome: RoundOutcome): ReactNode;
+};
+
+const NO_TIME_LEFT = (
+  <>
+    <span aria-hidden="true">–</span>
+    <span className="sr-only">{t.final.noTimeLeft}</span>
+  </>
+);
+
+function timeLeftTally(result: Extract<SessionResult, { mode: 'tim-lawan-waktu' }>): CoopTally {
+  return {
+    label: t.final.totalTimeLeft,
+    total: formatClock(result.timeLeftMs),
+    testId: 'total-time-left',
+    column: t.final.timeLeft,
+    cell: (outcome) => (outcome.success ? formatClock(outcome.timeLeftMs) : NO_TIME_LEFT),
+  };
+}
+
+function stepsTally(result: Extract<SessionResult, { mode: 'estafet' }>): CoopTally {
+  return {
+    label: t.relay.totalSteps,
+    total: String(result.totalSteps),
+    testId: 'total-steps',
+    column: t.final.steps,
+    cell: (outcome) => outcome.relayRoute?.steps ?? 0,
+  };
+}
+
+/**
+ * The cooperative session (Tim Lawan Waktu, Estafet): how many rounds the room won, the tally
+ * (time left, or steps), and each round.
+ */
 function CoopSummary({
   view,
-  result,
+  successes,
+  rounds,
+  tally,
 }: {
   view: ClientView;
-  result: Extract<SessionResult, { mode: 'tim-lawan-waktu' }>;
+  successes: number;
+  rounds: number;
+  tally: CoopTally;
 }) {
   return (
     <>
       <p className="mt-4 flex flex-wrap items-baseline gap-x-6 gap-y-1" data-testid="coop-result">
         <span className="text-2xl font-semibold text-go">
-          {t.final.coopResult(result.successes, result.rounds)}
+          {t.final.coopResult(successes, rounds)}
         </span>
         <span className="text-muted">
-          {t.final.totalTimeLeft}{' '}
-          <span className="num text-ink" data-testid="total-time-left">
-            {formatClock(result.timeLeftMs)}
+          {tally.label}{' '}
+          <span className="num text-ink" data-testid={tally.testId}>
+            {tally.total}
           </span>
         </span>
       </p>
@@ -172,7 +222,7 @@ function CoopSummary({
               </th>
               <th scope="col">{t.final.outcome}</th>
               <th scope="col" className="text-right whitespace-nowrap">
-                {t.final.timeLeft}
+                {tally.column}
               </th>
             </tr>
           </thead>
@@ -183,16 +233,7 @@ function CoopSummary({
                 <td className={`w-full font-medium ${outcome.success ? 'text-go' : 'text-stop'}`}>
                   {outcome.success ? t.result.success : t.result.failure}
                 </td>
-                <td className="num text-right">
-                  {outcome.success ? (
-                    formatClock(outcome.timeLeftMs)
-                  ) : (
-                    <>
-                      <span aria-hidden="true">–</span>
-                      <span className="sr-only">{t.final.noTimeLeft}</span>
-                    </>
-                  )}
-                </td>
+                <td className="num text-right">{tally.cell(outcome)}</td>
               </tr>
             ))}
           </tbody>
@@ -205,7 +246,13 @@ function CoopSummary({
 export function FinalResult({ view }: { view: ClientView }) {
   const send = useSession((s) => s.send);
   const notice = useSession((s) => s.notice);
-  const cooperative = view.session?.mode === 'tim-lawan-waktu' ? view.session : null;
+  const session = view.session;
+  const cooperative =
+    session.mode === 'tim-lawan-waktu'
+      ? { ...session, tally: timeLeftTally(session) }
+      : session.mode === 'estafet'
+        ? { ...session, tally: stepsTally(session) }
+        : null;
   const teams = view.session?.mode === 'tim-lawan-tim' ? view.session : null;
   const rows = view.session?.mode === 'balapan' ? view.session.standings : [];
   const winners = rows
@@ -227,7 +274,12 @@ export function FinalResult({ view }: { view: ClientView }) {
       {teams !== null ? (
         <TeamSummary view={view} result={teams} />
       ) : cooperative !== null ? (
-        <CoopSummary view={view} result={cooperative} />
+        <CoopSummary
+          view={view}
+          successes={cooperative.successes}
+          rounds={cooperative.rounds}
+          tally={cooperative.tally}
+        />
       ) : (
         <div className="result-table mt-8 max-w-3xl">
           <StandingsTable rows={rows} players={view.players} full />
