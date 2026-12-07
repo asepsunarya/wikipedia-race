@@ -75,6 +75,8 @@ export const settingsSchema = z
     perRound: z.boolean(),
     rounds: z.array(roundConfigSchema).min(1).max(ROUND_COUNT_MAX),
     turnSec: z.literal(TURN_SEC_OPTIONS),
+    // Settings written before the team relay existed have no such field and mean the default.
+    teamPlay: z.enum(['serentak', 'estafet']).default('serentak'),
   })
   .refine((settings) => settings.rounds.length === settings.roundCount, {
     message: 'rounds must have one entry per round',

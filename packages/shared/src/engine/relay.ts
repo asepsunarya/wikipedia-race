@@ -10,6 +10,8 @@ import type {
   Rng,
   RoundState,
   SessionState,
+  TeamId,
+  Traveler,
 } from './types.js';
 
 function shuffled<T>(items: T[], rng: Rng): T[] {
@@ -43,10 +45,83 @@ function nextOpener(
   return null;
 }
 
+/** One relay of the round and how to put a changed one back: the room's, or one team's. */
+type RelaySlot = { relay: RelayState; put: (round: RoundState, relay: RelayState) => RoundState };
+
+const TEAMS: readonly TeamId[] = ['a', 'b'];
+
+function relaySlots(round: RoundState): RelaySlot[] {
+  if (round.relay !== null)
+    return [{ relay: round.relay, put: (current, relay) => ({ ...current, relay }) }];
+  if (round.teamRelays === null) return [];
+  const relays = round.teamRelays;
+  return TEAMS.map((team) => ({
+    relay: relays[team],
+    put: (current, relay) => ({
+      ...current,
+      teamRelays: { ...(current.teamRelays ?? relays), [team]: relay },
+    }),
+  }));
+}
+
+/**
+ * The relay a player acts on. Estafet has one for the whole room. In the team relay it is the
+ * one whose turn order holds the player, so nobody can step or suggest for the other team; a
+ * player in no turn order has none.
+ */
+function slotOf(round: RoundState, playerId: PlayerId): RelaySlot | null {
+  const slots = relaySlots(round);
+  if (round.relay !== null) return slots[0] ?? null;
+  return slots.find((slot) => slot.relay.turnOrder.includes(playerId)) ?? null;
+}
+
+/** The traveler a player's moves are counted against, or undefined when they move no relay. */
+export function relayTraveler(round: RoundState, playerId: PlayerId): Traveler | undefined {
+  return slotOf(round, playerId)?.relay.traveler;
+}
+
 /**
  * The order is shuffled once per session and kept; players who join later go to the end.
- * Each round it is turned so the opener moves one place on among those who play.
  */
+function sessionOrder(state: SessionState, participants: PlayerId[], rng: Rng): PlayerId[] {
+  if (state.relayOrder.length === 0) return shuffled(participants, rng);
+  const playerIds = state.players.filter((p) => p.role === 'player').map((p) => p.id);
+  const kept = state.relayOrder.filter((id) => playerIds.includes(id));
+  return [
+    ...kept,
+    ...state.players
+      .filter((p) => participants.includes(p.id) && !kept.includes(p.id))
+      .sort((x, y) => x.joinedAt - y.joinedAt)
+      .map((p) => p.id),
+  ];
+}
+
+/**
+ * A relay for `members`, who take turns in the session order, turned so the opener moves one
+ * place on among those who play. `earlier` lists who played each round before this one.
+ */
+function newRelay(
+  relayOrder: PlayerId[],
+  members: PlayerId[],
+  earlier: PlayerId[][],
+  start: string,
+  turnEndsAt: number,
+): RelayState {
+  let opener: PlayerId | null = null;
+  for (const played of earlier) opener = nextOpener(relayOrder, played, opener);
+  opener = nextOpener(relayOrder, members, opener);
+  const playing = relayOrder.filter((id) => members.includes(id));
+  const turn = opener === null ? 0 : playing.indexOf(opener);
+  return {
+    traveler: { route: [start], trail: [start], arrivedAt: null },
+    turnOrder: [...playing.slice(turn), ...playing.slice(0, turn)],
+    turnIndex: 0,
+    turnEndsAt,
+    suggestions: {},
+  };
+}
+
+/** The one relay of an Estafet round, for everyone who plays it. */
 export function planRelay(
   state: SessionState,
   participants: PlayerId[],
@@ -55,36 +130,38 @@ export function planRelay(
   introEndsAt: number,
   rng: Rng,
 ): { relayOrder: PlayerId[]; relay: RelayState } {
-  const playerIds = state.players.filter((p) => p.role === 'player').map((p) => p.id);
-  const kept = state.relayOrder.filter((id) => playerIds.includes(id));
-  const relayOrder =
-    state.relayOrder.length === 0
-      ? shuffled(participants, rng)
-      : [
-          ...kept,
-          ...state.players
-            .filter((p) => participants.includes(p.id) && !kept.includes(p.id))
-            .sort((x, y) => x.joinedAt - y.joinedAt)
-            .map((p) => p.id),
-        ];
-  let opener: PlayerId | null = null;
-  for (const outcome of state.history.slice(0, index))
-    opener = nextOpener(relayOrder, outcome.participants, opener);
-  opener = nextOpener(relayOrder, participants, opener);
-  const playing = relayOrder.filter((id) => participants.includes(id));
-  const turn = opener === null ? 0 : playing.indexOf(opener);
-  const turnOrder = [...playing.slice(turn), ...playing.slice(0, turn)];
-  const traveler = { route: [start], trail: [start], arrivedAt: null };
-  return {
-    relayOrder,
-    relay: {
-      traveler,
-      turnOrder,
-      turnIndex: 0,
-      turnEndsAt: firstTurnEndsAt(introEndsAt, state.settings.turnSec),
-      suggestions: {},
-    },
-  };
+  const relayOrder = sessionOrder(state, participants, rng);
+  const earlier = state.history.slice(0, index).map((outcome) => outcome.participants);
+  const turnEndsAt = firstTurnEndsAt(introEndsAt, state.settings.turnSec);
+  return { relayOrder, relay: newRelay(relayOrder, participants, earlier, start, turnEndsAt) };
+}
+
+/**
+ * One relay per team, both from the start article. The teams share the session order, and each
+ * turns its own part of it: its opener moves one place on among the members it had each round.
+ */
+export function planTeamRelays(
+  state: SessionState,
+  participants: PlayerId[],
+  teams: Record<PlayerId, TeamId>,
+  index: number,
+  start: string,
+  introEndsAt: number,
+  rng: Rng,
+): { relayOrder: PlayerId[]; teamRelays: Record<TeamId, RelayState> } {
+  const relayOrder = sessionOrder(state, participants, rng);
+  const turnEndsAt = firstTurnEndsAt(introEndsAt, state.settings.turnSec);
+  const relayFor = (team: TeamId): RelayState =>
+    newRelay(
+      relayOrder,
+      participants.filter((id) => teams[id] === team),
+      state.history
+        .slice(0, index)
+        .map((outcome) => outcome.participants.filter((id) => outcome.teams?.[id] === team)),
+      start,
+      turnEndsAt,
+    );
+  return { relayOrder, teamRelays: { a: relayFor('a'), b: relayFor('b') } };
 }
 
 function canHoldTurn(state: SessionState, round: RoundState, id: PlayerId): boolean {
@@ -110,13 +187,14 @@ function nextHolder(state: SessionState, round: RoundState, relay: RelayState): 
 export function moveRelay(
   state: SessionState,
   round: RoundState,
-  relay: RelayState,
   playerId: PlayerId,
   move: Move,
   now: number,
 ): { ok: true; round: RoundState; arrived: boolean } | { ok: false; reason: RejectReason } {
-  if (!round.participants.includes(playerId) || round.dropped.includes(playerId))
+  const slot = slotOf(round, playerId);
+  if (slot === null || !round.participants.includes(playerId) || round.dropped.includes(playerId))
     return { ok: false, reason: 'inactive' };
+  const relay = slot.relay;
   if (relay.turnOrder[relay.turnIndex] !== playerId) return { ok: false, reason: 'not-your-turn' };
   const stepped = travel(relay.traveler, move, round.backAllowed);
   if ('reason' in stepped) return { ok: false, reason: stepped.reason };
@@ -126,59 +204,64 @@ export function moveRelay(
   return {
     ok: true,
     arrived,
-    round: {
-      ...round,
-      relay: {
-        ...relay,
-        traveler,
-        turnIndex: nextHolder(state, round, relay) ?? relay.turnIndex,
-        turnEndsAt: now + state.settings.turnSec * 1000 + RELAY_LOAD_BUFFER_MS,
-        suggestions: {},
-      },
-    },
+    round: slot.put(round, {
+      ...relay,
+      traveler,
+      turnIndex: nextHolder(state, round, relay) ?? relay.turnIndex,
+      turnEndsAt: now + state.settings.turnSec * 1000 + RELAY_LOAD_BUFFER_MS,
+      suggestions: {},
+    }),
   };
 }
 
-/** Each other participant keeps at most one suggestion; the player whose turn it is makes none. */
+/**
+ * Each other participant keeps at most one suggestion, in their own relay; the player whose
+ * turn it is makes none.
+ */
 export function suggest(state: SessionState, playerId: PlayerId, title: string): EngineResult {
   const round = state.round;
-  if (state.phase !== 'playing' || round === null || round.relay === null)
+  if (state.phase !== 'playing' || round === null) return { ok: false, reason: 'not-playing' };
+  if (round.relay === null && round.teamRelays === null)
     return { ok: false, reason: 'not-playing' };
-  if (!round.participants.includes(playerId) || round.dropped.includes(playerId))
+  const slot = slotOf(round, playerId);
+  if (slot === null || !round.participants.includes(playerId) || round.dropped.includes(playerId))
     return { ok: false, reason: 'inactive' };
-  if (round.relay.turnOrder[round.relay.turnIndex] === playerId)
+  if (slot.relay.turnOrder[slot.relay.turnIndex] === playerId)
     return { ok: false, reason: 'own-turn' };
   const relay = {
-    ...round.relay,
-    suggestions: { ...round.relay.suggestions, [playerId]: normalizeTitle(title) },
+    ...slot.relay,
+    suggestions: { ...slot.relay.suggestions, [playerId]: normalizeTitle(title) },
   };
-  return { ok: true, state: { ...state, round: { ...round, relay } } };
+  return { ok: true, state: { ...state, round: slot.put(round, relay) } };
 }
 
 /**
  * A turn passes when its holder can no longer play (the next holder gets a full turn)
  * or when it runs out (no step is counted, and the time is not extended for loading).
  * Either way the new holder gets a full turn from the moment the server passes it.
+ * A relay with nobody left to hold a turn stays where it is.
  */
-export function passTurn(state: SessionState, now: number): SessionState {
-  const round = state.round;
-  if (state.phase !== 'playing' || round === null || round.relay === null) return state;
-  const relay = round.relay;
-  const turnMs = state.settings.turnSec * 1000;
+function passedOn(
+  state: SessionState,
+  round: RoundState,
+  relay: RelayState,
+  now: number,
+): RelayState {
   const holder = relay.turnOrder[relay.turnIndex];
   const next = nextHolder(state, round, relay);
-  if (next === null) return state;
-  if (holder === undefined || !canHoldTurn(state, round, holder))
-    return {
-      ...state,
-      round: { ...round, relay: { ...relay, turnIndex: next, turnEndsAt: now + turnMs } },
-    };
-  if (now < relay.turnEndsAt) return state;
-  return {
-    ...state,
-    round: {
-      ...round,
-      relay: { ...relay, turnIndex: next, turnEndsAt: now + turnMs },
-    },
-  };
+  if (next === null) return relay;
+  const holderCanPlay = holder !== undefined && canHoldTurn(state, round, holder);
+  if (holderCanPlay && now < relay.turnEndsAt) return relay;
+  return { ...relay, turnIndex: next, turnEndsAt: now + state.settings.turnSec * 1000 };
+}
+
+/** Passes the turn of every relay that is due; each relay keeps its own clock. */
+export function passTurn(state: SessionState, now: number): SessionState {
+  if (state.phase !== 'playing' || state.round === null) return state;
+  let round = state.round;
+  for (const slot of relaySlots(round)) {
+    const passed = passedOn(state, round, slot.relay, now);
+    if (passed !== slot.relay) round = slot.put(round, passed);
+  }
+  return round === state.round ? state : { ...state, round };
 }

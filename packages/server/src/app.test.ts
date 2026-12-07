@@ -52,6 +52,7 @@ function settingsWith(timerSec: number | null, roundCount = 3): SessionSettings 
       pair: null,
     })),
     turnSec: 20,
+    teamPlay: 'serentak',
   };
 }
 
@@ -452,6 +453,130 @@ describe('app', () => {
       suggestions: {},
     });
     expect(await other.emit('move', { ...first, step: 1 })).toEqual({ ok: true });
+  });
+
+  it('validates how the teams play like any other setting, and defaults it when missing', async () => {
+    const relay = { ...settingsWith(null), mode: 'tim-lawan-tim', teamPlay: 'estafet' };
+    for (const teamPlay of ['relay', '', null, 3])
+      expect(await host.emit('host:settings', { settings: { ...relay, teamPlay } })).toEqual({
+        ok: false,
+        reason: 'invalid-message',
+      });
+    expect(app.rooms.get(code)!.settings.teamPlay).toBe('serentak');
+    expect(await host.emit('host:settings', { settings: relay })).toEqual({ ok: true });
+    expect(app.rooms.get(code)!.settings.teamPlay).toBe('estafet');
+    expect(await guest.emit('host:settings', { settings: relay })).toEqual({
+      ok: false,
+      reason: 'not-host',
+    });
+    // A client from before the setting existed sends no such field.
+    const older: Record<string, unknown> = { ...relay };
+    delete older.teamPlay;
+    expect(await host.emit('host:settings', { settings: older })).toEqual({ ok: true });
+    expect(app.rooms.get(code)!.settings).toMatchObject({
+      mode: 'tim-lawan-tim',
+      teamPlay: 'serentak',
+    });
+    expect(await host.emit('host:settings', { settings: { ...relay, mode: 'balapan' } })).toEqual({
+      ok: true,
+    });
+    expect(app.rooms.get(code)!.settings).toMatchObject({ mode: 'balapan', teamPlay: 'serentak' });
+  });
+
+  it('plays a team relay round: each team moves only itself and never learns the rival article', async () => {
+    const rival = await connect();
+    const joined = (await rival.emit('room:join', { code, name: 'Sari' })) as JoinAck & {
+      ok: true;
+    };
+    const rivalId = joined.playerId;
+    const hostId = app.rooms.get(code)!.hostId;
+    expect(
+      await host.emit('host:settings', {
+        settings: { ...settingsWith(null), mode: 'tim-lawan-tim', teamPlay: 'estafet' },
+      }),
+    ).toEqual({ ok: true });
+    for (const [targetId, team] of [
+      [hostId, 'a'],
+      [guestId, 'a'],
+      [rivalId, 'b'],
+    ])
+      expect(await host.emit('team:set', { targetId, team })).toEqual({ ok: true });
+    await host.emit('host:start', {});
+    const intro = await rival.viewWhere((v) => v.phase === 'intro');
+    const target = intro.round!.pair.target;
+    clock.now += 5_000;
+    app.tick();
+    await rival.viewWhere((v) => v.phase === 'playing');
+
+    const relays = () => app.rooms.get(code)!.round!.teamRelays!;
+    const [turnId, otherId] = relays().a.turnOrder as [string, string];
+    const byId = new Map([
+      [guestId, guest],
+      [hostId, host],
+    ]);
+    const [holder, other] = [byId.get(turnId)!, byId.get(otherId)!];
+    const first = { via: 'link', toTitle: 'Beta', round: 0, step: 0 };
+
+    expect(await other.emit('move', first)).toEqual({ ok: false, reason: 'not-your-turn' });
+    expect(await other.emit('relay:suggest', { title: 'Gama' })).toEqual({ ok: true });
+    expect(await holder.emit('relay:suggest', { title: 'Gama' })).toEqual({
+      ok: false,
+      reason: 'own-turn',
+    });
+    // The lone member of team B always holds its turn; her suggestion is refused as her own turn
+    // and never lands in team A's list.
+    expect(await rival.emit('relay:suggest', { title: 'Omega' })).toEqual({
+      ok: false,
+      reason: 'own-turn',
+    });
+    expect(relays().a.suggestions).toEqual({ [otherId]: 'Gama' });
+    expect(relays().b.suggestions).toEqual({});
+
+    expect(await holder.emit('move', first)).toEqual({ ok: true });
+    expect(relays().a.traveler.route).toEqual(['Alfa', 'Beta']);
+    expect(relays().b.traveler.route).toEqual(['Alfa']);
+    // Team A stands at step 1. A rival who names that step is not current for her own team:
+    // the answer is the same as for any stale move, and nothing moves.
+    expect(await rival.emit('move', { via: 'link', toTitle: 'Delta', round: 0, step: 1 })).toEqual({
+      ok: false,
+      reason: 'stale-move',
+    });
+    expect(relays().a.traveler.route).toEqual(['Alfa', 'Beta']);
+    expect(await rival.emit('move', { via: 'link', toTitle: 'Delta', round: 0, step: 0 })).toEqual({
+      ok: true,
+    });
+    expect(relays().a.traveler.route).toEqual(['Alfa', 'Beta']);
+    expect(relays().b.traveler.route).toEqual(['Alfa', 'Delta']);
+
+    const seenByRival = await rival.viewWhere(
+      (v) => v.round?.teamRelays?.[0]?.steps === 1 && v.round.relay?.steps === 1,
+    );
+    expect(seenByRival.round!.teamRelays).toEqual([
+      { team: 'a', steps: 1, arrived: false, stage: null },
+      { team: 'b', steps: 1, arrived: false, stage: null },
+    ]);
+    expect(seenByRival.round!.relay).toMatchObject({ current: 'Delta', turnOrder: [rivalId] });
+    for (const view of [seenByRival, ...(rival.received('view') as ClientView[])]) {
+      expect(JSON.stringify(view)).not.toContain('Beta');
+      expect(JSON.stringify(view)).not.toContain('Gama');
+    }
+    const seenByHolder = await holder.viewWhere((v) => v.round?.teamRelays?.[1]?.steps === 1);
+    expect(seenByHolder.round!.relay!.current).toBe('Beta');
+    expect(JSON.stringify(seenByHolder)).not.toContain('Delta');
+
+    expect(await rival.emit('move', { via: 'link', toTitle: target, round: 0, step: 1 })).toEqual({
+      ok: true,
+    });
+    const result = await host.viewWhere((v) => v.phase === 'round-result');
+    expect(result.outcomes[0]).toMatchObject({
+      endedBy: 'complete',
+      winner: 'b',
+      teamRoutes: {
+        a: { route: ['Alfa', 'Beta'], arrived: false },
+        b: { route: ['Alfa', 'Delta', target], arrived: true },
+      },
+    });
+    expect(result.session).toMatchObject({ wins: { a: 0, b: 1 }, winner: 'b' });
   });
 
   it('host:next starts the next round with an unused pair, then finishes after the last', async () => {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { PlayerView, RoundOutcome } from '@wiki-sprint/shared';
 import { Avatar } from '../components/Avatar';
-import { TeamHead } from '../components/Team';
+import { TeamHead, TeamMarker } from '../components/Team';
 import { t } from '../text/id';
 import { lastTick, laneTags, replayGroups, replaySummary, visibleRoute } from './replay';
 import type { LaneTag, ReplayLane } from './replay';
@@ -42,9 +42,14 @@ function Lane({ lane, tick, tag }: { lane: ReplayLane; tick: number; tag: LaneTa
     return () => window.removeEventListener('resize', toNewest);
   }, [shown.length]);
   return (
-    <li className="replay-lane" data-testid="replay-lane">
-      <div className="replay-who">
+    <li
+      className="replay-lane"
+      data-testid="replay-lane"
+      data-team={lane.tone === null ? (lane.team ?? undefined) : undefined}
+    >
+      <div className={`replay-who${lane.tone === null && lane.team !== null ? ' is-team' : ''}`}>
         {lane.tone !== null && <Avatar name={lane.name} tone={lane.tone} />}
+        {lane.tone === null && lane.team !== null && <TeamMarker team={lane.team} />}
         <span className="replay-label">
           <span className="replay-name">{lane.name}</span>
           <span className="num step-badge replay-steps">

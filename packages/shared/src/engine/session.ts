@@ -121,13 +121,15 @@ export function setPresenter(
 export function updateSettings(
   state: SessionState,
   actorId: PlayerId,
-  settings: SessionSettings,
+  requested: SessionSettings,
   rng: Rng,
 ): EngineResult {
   if (actorId !== state.hostId) return { ok: false, reason: 'not-host' };
   if (!SETTINGS_PHASES.includes(state.phase)) return { ok: false, reason: 'wrong-phase' };
+  const settings = withTeamPlay(requested);
   if (state.phase === 'round-result') {
-    if (settings.mode !== state.settings.mode) return { ok: false, reason: 'wrong-phase' };
+    if (settings.mode !== state.settings.mode || settings.teamPlay !== state.settings.teamPlay)
+      return { ok: false, reason: 'wrong-phase' };
     if (settings.roundCount < state.history.length)
       return { ok: false, reason: 'invalid-settings' };
   }
@@ -141,12 +143,22 @@ export function updateSettings(
   return withTeams(state, settings, rng);
 }
 
+/** How the teams play is a choice of Tim Lawan Tim; every other mode keeps the default. */
+function withTeamPlay(settings: SessionSettings): SessionSettings {
+  return settings.mode === 'tim-lawan-tim' || settings.teamPlay === 'serentak'
+    ? settings
+    : { ...settings, teamPlay: 'serentak' };
+}
+
 /**
  * Entering Tim Lawan Tim splits the players into teams; leaving it clears them.
- * Changing the mode also drops the relay order, which belongs to one mode's session.
+ * Changing the mode, or how the teams play, also drops the relay order, which belongs to one
+ * mode's session.
  */
 function withTeams(state: SessionState, settings: SessionSettings, rng: Rng): EngineResult {
-  const relayOrder = settings.mode === state.settings.mode ? state.relayOrder : [];
+  const sameGame =
+    settings.mode === state.settings.mode && settings.teamPlay === state.settings.teamPlay;
+  const relayOrder = sameGame ? state.relayOrder : [];
   const before = state.settings.mode === 'tim-lawan-tim';
   const after = settings.mode === 'tim-lawan-tim';
   if (before === after) return { ok: true, state: { ...state, settings, relayOrder } };

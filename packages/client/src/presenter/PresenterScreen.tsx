@@ -1,4 +1,4 @@
-import type { ClientView, RelayView, RoundView } from '@wiki-sprint/shared';
+import type { ClientView, RelayView, RoundView, TeamRelayView } from '@wiki-sprint/shared';
 import { RelayPanel } from '../components/RelayPanel';
 import { FinalResult } from '../screens/FinalResult';
 import { ArticleColumn, EndRoundButton, NavProblem, useRelayNavigation } from '../screens/Playing';
@@ -7,16 +7,17 @@ import { ClockIcon } from '../components/icons';
 import { Wordmark } from '../components/Logo';
 import { LAST_SECONDS_MS, formatClock, useRemainingMs } from '../state/clock';
 import { useSession } from '../state/store';
-import { t } from '../text/id';
+import { modeLine, t } from '../text/id';
 import { PresenterBoard } from './PresenterBoard';
 import { PresenterLobby } from './PresenterLobby';
 import { PresenterNotice } from './PresenterNotice';
+import { PresenterTeamRelay } from './PresenterTeamRelay';
 import { RouteReplay } from './RouteReplay';
 
 function phaseLine(view: ClientView): string {
   switch (view.phase) {
     case 'lobby':
-      return `${t.modes[view.settings.mode]} · ${t.presenter.rounds(view.settings.roundCount)}`;
+      return `${modeLine(view.settings)} · ${t.presenter.rounds(view.settings.roundCount)}`;
     case 'intro':
     case 'playing':
     case 'round-result': {
@@ -24,7 +25,7 @@ function phaseLine(view: ClientView): string {
       return t.intro.round(index + 1, view.settings.roundCount);
     }
     case 'final':
-      return t.modes[view.settings.mode];
+      return modeLine(view.settings);
   }
 }
 
@@ -147,6 +148,51 @@ function PresenterPlaying({ view, round }: { view: ClientView; round: RoundView 
 }
 
 /**
+ * The team relay: the target and the round clock on top, then both teams side by side, with the
+ * host's End round in the panel's head as on the board.
+ */
+function PresenterTeamRelayRound({
+  view,
+  round,
+  relays,
+}: {
+  view: ClientView;
+  round: RoundView;
+  relays: TeamRelayView[];
+}) {
+  const clockOffsetMs = useSession((s) => s.clockOffsetMs);
+  return (
+    <div className="shell p-play p-team-play">
+      <h1 className="sr-only">{t.intro.round(round.index + 1, view.settings.roundCount)}</h1>
+      <div className="p-head">
+        <div className="p-dest">
+          <p className="ribbon p-ribbon">
+            <span className="ribbon-label">{t.play.target}</span>
+            <span className="ribbon-title" data-testid="presenter-target">
+              {round.pair.target}
+            </span>
+          </p>
+          <p className="p-from">
+            {t.presenter.from} {round.pair.start}
+          </p>
+        </div>
+        {round.endsAt !== null && <PresenterTimer endsAt={round.endsAt} />}
+      </div>
+      <section className="panel p-board-panel" aria-labelledby="presenter-relays-heading">
+        <h2 id="presenter-relays-heading" className="panel-tag">
+          {t.presenter.teamRelayHeading}
+        </h2>
+        <div className="p-board-head">
+          <EndRoundButton view={view} className="ml-auto" />
+        </div>
+        <PresenterTeamRelay relays={relays} players={view.players} clockOffsetMs={clockOffsetMs} />
+      </section>
+      <PresenterNotice className="mt-6" />
+    </div>
+  );
+}
+
+/**
  * The relay on the big screen: the shared article on the left; the target, the clocks, whose
  * turn it is and the suggestions on the right, with the host's End round always in view.
  */
@@ -232,6 +278,10 @@ function Stage({ view }: { view: ClientView }) {
             relay={view.round.relay}
           />
         );
+      if (view.round?.teamRelays)
+        return (
+          <PresenterTeamRelayRound view={view} round={view.round} relays={view.round.teamRelays} />
+        );
       return view.round && <PresenterPlaying view={view} round={view.round} />;
     case 'round-result':
       return <PresenterRoundResult view={view} />;
@@ -242,7 +292,8 @@ function Stage({ view }: { view: ClientView }) {
 
 /**
  * The host's device as the room's big screen: titles, board and results, sized to be read
- * from across the room. Only the relay shows an article, the one the whole team shares.
+ * from across the room. Only the relay shows an article, the one the whole team shares; the
+ * team relay shows both teams' titles and no article.
  */
 export function PresenterScreen({ view }: { view: ClientView }) {
   return (

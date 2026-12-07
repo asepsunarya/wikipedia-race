@@ -2,6 +2,7 @@ import type {
   EngineResult,
   Player,
   PlayerId,
+  RelayState,
   Rng,
   RoundState,
   SessionState,
@@ -57,14 +58,19 @@ export function setTeam(
   };
 }
 
-/** The team of every player taking part in the round. */
-export function roundTeams(state: SessionState, round: RoundState): Record<PlayerId, TeamId> {
+/** The team of each of these players who has one. */
+export function teamsOf(state: SessionState, ids: PlayerId[]): Record<PlayerId, TeamId> {
   const teams: Record<PlayerId, TeamId> = {};
-  for (const id of round.participants) {
+  for (const id of ids) {
     const team = state.players.find((p) => p.id === id)?.team;
     if (team != null) teams[id] = team;
   }
   return teams;
+}
+
+/** The team of every player taking part in the round. */
+export function roundTeams(state: SessionState, round: RoundState): Record<PlayerId, TeamId> {
+  return teamsOf(state, round.participants);
 }
 
 type TeamCount = { active: number; arrived: number };
@@ -97,4 +103,16 @@ export function roundWinner(round: RoundState, teams: Record<PlayerId, TeamId>):
   };
   const [a, b] = [share('a'), share('b')];
   return a === b ? 'draw' : a > b ? 'a' : 'b';
+}
+
+/**
+ * The team relay: the team whose shared article stands on the target wins. When both do, the
+ * earlier arrival wins; the same moment, or no arrival at all, is a draw.
+ */
+export function relayWinner(relays: Record<TeamId, RelayState>): TeamId | 'draw' {
+  const [a, b] = [relays.a.traveler.arrivedAt, relays.b.traveler.arrivedAt];
+  if (a === null && b === null) return 'draw';
+  if (b === null) return 'a';
+  if (a === null) return 'b';
+  return a === b ? 'draw' : a < b ? 'a' : 'b';
 }

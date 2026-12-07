@@ -69,7 +69,17 @@ function mount(view: ClientView) {
   const button = (label: string) =>
     [...container.querySelectorAll('button')].find((b) => b.textContent === label)!;
   return {
+    container,
     radio,
+    select: (label: string, value: string) =>
+      act(() => {
+        const input = field(label) as unknown as HTMLSelectElement;
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(
+          input,
+          value,
+        );
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }),
     show: (next: ClientView) => act(() => root.render(<SettingsPanel view={next} />)),
     click: (element: HTMLElement) => act(async () => element.click()),
     type: (label: string, text: string) =>
@@ -126,5 +136,74 @@ describe('SettingsPanel', () => {
     expect(server.sent).toHaveLength(3);
     expect(server.sent[2]).toMatchObject({ mode: 'tim-lawan-tim', perRound: true });
     expect(server.sent[2]!.rounds[0]!.pair).toEqual({ start: 'Alfa', target: 'Zeta' });
+  });
+
+  describe('how the teams play', () => {
+    const choice = (container: HTMLElement) => container.querySelector('[data-testid="team-play"]');
+    // "Estafet" is also a mode, so the choice is looked up inside its own group.
+    const option = (container: HTMLElement, label: string) =>
+      [...choice(container)!.querySelectorAll('label')]
+        .find((l) => l.textContent === label)!
+        .querySelector('input')!;
+
+    it('is offered in Tim Lawan Tim only, with Serentak chosen first', () => {
+      fakeServer();
+      const panel = mount(viewWith());
+      expect(choice(panel.container)).toBeNull();
+      panel.show(viewWith({ mode: 'tim-lawan-tim' }));
+      expect(choice(panel.container)?.querySelector('legend')?.textContent).toBe(
+        t.settings.teamPlay,
+      );
+      expect(option(panel.container, t.teamPlays.serentak).checked).toBe(true);
+      expect(option(panel.container, t.teamPlays.estafet).checked).toBe(false);
+      expect(panel.container.textContent).not.toContain(t.settings.turnSec);
+    });
+
+    it('choosing Estafet sends it and brings the turn length the relay already uses', async () => {
+      const server = fakeServer();
+      const panel = mount(viewWith({ mode: 'tim-lawan-tim' }));
+      await panel.click(option(panel.container, t.teamPlays.estafet));
+      expect(server.sent[0]).toMatchObject({ mode: 'tim-lawan-tim', teamPlay: 'estafet' });
+      await server.answer({ ok: true });
+      expect(option(panel.container, t.teamPlays.estafet).checked).toBe(true);
+      expect(panel.container.textContent).toContain(t.settings.turnSec);
+      expect(panel.container.textContent).toContain(t.settings.teamPlayHint.estafet);
+      panel.select(t.settings.turnSec, '10');
+      expect(server.sent[1]).toMatchObject({ teamPlay: 'estafet', turnSec: 10 });
+    });
+
+    it('leaving Tim Lawan Tim sends the default back', async () => {
+      const server = fakeServer();
+      const panel = mount(viewWith({ mode: 'tim-lawan-tim', teamPlay: 'estafet' }));
+      await panel.click(panel.radio(t.modes.balapan));
+      expect(server.sent[0]).toMatchObject({ mode: 'balapan', teamPlay: 'serentak' });
+    });
+
+    it('cannot be changed between rounds, but the turn length can', () => {
+      fakeServer();
+      const lobbyView = viewWith({ mode: 'tim-lawan-tim', teamPlay: 'estafet' });
+      const panel = mount({ ...lobbyView, phase: 'round-result' });
+      expect(choice(panel.container)).toBeNull();
+      expect(panel.container.textContent).toContain(t.settings.turnSec);
+    });
+
+    it('a guest reads the choice and the turn length in the summary', () => {
+      const guest = (settings: Partial<SessionSettings>) =>
+        mount(selectView(lobby(['Rani', 'Bimo'], settings), 'bimo', T0)).container;
+      const relay = guest({ mode: 'tim-lawan-tim', teamPlay: 'estafet', turnSec: 15 });
+      expect(relay.querySelector('[data-testid="summary-team-play"]')?.textContent).toBe(
+        t.teamPlays.estafet,
+      );
+      expect(relay.querySelector('[data-testid="summary-turn"]')?.textContent).toBe(
+        t.settings.seconds(15),
+      );
+      expect(relay.querySelector('[data-testid="round-1"]')?.textContent).toContain('5:00');
+      const together = guest({ mode: 'tim-lawan-tim' });
+      expect(together.querySelector('[data-testid="summary-team-play"]')?.textContent).toBe(
+        t.teamPlays.serentak,
+      );
+      expect(together.querySelector('[data-testid="summary-turn"]')).toBeNull();
+      expect(guest({}).querySelector('[data-testid="summary-team-play"]')).toBeNull();
+    });
   });
 });

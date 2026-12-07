@@ -39,6 +39,7 @@ function estafetSession(rounds: { steps: number; success: boolean }[]): SessionS
     arrivals: [],
     routes: {},
     relayRoute: { route: Array.from({ length: steps + 1 }, () => 'Alfa'), steps, arrived: success },
+    teamRoutes: null,
     points: {},
     success,
     winner: null,

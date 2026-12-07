@@ -1,5 +1,5 @@
 import { NAME_HIDDEN_CHARACTER } from '@wiki-sprint/shared';
-import type { Difficulty, Mode, RejectReason, TeamId } from '@wiki-sprint/shared';
+import type { Difficulty, Mode, RejectReason, TeamId, TeamPlay } from '@wiki-sprint/shared';
 import type { FailureReason } from '../state/connection';
 
 export const t = {
@@ -80,6 +80,11 @@ export const t = {
     sameForAll: 'Sama untuk semua ronde',
     perRound: 'Atur per ronde',
     turnSec: 'Waktu per giliran',
+    teamPlay: 'Cara main tim',
+    teamPlayHint: {
+      serentak: 'Tiap pemain jalan sendiri di ponselnya.',
+      estafet: 'Tiap tim berbagi satu artikel dan anggotanya bergiliran melangkah.',
+    } satisfies Record<TeamPlay, string>,
     seconds: (n: number) => `${n} detik`,
     round: (n: number) => `Ronde ${n}`,
     allRounds: 'Semua ronde',
@@ -118,6 +123,9 @@ export const t = {
     rounds: (count: number) => `${count} ronde`,
     from: 'Dari',
     arrivedCount: (arrived: number, total: number) => `${arrived} dari ${total} sampai`,
+    teamRelayHeading: 'Estafet antar-tim',
+    currentArticle: 'Artikel sekarang',
+    suggestionCount: (count: number) => `${count} saran`,
   },
   teams: {
     names: { a: 'Tim A', b: 'Tim B' } satisfies Record<TeamId, string>,
@@ -131,6 +139,12 @@ export const t = {
     lineup: 'Susunan tim',
     lineupHint: 'Pindahkan pemain sebelum ronde berikutnya.',
     arrived: (arrived: number, total: number) => `${arrived}/${total} sampai`,
+    steps: (team: string, steps: number) => `${team} · ${steps} langkah`,
+    stepCount: (steps: number) => `${steps} langkah`,
+    yours: 'Timmu',
+    rival: 'Lawan',
+    progress: 'Posisi tim',
+    watchingRelay: 'Kamu melihat jumlah langkah kedua tim.',
     wrongPhase: 'Tim hanya bisa diubah di lobi atau di antara ronde.',
     notHost: 'Hanya host yang bisa memindahkan pemain lain.',
   },
@@ -175,6 +189,8 @@ export const t = {
     order: 'Urutan giliran',
     complete: 'Tim sampai di tujuan.',
     teamRoute: 'Rute tim',
+    teamRoutes: 'Rute tiap tim',
+    turnOf: (name: string) => `Giliran: ${name}`,
     totalSteps: 'Total langkah',
   },
   article: {
@@ -205,6 +221,7 @@ export const t = {
       host: 'Host mengakhiri ronde.',
     },
     teamComplete: 'Satu tim sampai lengkap.',
+    teamArrived: 'Satu tim sampai di tujuan.',
     nobodyLeft: 'Tidak ada lagi pemain yang bisa sampai.',
     teamWon: (team: string) => `${team} menang`,
     draw: 'Seri',
@@ -274,6 +291,10 @@ export const t = {
     estafet: 'Estafet',
     'tim-lawan-tim': 'Tim Lawan Tim',
   } satisfies Record<Mode, string>,
+  teamPlays: {
+    serentak: 'Serentak',
+    estafet: 'Estafet',
+  } satisfies Record<TeamPlay, string>,
   difficulties: {
     easy: 'Easy',
     medium: 'Medium',
@@ -294,6 +315,13 @@ export const t = {
     generic: 'Permintaan gagal. Coba lagi sebentar lagi.',
   },
 };
+
+/** The mode as one line: Tim Lawan Tim played as a relay says so. */
+export function modeLine(settings: { mode: Mode; teamPlay: TeamPlay }): string {
+  return settings.mode === 'tim-lawan-tim' && settings.teamPlay === 'estafet'
+    ? `${t.modes[settings.mode]} · ${t.teamPlays.estafet}`
+    : t.modes[settings.mode];
+}
 
 export function settingsNoticeText(reason: FailureReason): string {
   switch (reason) {

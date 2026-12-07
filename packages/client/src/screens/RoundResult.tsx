@@ -210,6 +210,55 @@ function Routes({ outcome, view }: { outcome: RoundOutcome; view: ClientView }) 
   );
 }
 
+/** The team relay: each team's one route under its name, with who took the turns. */
+function TeamRelayRoutes({
+  outcome,
+  teamRoutes,
+  view,
+}: {
+  outcome: RoundOutcome;
+  teamRoutes: NonNullable<RoundOutcome['teamRoutes']>;
+  view: ClientView;
+}) {
+  return (
+    <section className="panel" aria-label={t.relay.teamRoutes}>
+      <h2 className="panel-tag">{t.relay.teamRoutes}</h2>
+      <p className="hint">{t.result.routeHint}</p>
+      <div className="team-columns mt-4" data-testid="routes">
+        <div className="team-grid">
+          {TEAMS.map((team) => {
+            const record = teamRoutes[team];
+            const members = outcome.participants.filter((id) => outcome.teams?.[id] === team);
+            return (
+              <section key={team} data-testid={`routes-team-${team}`}>
+                <h3>
+                  <TeamHead team={team} aside={t.teams.stepCount(record.steps)} />
+                </h3>
+                <div className="route-item">
+                  <p className="flex flex-wrap items-baseline justify-between gap-x-4">
+                    <span className="text-muted wrap-anywhere">
+                      {members.map((id) => playerName(view.players, id)).join(', ')}
+                    </span>
+                    <span
+                      className={
+                        record.arrived ? 'whitespace-nowrap font-medium text-go' : 'text-muted'
+                      }
+                      data-testid={`team-arrival-${team}`}
+                    >
+                      {record.arrived ? t.board.arrived : t.result.notArrived}
+                    </span>
+                  </p>
+                  <RouteTitles route={record.route} />
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /** The one route the team took together; the verdict above already gives its steps. */
 function RelayRoute({ route }: { route: string[] }) {
   return (
@@ -359,9 +408,11 @@ export function RoundResult({ view }: { view: ClientView }) {
     outcome.endedBy !== 'complete'
       ? t.result.endedBy[outcome.endedBy]
       : teams !== null
-        ? outcome.winner === 'draw'
-          ? t.result.nobodyLeft
-          : t.result.teamComplete
+        ? outcome.teamRoutes !== null
+          ? t.result.teamArrived
+          : outcome.winner === 'draw'
+            ? t.result.nobodyLeft
+            : t.result.teamComplete
         : relayRoute !== null
           ? t.relay.complete
           : t.result.endedBy.complete;
@@ -399,7 +450,9 @@ export function RoundResult({ view }: { view: ClientView }) {
       )}
       <div className="screen-grid lg:grid-cols-12">
         <div className="panel-stack lg:col-span-7">
-          {teams !== null ? (
+          {outcome.teamRoutes !== null ? (
+            <TeamRelayRoutes outcome={outcome} teamRoutes={outcome.teamRoutes} view={view} />
+          ) : teams !== null ? (
             <TeamRoutes outcome={outcome} view={view} />
           ) : relayRoute !== null ? (
             <RelayRoute route={relayRoute.route} />

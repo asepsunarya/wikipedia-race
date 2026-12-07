@@ -10,6 +10,7 @@ import {
   timerOptions,
   toSettings,
   validatePair,
+  withMode,
   withPerRound,
   withRound,
   withRoundCount,
@@ -93,6 +94,7 @@ describe('settings draft', () => {
       roundCount: 2,
       perRound: true,
       turnSec: 15,
+      teamPlay: 'serentak',
       rounds: [
         {
           difficulty: 'easy',
@@ -115,6 +117,7 @@ describe('settings draft', () => {
       roundCount: 2,
       perRound: true,
       turnSec: 15,
+      teamPlay: 'serentak',
       rounds: [
         { difficulty: 'easy', timerSec: null, pair: null },
         { difficulty: 'hard', timerSec: 90, pair: { start: 'Alfa', target: 'Zeta' } },
@@ -163,5 +166,21 @@ describe('settings draft', () => {
   it('validatePair rejects two titles that redirect to the same article', async () => {
     const load = loaderFor({ 'Beta lama': 'Beta', Beta: 'Beta' });
     expect(await validatePair('Beta lama', 'Beta', load)).toEqual({ ok: false, reason: 'same' });
+  });
+
+  it('keeps how the teams play through the view, and only inside Tim Lawan Tim', () => {
+    const relay: SessionSettings = {
+      ...defaultSettings(),
+      mode: 'tim-lawan-tim',
+      teamPlay: 'estafet',
+    };
+    expect(previewView(relay).teamPlay).toBe('estafet');
+    expect(previewView(relay).rounds[0]?.effectiveTimerSec).toBe(300);
+    expect(previewView({ ...relay, teamPlay: 'serentak' }).rounds[0]?.effectiveTimerSec).toBe(180);
+    expect(toSettings(previewView(relay)).teamPlay).toBe('estafet');
+    expect(sameSettings(relay, { ...relay, teamPlay: 'serentak' })).toBe(false);
+    expect(withMode(relay, 'tim-lawan-tim').teamPlay).toBe('estafet');
+    for (const mode of ['balapan', 'tim-lawan-waktu', 'estafet'] as const)
+      expect(withMode(relay, mode)).toMatchObject({ mode, teamPlay: 'serentak' });
   });
 });

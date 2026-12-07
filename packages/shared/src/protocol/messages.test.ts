@@ -82,6 +82,22 @@ describe('message schemas', () => {
     ).toBe(true);
   });
 
+  it('settingsSchema takes how the teams play, and defaults it when the field is missing', () => {
+    const base = defaultSettings();
+    for (const teamPlay of ['serentak', 'estafet'])
+      expect(settingsSchema.parse({ ...base, mode: 'tim-lawan-tim', teamPlay }).teamPlay).toBe(
+        teamPlay,
+      );
+    for (const bad of ['relay', '', null, 1, true])
+      expect(settingsSchema.safeParse({ ...base, teamPlay: bad }).success, String(bad)).toBe(false);
+    const older: Record<string, unknown> = { ...base };
+    delete older.teamPlay;
+    expect(settingsSchema.parse(older)).toEqual(base);
+    expect(clientMessages['host:settings'].parse({ settings: older }).settings.teamPlay).toBe(
+      'serentak',
+    );
+  });
+
   it('moveSchema accepts a link with a title or a bare back, with round and step', () => {
     const at = { round: 0, step: 3 };
     expect(moveSchema.safeParse({ via: 'back', ...at }).success).toBe(true);

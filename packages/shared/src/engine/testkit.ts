@@ -1,7 +1,7 @@
 import { INTRO_MS, defaultSettings } from './defaults.js';
 import { startRound, applyMove, tick } from './round.js';
 import { addPlayer, createSession } from './session.js';
-import type { ArticlePair, PlayerId, Rng, SessionSettings, SessionState } from './types.js';
+import type { ArticlePair, PlayerId, Rng, SessionSettings, SessionState, TeamId } from './types.js';
 
 export const T0 = 1_000_000;
 export const NOW = T0 + INTRO_MS + 1_000;
@@ -38,6 +38,36 @@ export function playing(
   const room = lobby(names, opts.settings);
   const started = ok(startRound(room, room.hostId, opts.pair ?? PAIR, T0, seqRng())).state;
   return tick(started, T0 + INTRO_MS);
+}
+
+/**
+ * A team relay round in play. `teams` seats players by id; a name without a team there is the
+ * host's presenter screen.
+ */
+export function teamRelayPlaying(
+  names: string[],
+  teams: Record<PlayerId, TeamId>,
+  settings: Partial<SessionSettings> = {},
+): SessionState {
+  const room = lobby(names, { mode: 'tim-lawan-tim', teamPlay: 'estafet', ...settings });
+  const seated: SessionState = {
+    ...room,
+    players: room.players.map((p) =>
+      teams[p.id] === undefined
+        ? { ...p, role: 'presenter', team: null }
+        : { ...p, team: teams[p.id]! },
+    ),
+  };
+  const started = ok(startRound(seated, seated.hostId, PAIR, T0, seqRng())).state;
+  return tick(started, T0 + INTRO_MS);
+}
+
+/** Whose turn it is in a team's relay. */
+export function teamHolder(state: SessionState, team: TeamId): PlayerId {
+  const relay = state.round?.teamRelays?.[team];
+  const holder = relay?.turnOrder[relay.turnIndex];
+  if (holder === undefined) throw new Error(`team ${team} has no relay`);
+  return holder;
 }
 
 export function link(state: SessionState, id: PlayerId, title: string, now = NOW): SessionState {

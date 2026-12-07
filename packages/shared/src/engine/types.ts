@@ -5,6 +5,8 @@ export type Difficulty = 'easy' | 'medium' | 'hard' | 'professional';
 export type TeamId = 'a' | 'b';
 export type Phase = 'lobby' | 'intro' | 'playing' | 'round-result' | 'final';
 export type TurnSec = 10 | 15 | 20 | 30;
+/** How the two teams of Tim Lawan Tim play: each player alone, or each team as one relay. */
+export type TeamPlay = 'serentak' | 'estafet';
 export type ArticlePair = { start: string; target: string };
 export type RoundConfig = {
   difficulty: Difficulty;
@@ -22,6 +24,7 @@ export type SessionSettings = {
   perRound: boolean;
   rounds: RoundConfig[];
   turnSec: TurnSec;
+  teamPlay: TeamPlay; // hanya Tim Lawan Tim; mode lain selalu 'serentak'
 };
 export type Player = {
   id: PlayerId;
@@ -52,8 +55,9 @@ export type RoundState = {
   participants: PlayerId[];
   dropped: PlayerId[];
   arrivals: PlayerId[];
-  travelers: Record<PlayerId, Traveler>; // kosong di Estafet
+  travelers: Record<PlayerId, Traveler>; // kosong di Estafet dan estafet antar-tim
   relay: RelayState | null; // hanya Estafet
+  teamRelays: Record<TeamId, RelayState> | null; // hanya estafet antar-tim
 };
 export type RouteRecord = { route: string[]; steps: number; arrived: boolean };
 export type RoundOutcome = {
@@ -65,8 +69,9 @@ export type RoundOutcome = {
   timeLeftMs: number;
   participants: PlayerId[];
   arrivals: PlayerId[];
-  routes: Record<PlayerId, RouteRecord>; // kosong di Estafet
+  routes: Record<PlayerId, RouteRecord>; // kosong di Estafet dan estafet antar-tim
   relayRoute: RouteRecord | null; // hanya Estafet
+  teamRoutes: Record<TeamId, RouteRecord> | null; // hanya estafet antar-tim
   points: Record<PlayerId, number>; // hanya Balapan
   success: boolean | null; // Tim Lawan Waktu, Estafet
   winner: TeamId | 'draw' | null; // Tim Lawan Tim

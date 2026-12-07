@@ -2,11 +2,11 @@ import type { PlayerId, PlayerView, RoundOutcome, TeamId } from '@wiki-sprint/sh
 import { TEAMS } from '../components/Team';
 import { t } from '../text/id';
 
-/** One traveller of the replay: a player, or the relay team's shared route. */
+/** One traveller of the replay: a player, the relay team's shared route, or one team's relay. */
 export type ReplayLane = {
   key: string;
   name: string;
-  /** The player's avatar colour, as in the lobby; null for the relay team. */
+  /** The player's avatar colour, as in the lobby; null for a relay, which has no one player. */
   tone: number | null;
   team: TeamId | null;
   /** Every title in order, the start article first. */
@@ -47,26 +47,41 @@ function playerLanes(outcome: RoundOutcome, players: PlayerView[]): ReplayLane[]
   });
 }
 
+/** The team relay: one lane per team, named after the team and marked in its colour. */
+function teamRelayLanes(teamRoutes: NonNullable<RoundOutcome['teamRoutes']>): ReplayLane[] {
+  return TEAMS.map((team) => ({
+    key: `team-${team}`,
+    name: t.teams.names[team],
+    tone: null,
+    team,
+    route: teamRoutes[team].route,
+    arrived: teamRoutes[team].arrived,
+  })).filter((lane) => lane.route.length > 0);
+}
+
 /**
  * The lanes of the round on the result screen, grouped by team in Tim Lawan Tim; empty when
- * nobody left the start article, as there is nothing to replay.
+ * nobody left the start article, as there is nothing to replay. In the team relay each team is
+ * one lane, so the two lanes share a group and carry their own team mark.
  */
 export function replayGroups(outcome: RoundOutcome, players: PlayerView[]): ReplayGroup[] {
   const lanes: ReplayLane[] =
-    outcome.relayRoute !== null
-      ? [
-          {
-            key: 'relay',
-            name: t.relay.teamRoute,
-            tone: null,
-            team: null,
-            route: outcome.relayRoute.route,
-            arrived: outcome.relayRoute.arrived,
-          },
-        ]
-      : playerLanes(outcome, players);
+    outcome.teamRoutes !== null
+      ? teamRelayLanes(outcome.teamRoutes)
+      : outcome.relayRoute !== null
+        ? [
+            {
+              key: 'relay',
+              name: t.relay.teamRoute,
+              tone: null,
+              team: null,
+              route: outcome.relayRoute.route,
+              arrived: outcome.relayRoute.arrived,
+            },
+          ]
+        : playerLanes(outcome, players);
   if (!lanes.some((lane) => laneSteps(lane) > 0)) return [];
-  if (outcome.teams === null) return [{ team: null, lanes }];
+  if (outcome.teams === null || outcome.teamRoutes !== null) return [{ team: null, lanes }];
   return TEAMS.map((team) => ({ team, lanes: lanes.filter((lane) => lane.team === team) })).filter(
     (group) => group.lanes.length > 0,
   );

@@ -33,6 +33,7 @@ const OUTCOME: RoundOutcome = {
     sari: { route: ['Alfa', 'Beta', 'Gama', 'Zeta'], steps: 3, arrived: true },
   },
   relayRoute: null,
+  teamRoutes: null,
   points: {},
   success: null,
   winner: null,
@@ -225,5 +226,38 @@ describe('RouteReplay', () => {
       [...group.querySelectorAll('.replay-name')].map((n) => n.textContent),
     );
     expect(groups).toEqual([['Rani'], ['Sari', 'Bimo']]);
+  });
+
+  it('replays the team relay as one lane per team, each with its team mark', () => {
+    setReducedMotion(true);
+    const page = render({
+      ...OUTCOME,
+      mode: 'tim-lawan-tim',
+      arrivals: [],
+      routes: {},
+      teams: { rani: 'a', bimo: 'a', sari: 'b' },
+      winner: 'b',
+      teamRoutes: {
+        a: { route: ['Alfa', 'Beta', 'Delta'], steps: 2, arrived: false },
+        b: { route: ['Alfa', 'Zeta'], steps: 1, arrived: true },
+      },
+    });
+    const rows = [...page.querySelectorAll('[data-testid="replay-lane"]')];
+    expect(rows.map((row) => row.getAttribute('data-team'))).toEqual(['a', 'b']);
+    expect(rows.map((row) => row.querySelector('.replay-name')?.textContent)).toEqual([
+      t.teams.names.a,
+      t.teams.names.b,
+    ]);
+    expect(rows.map((row) => row.querySelector('.team-marker')?.className)).toEqual([
+      'team-marker team-marker-a',
+      'team-marker team-marker-b',
+    ]);
+    expect(rows.every((row) => row.querySelector('.avatar') === null)).toBe(true);
+    expect(lanes(page)).toEqual([
+      ['Alfa', 'Beta', 'Delta'],
+      ['Alfa', 'Zeta'],
+    ]);
+    expect(rows[1]!.querySelector('[data-testid="replay-target"]')?.textContent).toBe('Zeta');
+    expect(tags(page)).toEqual([t.replay.longest, t.replay.shortest]);
   });
 });

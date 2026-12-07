@@ -154,7 +154,7 @@ export function RoundTable({ settings, firstRound, shared, onRound }: TableProps
             position={index + 1}
             title={settings.perRound ? t.settings.round(index + 1) : sharedTitle}
             round={round}
-            defaultTimer={defaultTimerSec(settings.mode, round.difficulty)}
+            defaultTimer={defaultTimerSec(settings.mode, round.difficulty, settings.teamPlay)}
             choosable={settings.perRound}
             shared={shared}
             onChange={(patch) => onRound(index, patch)}

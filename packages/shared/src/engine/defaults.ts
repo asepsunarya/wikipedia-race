@@ -6,6 +6,7 @@ import type {
   ResolvedRoundConfig,
   RoundConfig,
   SessionSettings,
+  TeamPlay,
 } from './types.js';
 
 export const MAX_PLAYERS = 8;
@@ -31,9 +32,23 @@ const DEFAULT_TIMER_SEC: Record<Difficulty, number> = {
 };
 const RELAY_EXTRA_SEC = 120;
 
-export function defaultTimerSec(mode: Mode, difficulty: Difficulty): number {
+/** Whether the two teams of Tim Lawan Tim each run a relay. In any other mode the choice is unused. */
+export function isTeamRelay(settings: { mode: Mode; teamPlay: TeamPlay }): boolean {
+  return settings.mode === 'tim-lawan-tim' && settings.teamPlay === 'estafet';
+}
+
+/** A shared position moved one turn at a time: Estafet, and each team in the team relay. */
+export function playsByTurns(settings: { mode: Mode; teamPlay: TeamPlay }): boolean {
+  return settings.mode === 'estafet' || isTeamRelay(settings);
+}
+
+export function defaultTimerSec(
+  mode: Mode,
+  difficulty: Difficulty,
+  teamPlay: TeamPlay = 'serentak',
+): number {
   const base = DEFAULT_TIMER_SEC[difficulty];
-  return mode === 'estafet' ? base + RELAY_EXTRA_SEC : base;
+  return playsByTurns({ mode, teamPlay }) ? base + RELAY_EXTRA_SEC : base;
 }
 
 export function defaultSettings(): SessionSettings {
@@ -44,6 +59,7 @@ export function defaultSettings(): SessionSettings {
     perRound: false,
     rounds: [round(), round(), round()],
     turnSec: 20,
+    teamPlay: 'serentak',
   };
 }
 
@@ -55,7 +71,8 @@ export function effectiveRoundConfig(
   if (config === undefined) throw new RangeError(`No round config for round ${roundIndex}`);
   return {
     difficulty: config.difficulty,
-    timerSec: config.timerSec ?? defaultTimerSec(settings.mode, config.difficulty),
+    timerSec:
+      config.timerSec ?? defaultTimerSec(settings.mode, config.difficulty, settings.teamPlay),
     pair: settings.perRound ? config.pair : null,
   };
 }

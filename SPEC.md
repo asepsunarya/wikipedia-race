@@ -152,6 +152,12 @@ disampaikan ke pemilik produk dan tidak dikoreksi.
 | Hasil sesi | Klasemen poin | "Berhasil X dari N ronde" | "Berhasil X dari N ronde" | Tim dengan kemenangan ronde terbanyak |
 | Pemain minimal | 1 (latihan), idealnya 2+ | 1, idealnya 2+ | 1, idealnya 2+ | 2 (tiap tim minimal 1), idealnya 4+ |
 
+Tim Lawan Tim punya dua cara main, dipilih host di pengaturan: **Serentak**
+(kolom di atas, bawaan) dan **Estafet** (estafet antar-tim). Di Estafet
+antar-tim tiap tim berbagi satu posisi dan anggotanya bergiliran, ronde
+berakhir saat timer habis atau posisi satu tim sampai, dan tim yang sampai
+lebih dulu menang. Hasil sesi dan pemain minimal tetap sama.
+
 #### Balapan
 
 - Semua pemain aktif mulai dari artikel awal yang sama pada saat yang sama.
@@ -207,6 +213,37 @@ disampaikan ke pemilik produk dan tidak dikoreksi.
 - Hasil sesi: tim dengan kemenangan ronde terbanyak. Kalau sama, sesi seri.
   Tidak ada ronde bernilai ganda di mode ini.
 
+Butir di atas menjelaskan cara main **Serentak**. Host bisa memilih cara main
+**Estafet** (estafet antar-tim) di lobi; pilihan ini, seperti mode, tidak bisa
+diganti setelah ronde pertama dimulai.
+
+##### Estafet antar-tim
+
+- Pembagian tim, pindah tim, dan syarat mulai sama dengan Serentak: tiap tim
+  minimal satu pemain aktif. Tim berisi satu pemain selalu memegang giliran.
+- Tiap tim menjalankan estafetnya sendiri: satu posisi dan satu rute per tim,
+  keduanya mulai dari artikel awal ronde menuju tujuan yang sama, pada saat
+  yang sama.
+- Di dalam satu tim berlaku aturan Estafet apa adanya: pemegang giliran
+  memilih satu tautan (atau Kembali) lalu giliran berpindah; giliran dibatasi
+  "Waktu per giliran" dan berpindah tanpa langkah kalau habis; rekan setim
+  mengirim saran (satu saran aktif per pemain, pemegang giliran tidak
+  mengirim); giliran pemain yang tidak aktif atau terputus dilewati; pembuka
+  ronde bergeser satu orang tiap ronde di dalam timnya. Waktu giliran kedua
+  tim berjalan sendiri-sendiri.
+- Pemain hanya bisa melangkah dan memberi saran untuk timnya sendiri.
+- Ronde langsung berakhir begitu posisi satu tim mencapai artikel tujuan; tim
+  itu memenangkan ronde.
+- Kalau timer habis (atau host mengakhiri ronde) dan belum ada tim yang
+  sampai, ronde seri. Kalau kedua tim tercatat sampai, yang lebih dulu
+  menang; pada saat yang persis sama, seri.
+- Tim yang semua anggotanya terputus berhenti di tempat. Ronde berlanjut
+  untuk tim lain sampai tim itu sampai, timer habis, atau semua pemain ronde
+  terputus (ronde berakhir seperti timer habis).
+- Hasil sesi sama dengan Serentak. Tidak ada poin perorangan.
+- Tombol Kembali mengikuti Estafet: hanya pemegang giliran, dan tidak ada di
+  Professional.
+
 ### Apa yang terlihat selama ronde berjalan
 
 | Informasi tentang pemain lain | Balapan | Tim Lawan Waktu | Estafet | Tim Lawan Tim |
@@ -224,8 +261,19 @@ yang belum sampai, pemain yang terputus, dan orang yang tidak ikut ronde tetap
 tidak melihatnya. Di Tim Lawan Tim pemain yang sudah sampai tetap hanya melihat
 rekan setim, karena ia masih bisa membisikkan posisi tim lawan ke timnya.
 
-Di semua mode, rute lengkap setiap pemain dibuka untuk semua orang di layar
-hasil ronde. Server tidak boleh mengirim informasi yang bertanda "Tidak" ke
+Di Estafet antar-tim tabelnya berbeda, karena yang bergerak adalah tim:
+
+| Informasi | Tim sendiri | Tim lawan |
+|---|---|---|
+| Jumlah langkah tim | Ya | Ya |
+| Sudah sampai atau belum | Ya | Ya |
+| Artikel yang sedang dibuka tim | Ya | Tidak |
+| Rute tim | Ya | Tidak |
+| Siapa yang bergiliran dan sisa waktu giliran | Ya | Tidak |
+| Saran | Ya | Tidak |
+
+Di semua mode, rute lengkap setiap pemain (di Estafet antar-tim: rute tiap
+tim) dibuka untuk semua orang di layar hasil ronde. Server tidak boleh mengirim informasi yang bertanda "Tidak" ke
 perangkat pemain sebelum ronde berakhir.
 
 Orang yang tidak ikut ronde (penonton, yang masuk terlambat, dan yang kembali
@@ -238,8 +286,15 @@ mengirim saran:
 | Tim Lawan Waktu | Sama dengan pemain aktif (tidak ada rahasia) |
 | Estafet | Artikel bersama, rute, giliran, dan saran, seperti pemain aktif |
 | Tim Lawan Tim | Yang sudah punya tim melihat seperti rekan setimnya; penonton tanpa tim melihat kedua tim seperti lawan |
+| Tim Lawan Tim, Estafet antar-tim | Sama: yang sudah punya tim melihat estafet timnya seperti rekan setim (tanpa giliran); penonton tanpa tim hanya melihat jumlah langkah dan status sampai kedua tim |
 
-Layar presenter selalu diperlakukan sebagai penonton tanpa tim.
+Layar presenter selalu diperlakukan sebagai penonton tanpa tim, dengan satu
+pengecualian: di Estafet antar-tim layar presenter menerima, untuk kedua tim,
+judul artikel yang sedang dibuka, judul-judul rute sejauh ini, siapa yang
+bergiliran, sisa waktu giliran, jumlah langkah, dan jumlah saran (bukan isi
+saran). Layar itu terlihat seisi ruangan, jadi lewat layar presenter posisi
+tim lawan ikut terlihat; host yang ingin posisi tetap rahasia tidak memajang
+layar presenter di cara main ini.
 
 ### Mode presenter
 
@@ -257,15 +312,17 @@ bersama di proyektor atau TV.
 - Layar presenter hanya menampilkan informasi yang boleh dilihat seisi
   ruangan, sesuai tabel di atas. Di Balapan dan Tim Lawan Tim itu berarti
   jumlah langkah dan status sampai; di Tim Lawan Waktu ditambah artikel yang
-  sedang dibuka tiap pemain; di Estafet artikel bersama itu sendiri.
+  sedang dibuka tiap pemain; di Estafet artikel bersama itu sendiri; di
+  Estafet antar-tim judul artikel dan rute kedua tim (lihat pengecualian di
+  atas), tanpa isi artikel.
 - Isi layar per tahap:
 
 | Tahap | Yang tampil di layar presenter |
 |---|---|
 | Lobi | Kode ruang berukuran besar, kode QR dan tautan undangan, daftar pemain yang sudah masuk, pengaturan |
 | Pembukaan ronde | Artikel awal dan tujuan, kesulitan, hitung mundur |
-| Bermain | Timer, artikel tujuan, papan semua pemain; di Estafet artikel bersama, siapa yang bergiliran, sisa waktu giliran, dan saran |
-| Hasil ronde | Hasil menurut mode, rute setiap pemain, klasemen atau skor tim |
+| Bermain | Timer, artikel tujuan, papan semua pemain; di Estafet artikel bersama, siapa yang bergiliran, sisa waktu giliran, dan saran; di Estafet antar-tim dua kolom tim, masing-masing dengan judul artikel sekarang (minimal 28 px), rute sejauh ini, siapa yang bergiliran dan sisa waktunya, dan jumlah langkah |
+| Hasil ronde | Hasil menurut mode, rute setiap pemain (di Estafet antar-tim satu jalur per tim), klasemen atau skor tim |
 | Hasil akhir | Pemenang atau skor tim |
 
 - Dirancang untuk layar lebar (1280×720 ke atas) dan terbaca dari beberapa
@@ -301,19 +358,22 @@ ronde yang belum dimainkan).
 | Kesulitan (per ronde) | Easy, Medium, Hard, Professional | Medium |
 | Timer ronde (per ronde) | 1:00 sampai 10:00, kelipatan 0:30 | Mengikuti kesulitan |
 | Artikel (per ronde) | Acak dari daftar kesulitan, atau pilihan host | Acak |
-| Waktu per giliran (Estafet) | 10, 15, 20, atau 30 detik | 20 detik |
+| Cara main tim (Tim Lawan Tim) | Serentak, Estafet | Serentak |
+| Waktu per giliran (Estafet, dan Tim Lawan Tim dengan cara main Estafet) | 10, 15, 20, atau 30 detik | 20 detik |
 
 Timer bawaan:
 
-| Kesulitan | Balapan, Tim Lawan Waktu, Tim Lawan Tim | Estafet |
+| Kesulitan | Balapan, Tim Lawan Waktu, Tim Lawan Tim (Serentak) | Estafet, Tim Lawan Tim (Estafet) |
 |---|---|---|
 | Easy | 2:00 | 4:00 |
 | Medium | 3:00 | 5:00 |
 | Hard | 4:00 | 6:00 |
 | Professional | 5:00 | 7:00 |
 
-Mode hanya bisa diganti di lobi sebelum ronde pertama atau setelah sesi
-selesai.
+Mode dan cara main tim hanya bisa diganti di lobi sebelum ronde pertama atau
+setelah sesi selesai. Cara main tim hanya berlaku di Tim Lawan Tim; di mode
+lain server selalu menyimpannya sebagai Serentak, dan pengaturan yang dikirim
+tanpa nilai ini dianggap Serentak. Nilai lain ditolak server.
 
 ### Tingkat kesulitan
 
@@ -446,6 +506,9 @@ Sumber: Wikipedia bahasa Indonesia, lisensi CC BY-SA 4.0
 Yang wajib selalu terlihat saat bermain: artikel tujuan, sisa waktu, jumlah
 langkah sendiri, dan papan pemain (boleh diringkas di ponsel). Di Estafet
 ditambah siapa yang sedang bergiliran, sisa waktu giliran, dan daftar saran.
+Di Estafet antar-tim ponsel pemain memakai tampilan Estafet untuk timnya
+sendiri, ditambah satu baris ringkas: nama timnya dan "Tim B · N langkah"
+untuk tim lawan, dengan tanda sampai.
 
 ## Artikel Wikipedia: pengambilan dan tampilan
 
@@ -652,6 +715,16 @@ pemain 2–8, `durationMinutes` 10, tag `wikipedia`, `multiplayer`, `online`,
 6. **Tim Lawan Tim:** ronde berakhir saat satu tim lengkap sampai; saat timer
    habis, pemenang ditentukan oleh bagian anggota yang sampai; sama berarti
    seri. Tim yang semua pemainnya terputus tanpa ada yang sampai tidak menang.
+6a. **Estafet antar-tim:** tiap tim punya posisi, giliran, dan waktu giliran
+    sendiri; langkah dan saran seorang pemain hanya berlaku untuk timnya;
+    tim yang posisinya mencapai tujuan memenangkan ronde saat itu juga; timer
+    habis atau ronde diakhiri host tanpa tim yang sampai berarti seri; tim
+    yang semua anggotanya terputus berhenti tanpa menghentikan ronde. Data
+    yang dikirim ke seorang pemain tidak pernah memuat artikel, rute, giliran,
+    atau saran tim lawan sebelum ronde berakhir; layar presenter menerima
+    judul dan rute kedua tim tetapi tidak isi saran (uji pada `selectView`).
+    Nilai cara main tim yang tidak dikenal ditolak server; pengaturan tanpa
+    nilai itu dianggap Serentak.
 7. **Kerahasiaan:** di Balapan, dan terhadap tim lawan di Tim Lawan Tim, data
    yang dikirim ke seorang pemain tidak pernah memuat artikel yang sedang
    dibuka atau rute pemain lain sebelum ronde berakhir (uji pada `selectView`).
@@ -679,7 +752,8 @@ pemain 2–8, `durationMinutes` 10, tag `wikipedia`, `multiplayer`, `online`,
 16. **Mode presenter:** host bisa beralih antara Ikut main dan Layar
     presenter di lobi dan di antara ronde; layar presenter tidak dihitung
     sebagai pemain dan tidak menghalangi syarat ronde; data yang dikirim ke
-    layar presenter sama dengan penonton tanpa tim; semua kendali host
+    layar presenter sama dengan penonton tanpa tim (kecuali di Estafet
+    antar-tim, lihat butir 6a); semua kendali host
     berfungsi dari layar presenter; satu sesi penuh bisa dijalankan dengan
     host sebagai presenter (uji alur pada 1280×720).
 17. **Kode QR** di lobi memuat tautan undangan ruang yang sama dengan tombol

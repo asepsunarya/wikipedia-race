@@ -1,8 +1,8 @@
 import { normalizeTitle, sameTitle } from '../titles/titles.js';
-import { GRACE_MS, INTRO_MS, effectiveRoundConfig, pairKey } from './defaults.js';
+import { GRACE_MS, INTRO_MS, effectiveRoundConfig, isTeamRelay, pairKey } from './defaults.js';
 import { balapanPoints } from './scoring.js';
-import { moveRelay, passTurn, planRelay } from './relay.js';
-import { completeTeams, roundTeams, roundWinner } from './teams.js';
+import { moveRelay, passTurn, planRelay, planTeamRelays, relayTraveler } from './relay.js';
+import { completeTeams, relayWinner, roundTeams, roundWinner, teamsOf } from './teams.js';
 import { travel } from './travel.js';
 import type {
   ArticlePair,
@@ -62,14 +62,26 @@ export function startRound(
     travelers[id] = { route: [start], trail: [start], arrivedAt: null };
   const key = pairKey(pair);
   const estafet = state.settings.mode === 'estafet';
+  const teamRelay = isTeamRelay(state.settings);
   const plan = estafet
     ? planRelay(state, participants, index, start, now + INTRO_MS, rng)
     : { relayOrder: state.relayOrder, relay: null };
+  const teamPlan = teamRelay
+    ? planTeamRelays(
+        state,
+        participants,
+        teamsOf(state, participants),
+        index,
+        start,
+        now + INTRO_MS,
+        rng,
+      )
+    : { relayOrder: plan.relayOrder, teamRelays: null };
   return {
     ok: true,
     state: {
       ...state,
-      relayOrder: plan.relayOrder,
+      relayOrder: teamPlan.relayOrder,
       phase: 'intro',
       round: {
         index,
@@ -83,8 +95,9 @@ export function startRound(
         participants,
         dropped: [],
         arrivals: [],
-        travelers: estafet ? {} : travelers,
+        travelers: estafet || teamRelay ? {} : travelers,
         relay: plan.relay,
+        teamRelays: teamPlan.teamRelays,
       },
       usedPairs: state.usedPairs.includes(key) ? state.usedPairs : [...state.usedPairs, key],
     },
@@ -100,8 +113,8 @@ export function applyMove(
   const round = state.round;
   if (state.phase !== 'playing' || round === null) return { ok: false, reason: 'not-playing' };
   if (round.endsAt !== null && now >= round.endsAt) return { ok: false, reason: 'not-playing' };
-  if (round.relay !== null) {
-    const relayed = moveRelay(state, round, round.relay, playerId, move, now);
+  if (round.relay !== null || round.teamRelays !== null) {
+    const relayed = moveRelay(state, round, playerId, move, now);
     if (!relayed.ok) return relayed;
     const withMove = { ...state, round: relayed.round };
     const settled = relayed.arrived ? settledBy(withMove) : null;
@@ -145,8 +158,8 @@ export function moveIsCurrent(
 ): boolean {
   const current = state.round;
   if (current === null || (state.phase !== 'intro' && state.phase !== 'playing')) return false;
-  // The relay has one traveler for the whole room, whoever sends the move.
-  const traveler = current.relay?.traveler ?? current.travelers[playerId];
+  // A relay has one traveler for the whole room, or the whole team, whoever sends the move.
+  const traveler = relayTraveler(current, playerId) ?? current.travelers[playerId];
   return current.index === round && traveler !== undefined && traveler.route.length - 1 === step;
 }
 
@@ -160,6 +173,11 @@ function nobodyLeftToArrive(round: RoundState): boolean {
 function settledBy(state: SessionState): RoundOutcome['endedBy'] | null {
   const round = state.round;
   if (round === null) return null;
+  if (round.teamRelays !== null) {
+    if (Object.values(round.teamRelays).some((relay) => relay.traveler.arrivedAt !== null))
+      return 'complete';
+    return round.participants.every((id) => round.dropped.includes(id)) ? 'timeout' : null;
+  }
   if (
     state.settings.mode === 'tim-lawan-tim' &&
     completeTeams(round, roundTeams(state, round)).length > 0
@@ -175,10 +193,12 @@ function settledBy(state: SessionState): RoundOutcome['endedBy'] | null {
 
 const SHARED_GOAL_MODES: readonly Mode[] = ['tim-lawan-waktu', 'estafet'];
 
-function relayRecord(round: RoundState): RouteRecord | null {
-  if (round.relay === null) return null;
-  const { route, arrivedAt } = round.relay.traveler;
-  return { route, steps: route.length - 1, arrived: arrivedAt !== null };
+function routeRecord(traveler: Traveler): RouteRecord {
+  return {
+    route: traveler.route,
+    steps: traveler.route.length - 1,
+    arrived: traveler.arrivedAt !== null,
+  };
 }
 
 function finishRound(
@@ -192,11 +212,7 @@ function finishRound(
   for (const id of round.participants) {
     const traveler = round.travelers[id];
     if (traveler === undefined) continue;
-    routes[id] = {
-      route: traveler.route,
-      steps: traveler.route.length - 1,
-      arrived: traveler.arrivedAt !== null,
-    };
+    routes[id] = routeRecord(traveler);
   }
   const outcome: RoundOutcome = {
     index: round.index,
@@ -208,7 +224,14 @@ function finishRound(
     participants: round.participants,
     arrivals: round.arrivals,
     routes,
-    relayRoute: relayRecord(round),
+    relayRoute: round.relay === null ? null : routeRecord(round.relay.traveler),
+    teamRoutes:
+      round.teamRelays === null
+        ? null
+        : {
+            a: routeRecord(round.teamRelays.a.traveler),
+            b: routeRecord(round.teamRelays.b.traveler),
+          },
     points:
       state.settings.mode === 'balapan'
         ? balapanPoints(
@@ -223,7 +246,8 @@ function finishRound(
   };
   if (state.settings.mode === 'tim-lawan-tim') {
     outcome.teams = roundTeams(state, round);
-    outcome.winner = roundWinner(round, outcome.teams);
+    outcome.winner =
+      round.teamRelays === null ? roundWinner(round, outcome.teams) : relayWinner(round.teamRelays);
   }
   return { ...state, phase: 'round-result', history: [...state.history, outcome] };
 }

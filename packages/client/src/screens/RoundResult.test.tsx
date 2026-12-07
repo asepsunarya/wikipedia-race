@@ -12,7 +12,18 @@ import {
   startRound,
   tick,
 } from '@wiki-sprint/shared';
-import { NOW, PAIR, T0, link, lobby, ok, playing, seqRng } from '@wiki-sprint/shared/testkit';
+import {
+  NOW,
+  PAIR,
+  T0,
+  link,
+  lobby,
+  ok,
+  playing,
+  seqRng,
+  teamHolder,
+  teamRelayPlaying,
+} from '@wiki-sprint/shared/testkit';
 import { t } from '../text/id';
 import { RoundResult } from './RoundResult';
 
@@ -78,5 +89,51 @@ describe('RoundResult', () => {
       false,
       true,
     ]);
+  });
+
+  describe('the team relay', () => {
+    const TEAMS = { a: 'a', b: 'a', c: 'b' } as const;
+
+    function wonByTeamB(): SessionState {
+      let s = teamRelayPlaying(['A', 'B', 'C'], TEAMS);
+      s = link(s, teamHolder(s, 'a'), 'Beta');
+      return link(link(s, 'c', 'Gama'), 'c', 'Epsilon', NOW + 1);
+    }
+
+    it('shows the winner and one route per team, open to both teams', () => {
+      for (const viewer of ['a', 'c']) {
+        const page = render(<RoundResult view={selectView(wonByTeamB(), viewer, NOW + 2)} />);
+        expect(page.querySelector('[data-testid="team-verdict"]')?.textContent).toBe(
+          t.result.teamWon(t.teams.names.b),
+        );
+        expect(page.textContent).toContain(t.result.teamArrived);
+        expect(page.textContent).not.toContain(t.result.teamComplete);
+        const titles = (team: string) =>
+          [...page.querySelectorAll(`[data-testid="routes-team-${team}"] .route a`)].map(
+            (a) => a.textContent,
+          );
+        expect(titles('a')).toEqual(['Alfa', 'Beta']);
+        expect(titles('b')).toEqual(['Alfa', 'Gama', 'Epsilon']);
+        expect(page.querySelector('[data-testid="team-arrival-a"]')?.textContent).toBe(
+          t.result.notArrived,
+        );
+        expect(page.querySelector('[data-testid="team-arrival-b"]')?.textContent).toBe(
+          t.board.arrived,
+        );
+        const teamA = page.querySelector('[data-testid="routes-team-a"]')!.textContent!;
+        expect(teamA).toContain(t.teams.stepCount(1));
+        expect(teamA).toContain('A, B');
+      }
+    });
+
+    it('calls a round nobody finished a draw', () => {
+      const ended = ok(endRoundNow(teamRelayPlaying(['A', 'B', 'C'], TEAMS), 'a', NOW)).state;
+      const page = render(<RoundResult view={selectView(ended, 'c', NOW)} />);
+      expect(page.querySelector('[data-testid="team-verdict"]')?.textContent).toBe(t.result.draw);
+      expect(page.textContent).toContain(t.result.endedBy.host);
+      expect(page.querySelector('[data-testid="team-arrival-b"]')?.textContent).toBe(
+        t.result.notArrived,
+      );
+    });
   });
 });

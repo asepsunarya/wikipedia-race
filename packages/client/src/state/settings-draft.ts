@@ -6,7 +6,13 @@ import {
   TIMER_STEP_SEC,
   sameTitle,
 } from '@wiki-sprint/shared';
-import type { ArticlePair, RoundConfig, SessionSettings, SettingsView } from '@wiki-sprint/shared';
+import type {
+  ArticlePair,
+  Mode,
+  RoundConfig,
+  SessionSettings,
+  SettingsView,
+} from '@wiki-sprint/shared';
 import { ArticleError } from '../article/api';
 import type { Article } from '../article/api';
 
@@ -21,6 +27,7 @@ export function toSettings(view: SettingsView): SessionSettings {
     roundCount: view.roundCount,
     perRound: view.perRound,
     turnSec: view.turnSec,
+    teamPlay: view.teamPlay,
     rounds: view.rounds.map((round) => ({
       difficulty: round.difficulty,
       timerSec: round.timerSec,
@@ -36,10 +43,11 @@ export function previewView(s: SessionSettings): SettingsView {
     roundCount: s.roundCount,
     perRound: s.perRound,
     turnSec: s.turnSec,
+    teamPlay: s.teamPlay,
     rounds: s.rounds.map((round) => ({
       difficulty: round.difficulty,
       timerSec: round.timerSec,
-      effectiveTimerSec: round.timerSec ?? defaultTimerSec(s.mode, round.difficulty),
+      effectiveTimerSec: round.timerSec ?? defaultTimerSec(s.mode, round.difficulty, s.teamPlay),
       pairKind: round.pair === null ? 'random' : 'custom',
       pair: round.pair,
     })),
@@ -52,6 +60,7 @@ export function sameSettings(a: SessionSettings, b: SessionSettings): boolean {
     a.roundCount === b.roundCount &&
     a.perRound === b.perRound &&
     a.turnSec === b.turnSec &&
+    a.teamPlay === b.teamPlay &&
     a.rounds.length === b.rounds.length &&
     a.rounds.every((round, i) => {
       const other = b.rounds[i]!;
@@ -63,6 +72,11 @@ export function sameSettings(a: SessionSettings, b: SessionSettings): boolean {
       );
     })
   );
+}
+
+/** Choosing a mode; how the teams play is kept only inside Tim Lawan Tim. */
+export function withMode(s: SessionSettings, mode: Mode): SessionSettings {
+  return { ...s, mode, teamPlay: mode === 'tim-lawan-tim' ? s.teamPlay : 'serentak' };
 }
 
 export function withRoundCount(s: SessionSettings, n: number): SessionSettings {

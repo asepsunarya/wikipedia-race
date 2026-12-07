@@ -26,13 +26,13 @@ export type RelayAccess =
  * Whose turn it is, like a platform sign: the holder's name large and the seconds left in mono.
  * The holder reads "Giliranmu" on a signal plate; the name and label change are announced.
  */
-function TurnSign({
+export function TurnSign({
   relay,
   players,
   yours,
   clockOffsetMs,
 }: {
-  relay: RelayView;
+  relay: Pick<RelayView, 'turnPlayerId' | 'turnEndsAt'>;
   players: PlayerView[];
   yours: boolean;
   clockOffsetMs: number;

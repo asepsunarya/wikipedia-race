@@ -38,6 +38,7 @@ function outcome(
     arrivals: ids.filter((id) => routes[id]!.at(-1) === PAIR.target),
     routes: Object.fromEntries(ids.map((id) => [id, record(routes[id]!)])),
     relayRoute: null,
+    teamRoutes: null,
     points: {},
     success: null,
     winner: null,
@@ -98,6 +99,57 @@ describe('replayGroups', () => {
     expect(groups.map((group) => group.team)).toEqual(['a', 'b']);
     expect(groups.map((group) => group.lanes.map((lane) => lane.key))).toEqual([['b'], ['a', 'c']]);
     expect(groups[1]!.lanes.map((lane) => lane.team)).toEqual(['b', 'b']);
+  });
+
+  it('gives the team relay one lane per team, named after the team and carrying its colour', () => {
+    const o = outcome(
+      {},
+      {
+        mode: 'tim-lawan-tim',
+        participants: ['a', 'b', 'c'],
+        teams: { a: 'a', b: 'a', c: 'b' },
+        winner: 'b',
+        teamRoutes: {
+          a: record(['Alfa', 'Beta', 'Gama', 'Delta']),
+          b: record(['Alfa', 'Zeta']),
+        },
+      },
+    );
+    const groups = replayGroups(o, [player('a', 'a'), player('b', 'a'), player('c', 'b')]);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]!.team).toBeNull();
+    expect(groups[0]!.lanes).toEqual([
+      {
+        key: 'team-a',
+        name: t.teams.names.a,
+        tone: null,
+        team: 'a',
+        route: ['Alfa', 'Beta', 'Gama', 'Delta'],
+        arrived: false,
+      },
+      {
+        key: 'team-b',
+        name: t.teams.names.b,
+        tone: null,
+        team: 'b',
+        route: ['Alfa', 'Zeta'],
+        arrived: true,
+      },
+    ]);
+    expect(laneTags(groups[0]!.lanes)).toEqual({ 'team-b': 'shortest', 'team-a': 'longest' });
+  });
+
+  it('replays nothing of a team relay in which neither team moved', () => {
+    const o = outcome(
+      {},
+      {
+        mode: 'tim-lawan-tim',
+        teams: {},
+        winner: 'draw',
+        teamRoutes: { a: record(['Alfa']), b: record(['Alfa']) },
+      },
+    );
+    expect(replayGroups(o, [])).toEqual([]);
   });
 
   it('leaves out a team with nobody in it', () => {

@@ -8,6 +8,7 @@ import { createNavigator } from '../article/navigator';
 import type { NavError, NavState, Navigator, ServerPosition } from '../article/navigator';
 import { Board } from '../components/Board';
 import { RelayPanel, relayRole } from '../components/RelayPanel';
+import { RivalStrip, TeamProgress } from '../components/TeamRelay';
 import { useScrollClearance } from '../components/scroll-clearance';
 import { ArrowLeftIcon, CheckIcon, ClockIcon } from '../components/icons';
 import { LAST_SECONDS_MS, formatClock, useRemainingMs } from '../state/clock';
@@ -334,7 +335,7 @@ function Reader({
 }
 
 /**
- * The relay: everyone reads the shared article. A link click moves the team for the player whose
+ * The relay: everyone reads the shared article, in the team relay the one of their own team. A link click moves the team for the player whose
  * turn it is, and is a suggestion from any other player in the turn order; for anyone else it
  * does nothing.
  */
@@ -356,6 +357,8 @@ function RelayReader({
   const you = view.you.id;
   const role = relayRole(view.you, relay);
   const mine = role === 'onlooker' ? undefined : relay.suggestions.find((s) => s.playerId === you);
+  // In the team relay the relay in the view is the one of the viewer's own team.
+  const ownTeam = view.players.find((p) => p.id === you)?.team ?? null;
   const follow = (title: string): void => void navigator?.follow(title);
   const suggest = (title: string): void =>
     void send('relay:suggest', { title }, { explain: relayNoticeText });
@@ -378,6 +381,9 @@ function RelayReader({
           mark={mine === undefined ? null : { title: mine.title, label: t.relay.yourSuggestion }}
         />
         <aside className="play-aside relay-aside" ref={dock}>
+          {round.teamRelays !== null && ownTeam !== null && (
+            <RivalStrip relays={round.teamRelays} own={ownTeam} />
+          )}
           <RelayPanel
             relay={relay}
             players={view.players}
@@ -432,16 +438,23 @@ function Spectator({ view, round }: { view: ClientView; round: RoundView }) {
           </div>
         </div>
         <div className="panel self-start lg:col-span-6 lg:col-start-7">
-          <Board
-            rows={round.board}
-            players={view.players}
-            youId={view.you.id}
-            showArticles={seesOthers || mode === 'tim-lawan-waktu' || mode === 'tim-lawan-tim'}
-            articleLabel={seesOthers ? t.board.currentlyAt : undefined}
-            byTeam={mode === 'tim-lawan-tim'}
-          >
-            <EndRoundButton view={view} />
-          </Board>
+          {round.teamRelays !== null ? (
+            <>
+              <TeamProgress relays={round.teamRelays} />
+              <EndRoundButton view={view} />
+            </>
+          ) : (
+            <Board
+              rows={round.board}
+              players={view.players}
+              youId={view.you.id}
+              showArticles={seesOthers || mode === 'tim-lawan-waktu' || mode === 'tim-lawan-tim'}
+              articleLabel={seesOthers ? t.board.currentlyAt : undefined}
+              byTeam={mode === 'tim-lawan-tim'}
+            >
+              <EndRoundButton view={view} />
+            </Board>
+          )}
         </div>
       </div>
     </>

@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ROUND_COUNT_MAX, TURN_SEC_OPTIONS } from '@wiki-sprint/shared';
-import type { ClientView, Mode, RoundConfig, SessionSettings } from '@wiki-sprint/shared';
+import { ROUND_COUNT_MAX, TURN_SEC_OPTIONS, playsByTurns } from '@wiki-sprint/shared';
+import type { ClientView, Mode, RoundConfig, SessionSettings, TeamPlay } from '@wiki-sprint/shared';
 import {
   previewView,
   sameSettings,
   toSettings,
+  withMode,
   withPerRound,
   withRound,
   withRoundCount,
@@ -15,6 +16,7 @@ import { RoundTable } from './RoundTable';
 import { SettingsSummary } from './SettingsSummary';
 
 const MODES: Mode[] = ['balapan', 'tim-lawan-waktu', 'estafet', 'tim-lawan-tim'];
+const TEAM_PLAYS: TeamPlay[] = ['serentak', 'estafet'];
 
 type SegmentedProps<V extends string> = {
   legend: string;
@@ -147,8 +149,23 @@ function SettingsForm({ view }: { view: ClientView }) {
             value={settings.mode}
             options={MODES.map((mode) => ({ value: mode, label: t.modes[mode] }))}
             columns4
-            onChange={(mode) => void change((s) => ({ ...s, mode }))}
+            onChange={(mode) => void change((s) => withMode(s, mode))}
           />
+        )}
+        {!between && settings.mode === 'tim-lawan-tim' && (
+          <div data-testid="team-play">
+            <Segmented
+              legend={t.settings.teamPlay}
+              name={`${id}-team-play`}
+              value={settings.teamPlay}
+              options={TEAM_PLAYS.map((teamPlay) => ({
+                value: teamPlay,
+                label: t.teamPlays[teamPlay],
+              }))}
+              onChange={(teamPlay) => void change((s) => ({ ...s, teamPlay }))}
+            />
+            <p className="hint mt-1">{t.settings.teamPlayHint[settings.teamPlay]}</p>
+          </div>
         )}
         <div className="round-controls">
           <div>
@@ -170,7 +187,7 @@ function SettingsForm({ view }: { view: ClientView }) {
               ))}
             </select>
           </div>
-          {settings.mode === 'estafet' && (
+          {playsByTurns(settings) && (
             <div>
               <label htmlFor={`${id}-turn`} className="label block">
                 {t.settings.turnSec}

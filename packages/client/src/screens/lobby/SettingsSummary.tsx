@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { playsByTurns } from '@wiki-sprint/shared';
 import type { SettingsView } from '@wiki-sprint/shared';
 import { formatTimer } from '../../state/settings-draft';
 import { t } from '../../text/id';
@@ -25,7 +26,13 @@ export function SettingsSummary({ settings }: { settings: SettingsView }) {
             {settings.roundCount}
           </dd>
         </div>
-        {settings.mode === 'estafet' && (
+        {settings.mode === 'tim-lawan-tim' && (
+          <div>
+            <dt className="label">{t.settings.teamPlay}</dt>
+            <dd data-testid="summary-team-play">{t.teamPlays[settings.teamPlay]}</dd>
+          </div>
+        )}
+        {playsByTurns(settings) && (
           <div>
             <dt className="label">{t.settings.turnSec}</dt>
             <dd data-testid="summary-turn">{t.settings.seconds(settings.turnSec)}</dd>

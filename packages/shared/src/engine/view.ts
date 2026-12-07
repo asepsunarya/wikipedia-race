@@ -16,6 +16,7 @@ import type {
   RouteRecord,
   SessionState,
   TeamId,
+  TeamPlay,
   TurnSec,
 } from './types.js';
 
@@ -41,6 +42,7 @@ export type SettingsView = {
   perRound: boolean;
   rounds: RoundConfigView[];
   turnSec: TurnSec;
+  teamPlay: TeamPlay;
 };
 export type BoardRow = {
   playerId: PlayerId;
@@ -60,6 +62,24 @@ export type RelayView = {
   turnEndsAt: number;
   suggestions: { playerId: PlayerId; title: string }[];
 };
+/** A team's relay as the big screen shows it: titles and the turn, never the suggestions. */
+export type TeamRelayStage = {
+  current: string;
+  route: string[];
+  turnPlayerId: PlayerId;
+  turnEndsAt: number;
+  suggestionCount: number;
+};
+/**
+ * One team of the team relay as anyone may see it: its steps and whether it has arrived.
+ * `stage` is filled for the presenter only.
+ */
+export type TeamRelayView = {
+  team: TeamId;
+  steps: number;
+  arrived: boolean;
+  stage: TeamRelayStage | null;
+};
 export type RoundView = {
   index: number;
   difficulty: Difficulty;
@@ -70,7 +90,10 @@ export type RoundView = {
   endsAt: number | null;
   me: { route: string[]; trail: string[]; arrived: boolean } | null;
   board: BoardRow[];
+  /** Estafet: the room's relay. Team relay: the relay of the viewer's own team, if they have one. */
   relay: RelayView | null;
+  /** Team relay only: both teams, team A first. */
+  teamRelays: TeamRelayView[] | null;
 };
 export type ClientView = {
   serverNow: number;
@@ -92,6 +115,7 @@ export type ClientView = {
 };
 
 const ROUND_PHASES: readonly Phase[] = ['intro', 'playing'];
+const TEAMS: readonly TeamId[] = ['a', 'b'];
 
 /** A route without its titles: the step count and the arrival are what a screen counts. */
 function countsOnly(record: RouteRecord): RouteRecord {
@@ -105,6 +129,10 @@ function withoutTitles(outcome: RoundOutcome): RoundOutcome {
       Object.entries(outcome.routes).map(([id, record]) => [id, countsOnly(record)]),
     ),
     relayRoute: outcome.relayRoute === null ? null : countsOnly(outcome.relayRoute),
+    teamRoutes:
+      outcome.teamRoutes === null
+        ? null
+        : { a: countsOnly(outcome.teamRoutes.a), b: countsOnly(outcome.teamRoutes.b) },
   };
 }
 
@@ -154,19 +182,20 @@ export function selectView(state: SessionState, viewerId: PlayerId, now: number)
 }
 
 function settingsView(state: SessionState, isHost: boolean): SettingsView {
-  const { mode, roundCount, perRound, rounds, turnSec } = state.settings;
+  const { mode, roundCount, perRound, rounds, turnSec, teamPlay } = state.settings;
   const roundView = (config: RoundConfig): RoundConfigView => ({
     difficulty: config.difficulty,
     timerSec: config.timerSec,
-    effectiveTimerSec: config.timerSec ?? defaultTimerSec(mode, config.difficulty),
+    effectiveTimerSec: config.timerSec ?? defaultTimerSec(mode, config.difficulty, teamPlay),
     pairKind: config.pair === null ? 'random' : 'custom',
     pair: isHost ? config.pair : null,
   });
-  return { mode, roundCount, perRound, rounds: rounds.map(roundView), turnSec };
+  return { mode, roundCount, perRound, rounds: rounds.map(roundView), turnSec, teamPlay };
 }
 
 function roundView(state: SessionState, round: RoundState, viewerId: PlayerId): RoundView {
   const mode = state.settings.mode;
+  const viewer = state.players.find((p) => p.id === viewerId);
   const mine = round.travelers[viewerId];
   const teamOf = (id: PlayerId): TeamId | null =>
     state.players.find((p) => p.id === id)?.team ?? null;
@@ -191,7 +220,7 @@ function roundView(state: SessionState, round: RoundState, viewerId: PlayerId): 
         ? null
         : { route: mine.route, trail: mine.trail, arrived: mine.arrivedAt !== null },
     board:
-      round.relay !== null
+      round.relay !== null || round.teamRelays !== null
         ? []
         : round.participants.map((id): BoardRow => {
             const traveler = round.travelers[id];
@@ -213,7 +242,41 @@ function roundView(state: SessionState, round: RoundState, viewerId: PlayerId): 
               route: own || (sharedArticle && arrived) ? route : null,
             };
           }),
-    relay: round.relay === null ? null : relayView(round.relay),
+    relay:
+      round.relay !== null
+        ? relayView(round.relay)
+        : round.teamRelays !== null && viewerTeam !== null
+          ? relayView(round.teamRelays[viewerTeam])
+          : null,
+    teamRelays:
+      round.teamRelays === null
+        ? null
+        : TEAMS.map((team) =>
+            teamRelayView(team, round.teamRelays![team], viewer?.role === 'presenter'),
+          ),
+  };
+}
+
+/**
+ * A team of the team relay for someone outside it. A rival, and a watcher without a team, get
+ * the step count and the arrival. The presenter's screen is the room's: it also shows where
+ * each team stands, the way it came and whose turn it is, but no suggestion.
+ */
+function teamRelayView(team: TeamId, relay: RelayState, onStage: boolean): TeamRelayView {
+  const route = relay.traveler.route;
+  return {
+    team,
+    steps: route.length - 1,
+    arrived: relay.traveler.arrivedAt !== null,
+    stage: onStage
+      ? {
+          current: route[route.length - 1] ?? '',
+          route,
+          turnPlayerId: relay.turnOrder[relay.turnIndex]!,
+          turnEndsAt: relay.turnEndsAt,
+          suggestionCount: Object.keys(relay.suggestions).length,
+        }
+      : null,
   };
 }
 

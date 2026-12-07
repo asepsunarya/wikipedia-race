@@ -9,10 +9,22 @@ import {
   setTeam,
   setWatching,
   startRound,
+  suggest,
   tick,
 } from '@wiki-sprint/shared';
 import type { SessionState } from '@wiki-sprint/shared';
-import { NOW, PAIR, T0, link, lobby, ok, playing, seqRng } from '@wiki-sprint/shared/testkit';
+import {
+  NOW,
+  PAIR,
+  T0,
+  link,
+  lobby,
+  ok,
+  playing,
+  seqRng,
+  teamHolder,
+  teamRelayPlaying,
+} from '@wiki-sprint/shared/testkit';
 import { t } from '../text/id';
 import { Playing } from './Playing';
 
@@ -140,5 +152,100 @@ describe('Playing', () => {
     expect(page.textContent).not.toContain(t.play.watchOthersHint);
     expect(page.textContent).not.toContain(t.board.currentlyAt);
     expect(page.textContent).toContain('Beta');
+  });
+
+  describe('the team relay', () => {
+    /** Ana and Budi are team A on "Beta"; Citra and Dodi are team B on "Gama", suggesting "Omega". */
+    function teamRelay(): SessionState {
+      let s = teamRelayPlaying(['Ana', 'Budi', 'Citra', 'Dodi'], {
+        ana: 'a',
+        budi: 'a',
+        citra: 'b',
+        dodi: 'b',
+      });
+      s = link(s, teamHolder(s, 'a'), 'Beta');
+      s = link(s, teamHolder(s, 'b'), 'Gama');
+      const suggester = s.round!.teamRelays!.b.turnOrder.find((id) => id !== teamHolder(s, 'b'))!;
+      return ok(suggest(s, suggester, 'Omega')).state;
+    }
+
+    it('shows a player the relay of their own team, and of the rival only its steps', () => {
+      const s = teamRelay();
+      for (const id of ['ana', 'budi']) {
+        const { view, round } = viewOf(s, id);
+        const page = render(<Playing view={view} round={round} />);
+        expect(page.querySelector('[data-testid="breadcrumb"]')?.textContent).toContain('Beta');
+        expect(page.querySelector('[data-testid="turn"]')).not.toBeNull();
+        const strip = page.querySelector('[data-testid="rival-strip"]')!;
+        expect(strip.querySelector('[data-testid="own-team"]')?.textContent).toBe(t.teams.names.a);
+        expect(strip.querySelector('[data-testid="team-steps-b"]')?.textContent).toBe(
+          t.teams.steps(t.teams.names.b, 1),
+        );
+        expect(strip.querySelector('[data-testid="team-steps-a"]')).toBeNull();
+        expect(page.textContent).not.toContain('Gama');
+        expect(page.textContent).not.toContain('Omega');
+      }
+    });
+
+    it('names the holder of the own team, and lists only team-mates in the turn order', () => {
+      const s = teamRelay();
+      const { view, round } = viewOf(s, 'citra');
+      const page = render(<Playing view={view} round={round} />);
+      const holder = view.players.find((p) => p.id === teamHolder(s, 'b'))!.name;
+      expect(page.querySelector('[data-testid="turn-name"]')?.textContent).toBe(holder);
+      const order = page.querySelector('.relay-order')!.textContent!;
+      expect(order).toContain('Citra');
+      expect(order).toContain('Dodi');
+      expect(order).not.toContain('Ana');
+      expect(order).not.toContain('Budi');
+      expect(page.querySelector('[data-testid="suggestions"]')?.textContent).toContain('Omega');
+    });
+
+    it('marks a rival team that has arrived', () => {
+      const s = teamRelay();
+      const view = selectView(s, 'ana', NOW);
+      const round = {
+        ...view.round!,
+        teamRelays: view.round!.teamRelays!.map((relay) =>
+          relay.team === 'b' ? { ...relay, arrived: true } : relay,
+        ),
+      };
+      const page = render(<Playing view={view} round={round} />);
+      expect(page.querySelector('[data-testid="team-steps-b"]')?.textContent).toContain(
+        t.board.arrived,
+      );
+    });
+
+    it('gives a watcher without a team both step counts and no article', () => {
+      const s = teamRelay();
+      const teamless: SessionState = {
+        ...s,
+        players: [
+          ...s.players,
+          {
+            id: 'wati',
+            name: 'Wati',
+            joinedAt: NOW,
+            role: 'player',
+            watching: true,
+            team: null,
+            disconnectedAt: null,
+          },
+        ],
+      };
+      const { view, round } = viewOf(teamless, 'wati');
+      const page = render(<Playing view={view} round={round} />);
+      const progress = page.querySelector('[data-testid="team-progress"]')!;
+      expect(progress.querySelector('[data-testid="team-steps-a"]')?.textContent).toBe(
+        t.teams.steps(t.teams.names.a, 1),
+      );
+      expect(progress.querySelector('[data-testid="team-steps-b"]')?.textContent).toBe(
+        t.teams.steps(t.teams.names.b, 1),
+      );
+      expect(page.querySelector('[data-testid="board"]')).toBeNull();
+      expect(page.querySelector('[data-testid="turn"]')).toBeNull();
+      for (const hidden of ['Beta', 'Gama', 'Omega'])
+        expect(page.textContent).not.toContain(hidden);
+    });
   });
 });

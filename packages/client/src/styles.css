@@ -1815,6 +1815,57 @@
     color: var(--color-muted);
   }
 
+  /* The team relay: a team and its steps on one line, as a rival or a watcher may see them. */
+  .team-steps {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+    font-weight: 800;
+  }
+
+  .team-steps-text {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .team-steps-arrived {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--color-go);
+  }
+
+  .rival-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 16px;
+    margin-bottom: 12px;
+    padding: 6px 14px;
+    border-radius: 16px;
+    background: var(--color-surface);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .rival-strip > div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .team-progress {
+    margin-top: 8px;
+    border-top: 3px dotted var(--color-line);
+  }
+
+  .team-progress li {
+    padding: 12px 4px;
+    border-bottom: 3px dotted var(--color-line);
+    font-size: 18px;
+  }
+
   /* Side by side once each column has room for a name and its buttons, else stacked. */
   .team-columns {
     container-type: inline-size;
@@ -3054,6 +3105,95 @@
       padding-block: clamp(8px, 1vw, 20px);
       overflow-y: auto;
     }
+  }
+
+  /*
+   * The team relay: one column per team. The article a team stands on is the largest line of
+   * its column; the way it came sits below as chips, then whose turn it is.
+   */
+  .p-team-play .p-board-head {
+    padding-bottom: clamp(4px, 0.5vw, 12px);
+  }
+
+  .p-team-relays {
+    display: grid;
+    gap: clamp(24px, 3vw, 72px);
+    align-items: start;
+  }
+
+  @media (min-width: 900px) {
+    .p-team-relays {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .p-team-relay {
+    display: grid;
+    gap: clamp(6px, 0.7vw, 20px);
+    min-width: 0;
+  }
+
+  .presenter .p-team-relay .team-head {
+    padding: 0.2em 0.7em;
+    font-size: var(--p-name);
+  }
+
+  .presenter .p-team-relay .team-label {
+    font-size: inherit;
+  }
+
+  .presenter .p-team-relay .team-aside {
+    font-size: var(--p-name);
+    color: var(--color-ink);
+  }
+
+  .presenter .p-team-relay .team-marker {
+    width: 0.7em;
+    height: 0.7em;
+  }
+
+  .p-team-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.1em 0.5em;
+    font-size: clamp(28px, 3.2vw, 68px);
+    font-weight: 800;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .p-team-arrived {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2em;
+    padding: 0.05em 0.5em;
+    border: 3px solid var(--color-go);
+    border-radius: var(--radius-pill);
+    background: var(--color-mint);
+    color: var(--color-go);
+    font-size: 0.6em;
+    white-space: nowrap;
+  }
+
+  .p-team-route {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3em 0;
+    min-height: 1.6em;
+    max-height: calc(3.5em + 4px);
+    overflow-y: auto;
+    font-size: var(--p-body);
+    line-height: 1.25;
+  }
+
+  /* The team's colour as a dot before its name, where a player's lane has an avatar. */
+  .replay-who.is-team .team-marker {
+    align-self: start;
+    width: 0.6em;
+    height: 0.6em;
+    margin: 0.3em 0.2em 0;
   }
 
   /*
