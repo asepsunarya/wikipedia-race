@@ -5,7 +5,12 @@ import { fileURLToPath } from 'node:url';
 import type { AddressInfo } from 'node:net';
 import { io } from 'socket.io-client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { MAX_STEPS_PER_ROUND, ROOM_IDLE_MS, ROOM_MAX_AGE_MS } from '@wiki-sprint/shared';
+import {
+  MAX_STEPS_PER_ROUND,
+  ROOM_IDLE_MS,
+  ROOM_MAX_AGE_MS,
+  WATCH_SCROLL,
+} from '@wiki-sprint/shared';
 import type { Ack, ClientView, JoinAck, SessionSettings } from '@wiki-sprint/shared';
 import { T0 } from '@wiki-sprint/shared/testkit';
 import { buildApp } from './app';
@@ -13,6 +18,7 @@ import { MAX_ROOMS } from './rooms/room-store';
 import {
   MAX_QUEUED_PACKETS,
   RATE_LIMIT_MESSAGES,
+  SCROLL_RATE_LIMIT,
   RATE_LIMIT_WINDOW_MS,
   TICK_MS,
 } from './transport/socket';
@@ -26,6 +32,8 @@ const POOLS = loadPools(
 
 type Client = {
   emit(name: string, payload: unknown): Promise<Ack | JoinAck>;
+  /** Sends without asking for an answer, as the reading position is sent. */
+  send(name: string, payload: unknown): void;
   next(event: string): Promise<unknown>;
   nextView(): Promise<ClientView>;
   viewWhere(pred: (v: ClientView) => boolean): Promise<ClientView>;
@@ -128,6 +136,7 @@ describe('app', () => {
     const client: Client = {
       emit: (name, payload) =>
         new Promise((resolve) => socket.emit(name, payload, (ack: Ack | JoinAck) => resolve(ack))),
+      send: (name, payload) => void socket.emit(name, payload),
       next,
       nextView,
       async viewWhere(pred) {
@@ -945,6 +954,163 @@ describe('app', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  describe('live watching', () => {
+    const AT = { step: 0, block: 3, offset: 0.25 };
+    let third: Client;
+    let hostId: string;
+    let thirdId: string;
+
+    beforeEach(async () => {
+      third = await connect();
+      const joined = (await third.emit('room:join', { code, name: 'Citra' })) as JoinAck & {
+        ok: true;
+      };
+      thirdId = joined.playerId;
+      hostId = (await host.viewWhere((v) => v.players.length === 3)).you.id;
+    });
+
+    async function play(): Promise<ClientView> {
+      expect(await host.emit('host:start', {})).toEqual({ ok: true });
+      await third.viewWhere((v) => v.phase === 'intro');
+      clock.now += 5_000;
+      app.tick();
+      return third.viewWhere((v) => v.phase === 'playing');
+    }
+
+    async function arrive(client: Client, target: string): Promise<void> {
+      const move = { via: 'link', toTitle: target, round: 0, step: 0 };
+      expect(await client.emit('move', move)).toEqual({ ok: true });
+    }
+
+    /** Whatever the server passed on has reached its sockets once every client was answered. */
+    async function settled(): Promise<void> {
+      for (const client of clients) await client.emit('host:endRound', null);
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    }
+
+    const scrolls = (client: Client): unknown[] => client.received(WATCH_SCROLL);
+
+    it('passes a racing player the reading position on to a Balapan player who has arrived', async () => {
+      const { round } = await play();
+      await arrive(host, round!.pair.target);
+      guest.send(WATCH_SCROLL, AT);
+      expect(await host.next(WATCH_SCROLL)).toEqual({ ...AT, playerId: guestId });
+      await settled();
+      expect([scrolls(guest), scrolls(third), scrolls(stranger)]).toEqual([[], [], []]);
+      expect(app.rooms.get(code)!.round!.travelers[guestId]!.route).toHaveLength(1);
+    });
+
+    it('sends nothing while every player of a Balapan round is still racing', async () => {
+      await play();
+      guest.send(WATCH_SCROLL, AT);
+      await settled();
+      expect([scrolls(host), scrolls(third)]).toEqual([[], []]);
+    });
+
+    it('keeps a reading position inside its room', async () => {
+      const other = (await stranger.emit('room:create', { name: 'Dewi' })) as JoinAck & {
+        ok: true;
+      };
+      const visitor = await connect();
+      await visitor.emit('room:join', { code: other.code, name: 'Eko' });
+      const { round } = await play();
+      await arrive(host, round!.pair.target);
+      expect(await stranger.emit('host:start', {})).toEqual({ ok: true });
+      clock.now += 5_000;
+      app.tick();
+      const there = await visitor.viewWhere((v) => v.phase === 'playing');
+      await arrive(stranger, there.round!.pair.target);
+      guest.send(WATCH_SCROLL, AT);
+      expect(await host.next(WATCH_SCROLL)).toMatchObject({ playerId: guestId });
+      await settled();
+      expect([scrolls(stranger), scrolls(visitor)]).toEqual([[], []]);
+    });
+
+    it('stamps the sender itself, whatever player the payload names', async () => {
+      const { round } = await play();
+      await arrive(host, round!.pair.target);
+      guest.send(WATCH_SCROLL, { ...AT, playerId: thirdId, code: 'ZZZZ' });
+      expect(await host.next(WATCH_SCROLL)).toEqual({ ...AT, playerId: guestId });
+    });
+
+    it('drops a malformed reading position and keeps the connection', async () => {
+      const { round } = await play();
+      await arrive(host, round!.pair.target);
+      for (const bad of [{ ...AT, offset: 2 }, { ...AT, block: -1 }, { ...AT, step: 'x' }, null])
+        guest.send(WATCH_SCROLL, bad);
+      guest.send(WATCH_SCROLL, { ...AT, block: 9 });
+      expect(await host.next(WATCH_SCROLL)).toMatchObject({ block: 9 });
+      expect(scrolls(host)).toEqual([]);
+    });
+
+    it('in Tim Lawan Tim reaches an arrived team-mate and never the rival team', async () => {
+      // A fourth player keeps team B racing, so the round goes on after Citra has arrived.
+      const fourth = await connect();
+      const seat = (await fourth.emit('room:join', { code, name: 'Dewi' })) as JoinAck & {
+        ok: true;
+      };
+      await host.emit('host:settings', {
+        settings: { ...settingsWith(null), mode: 'tim-lawan-tim' },
+      });
+      for (const [id, team] of [
+        [hostId, 'a'],
+        [guestId, 'a'],
+        [thirdId, 'b'],
+        [seat.playerId, 'b'],
+      ])
+        expect(await host.emit('team:set', { targetId: id, team })).toEqual({ ok: true });
+      const { round } = await play();
+      await arrive(host, round!.pair.target);
+      await arrive(third, round!.pair.target);
+      guest.send(WATCH_SCROLL, AT);
+      expect(await host.next(WATCH_SCROLL)).toEqual({ ...AT, playerId: guestId });
+      await settled();
+      expect([scrolls(third), scrolls(fourth)]).toEqual([[], []]);
+    });
+
+    it(`drops reading positions past ${SCROLL_RATE_LIMIT} a second without an answer`, async () => {
+      const { round } = await play();
+      await arrive(host, round!.pair.target);
+      clock.now += 1_000;
+      for (let block = 0; block < SCROLL_RATE_LIMIT; block++) {
+        guest.send(WATCH_SCROLL, { ...AT, block });
+        expect(await host.next(WATCH_SCROLL)).toMatchObject({ block });
+      }
+      guest.send(WATCH_SCROLL, { ...AT, block: 100 });
+      await settled();
+      expect(scrolls(host)).toEqual([]);
+      clock.now += 1_000;
+      guest.send(WATCH_SCROLL, { ...AT, block: 101 });
+      expect(await host.next(WATCH_SCROLL)).toMatchObject({ block: 101 });
+      expect(await guest.emit('player:watch', { targetId: guestId, watching: false })).toEqual({
+        ok: false,
+        reason: 'wrong-phase',
+      });
+    });
+
+    it('ignores a reading position outside a playing round, or from someone not racing', async () => {
+      guest.send(WATCH_SCROLL, AT);
+      await host.emit('host:start', {});
+      await third.viewWhere((v) => v.phase === 'intro');
+      guest.send(WATCH_SCROLL, AT);
+      clock.now += 5_000;
+      app.tick();
+      const { round } = await third.viewWhere((v) => v.phase === 'playing');
+      await arrive(host, round!.pair.target);
+      host.send(WATCH_SCROLL, AT);
+      stranger.send(WATCH_SCROLL, AT);
+      await arrive(guest, round!.pair.target);
+      guest.send(WATCH_SCROLL, AT);
+      await settled();
+      expect([scrolls(host), scrolls(guest), scrolls(third)]).toEqual([[], [], []]);
+      await host.emit('host:endRound', {});
+      await third.viewWhere((v) => v.phase === 'round-result');
+      third.send(WATCH_SCROLL, AT);
+      await settled();
+      expect([scrolls(host), scrolls(guest)]).toEqual([[], []]);
+    });
   });
 
   it('serves the built client under the base path when it exists', async () => {

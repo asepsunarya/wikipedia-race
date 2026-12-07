@@ -2,13 +2,17 @@ import type { FastifyBaseLogger } from 'fastify';
 import type { Server, Socket } from 'socket.io';
 import type { z } from 'zod';
 import {
+  WATCH_SCROLL,
   applyMove,
+  canSeeArticleOf,
   clientMessages,
   effectiveRoundConfig,
   endRoundNow,
   finishSession,
+  isRacing,
   moveIsCurrent,
   playAgain,
+  scrollSchema,
   selectView,
   setConnected,
   setPresenter,
@@ -43,8 +47,13 @@ export const RATE_LIMIT_WINDOW_MS = 1_000;
 export const TICK_MS = 250;
 /** Packets a connection may hold unsent; an honest client holds a handful, one that never reads more. */
 export const MAX_QUEUED_PACKETS = 256;
+/** Reading positions a connection may send per window; a client sends about four a second. */
+export const SCROLL_RATE_LIMIT = 8;
 
-type ClientEvents = Record<ClientMessageName, (payload: unknown, ack?: unknown) => void>;
+type ClientEvents = Record<
+  ClientMessageName | typeof WATCH_SCROLL,
+  (payload: unknown, ack?: unknown) => void
+>;
 type GameSocket = Socket<ClientEvents, ServerEvents>;
 type Data<N extends ClientMessageName> = z.infer<(typeof clientMessages)[N]>;
 
@@ -270,6 +279,28 @@ export function attachTransport(
     return { ok: true };
   }
 
+  /**
+   * Passes a racing player's reading position on to whoever may watch them, and to nobody else.
+   * The sender is the socket's own seat, whatever the payload says. A recipient must be given
+   * that player's article by the view right now, and have no race of their own to read for.
+   * Anything else is dropped without an answer; nothing here touches the room's state.
+   */
+  function relayScroll(socket: GameSocket, payload: unknown): void {
+    const binding = bindings.get(socket);
+    if (binding === undefined) return;
+    const state = rooms.get(binding.code);
+    if (state === undefined || !isRacing(state, binding.playerId)) return;
+    const parsed = scrollSchema.safeParse(payload);
+    if (!parsed.success) return;
+    const event = { ...parsed.data, playerId: binding.playerId };
+    for (const [viewerId, viewer] of sockets.get(binding.code) ?? []) {
+      if (viewerId === binding.playerId || isRacing(state, viewerId)) continue;
+      // A watcher who is not reading misses a position; the next one replaces it anyway.
+      if (canSeeArticleOf(state, viewerId, binding.playerId))
+        viewer.volatile.emit(WATCH_SCROLL, event);
+    }
+  }
+
   function handleCreate(socket: GameSocket, data: { name: string }): JoinAck {
     if (seated(socket)) return { ok: false, reason: 'already-in-room' };
     const created = rooms.create(data.name);
@@ -354,6 +385,14 @@ export function attachTransport(
         reply(guarded(name, () => handle(socket, name, payload)));
       });
     }
+    const scrolls: number[] = [];
+    socket.on(WATCH_SCROLL, (payload: unknown) => {
+      const at = now();
+      while (scrolls.length > 0 && scrolls[0]! <= at - RATE_LIMIT_WINDOW_MS) scrolls.shift();
+      if (scrolls.length >= SCROLL_RATE_LIMIT) return;
+      scrolls.push(at);
+      guarded(WATCH_SCROLL, () => relayScroll(socket, payload));
+    });
     socket.on('disconnect', () => guarded('disconnect', () => detach(socket)));
   });
 

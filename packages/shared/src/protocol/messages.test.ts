@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { defaultSettings } from '../engine/defaults';
+import { MAX_STEPS_PER_ROUND, defaultSettings } from '../engine/defaults';
 import type { RoundConfig } from '../engine/types';
 import {
+  SCROLL_BLOCK_MAX,
   clientMessages,
   codeSchema,
   moveSchema,
   nameSchema,
+  scrollSchema,
   settingsSchema,
   titleSchema,
 } from './messages';
@@ -131,5 +133,46 @@ describe('message schemas', () => {
       'room:resume',
       'team:set',
     ]);
+  });
+});
+
+describe('scrollSchema', () => {
+  it('accepts a reading position within its bounds', () => {
+    for (const good of [
+      { step: 0, block: 0, offset: 0 },
+      { step: MAX_STEPS_PER_ROUND, block: SCROLL_BLOCK_MAX, offset: 1 },
+      { step: 3, block: 12, offset: 0.375 },
+    ])
+      expect(scrollSchema.safeParse(good).success, JSON.stringify(good)).toBe(true);
+  });
+
+  it('refuses values out of range, of the wrong type, or missing', () => {
+    const base = { step: 1, block: 2, offset: 0.5 };
+    for (const bad of [
+      { ...base, step: -1 },
+      { ...base, step: MAX_STEPS_PER_ROUND + 1 },
+      { ...base, step: 1.5 },
+      { ...base, step: '1' },
+      { ...base, block: -1 },
+      { ...base, block: SCROLL_BLOCK_MAX + 1 },
+      { ...base, block: 0.5 },
+      { ...base, offset: -0.01 },
+      { ...base, offset: 1.01 },
+      { ...base, offset: Number.NaN },
+      { ...base, offset: Number.POSITIVE_INFINITY },
+      { ...base, offset: null },
+      { step: 1, block: 2 },
+      null,
+      'scroll',
+    ])
+      expect(scrollSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+  });
+
+  it('drops anything else a client adds, such as a player id', () => {
+    expect(scrollSchema.parse({ step: 1, block: 2, offset: 0.5, playerId: 'x' })).toEqual({
+      step: 1,
+      block: 2,
+      offset: 0.5,
+    });
   });
 });

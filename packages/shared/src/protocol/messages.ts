@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  MAX_STEPS_PER_ROUND,
   ROUND_COUNT_MAX,
   TIMER_MAX_SEC,
   TIMER_MIN_SEC,
@@ -98,6 +99,26 @@ export const moveSchema = z.discriminatedUnion('via', [
 
 export type MoveMessage = z.infer<typeof moveSchema>;
 
+/** The name of the live-watching event, the same in both directions. */
+export const WATCH_SCROLL = 'watch:scroll';
+/** Far more block elements than any article has; a reading position past it is not one. */
+export const SCROLL_BLOCK_MAX = 20_000;
+
+/**
+ * Where a racing player is reading: the top-most visible block element of the article body and
+ * how far through that block the top of the screen is, with the step count the article belongs
+ * to. An anchor, not pixels, because every screen lays the article out differently.
+ */
+export const scrollSchema = z.object({
+  step: z.number().int().min(0).max(MAX_STEPS_PER_ROUND),
+  block: z.number().int().min(0).max(SCROLL_BLOCK_MAX),
+  offset: z.number().min(0).max(1),
+});
+
+export type ScrollMessage = z.infer<typeof scrollSchema>;
+/** A reading position as the server passes it on, stamped with the player it came from. */
+export type ScrollEvent = ScrollMessage & { playerId: PlayerId };
+
 export const clientMessages = {
   'room:create': z.object({ name: nameSchema }),
   'room:join': z.object({ code: codeSchema, name: nameSchema }),
@@ -141,4 +162,6 @@ export type ServerEvents = {
   replaced: () => void;
   /** The room was closed by the server; its screens go home. */
   closed: () => void;
+  /** Where a player the receiver may watch is reading; never stored, never part of a view. */
+  [WATCH_SCROLL]: (event: ScrollEvent) => void;
 };

@@ -1,0 +1,127 @@
+import type { Ref } from 'react';
+import type { ClientView } from '@wiki-sprint/shared';
+import { ArticleView } from '../article/ArticleView';
+import type { LinkMark } from '../article/ArticleView';
+import { fetchArticle } from '../article/api';
+import { createArticleCache } from '../article/cache';
+import type { NavError, NavState, Navigator } from '../article/navigator';
+import { LAST_SECONDS_MS, formatClock, useRemainingMs } from '../state/clock';
+import { useSession } from '../state/store';
+import { t } from '../text/id';
+import { ClockIcon } from './icons';
+
+// Articles stay cached while the page is open, so Back and revisits are quick.
+export const articles = createArticleCache((title) =>
+  fetchArticle(title, { apiContact: useSession.getState().apiContact }),
+);
+
+function errorText(error: NavError): string {
+  if (error.kind === 'offline') return t.article.offline;
+  if (error.kind === 'missing') return t.article.missing;
+  if (error.kind === 'rate-limited') return t.article.rateLimited;
+  return t.article.failed;
+}
+
+export function Timer({ endsAt }: { endsAt: number }) {
+  const left = useRemainingMs(endsAt);
+  return (
+    <p className={`timer-pill${left <= LAST_SECONDS_MS ? ' is-stop' : ''}`}>
+      <ClockIcon />
+      <span className="sr-only">{t.play.timer}</span>
+      <span className="num" data-testid="timer" role="timer">
+        {formatClock(left)}
+      </span>
+    </p>
+  );
+}
+
+export function EndRoundButton({
+  view,
+  className = 'mt-6 w-full',
+}: {
+  view: ClientView;
+  className?: string;
+}) {
+  const send = useSession((s) => s.send);
+  if (!view.you.isHost) return null;
+  return (
+    <button
+      type="button"
+      className={`btn btn-stop ${className}`}
+      onClick={() => void send('host:endRound', {})}
+    >
+      {t.play.endRound}
+    </button>
+  );
+}
+
+function Attribution() {
+  return <p className="attribution">{t.attribution}</p>;
+}
+
+export function Notice() {
+  const notice = useSession((s) => s.notice);
+  if (notice === null) return null;
+  return (
+    <p role="alert" className="notice">
+      {notice}
+    </p>
+  );
+}
+
+/** An article reader's state and the navigator that moves it, once there is one. */
+export type Navigation = { nav: NavState; navigator: Navigator | null };
+
+/** Why the article did not change, with a way to try again; `text` words it for a non-player. */
+export function NavProblem({ nav, navigator, text }: Navigation & { text?: string }) {
+  if (nav.error === null) return null;
+  return (
+    <div role="alert" className="notice flex flex-wrap items-center justify-between gap-3">
+      <p>{text ?? errorText(nav.error)}</p>
+      <button
+        type="button"
+        className="btn btn-secondary btn-small"
+        onClick={() => void navigator?.retry()}
+      >
+        {t.article.retry}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * The open article in the reading column, with the attribution below it. `ref` is the column;
+ * `ownsPage` false keeps the page where it is when the article changes.
+ */
+export function ArticleColumn({
+  nav,
+  onFollow,
+  mark = null,
+  ownsPage = true,
+  ref,
+}: {
+  nav: NavState;
+  onFollow?: (title: string) => void;
+  mark?: LinkMark | null;
+  ownsPage?: boolean;
+  ref?: Ref<HTMLDivElement>;
+}) {
+  return (
+    <div className="read-column" ref={ref}>
+      {nav.article === null ? (
+        <p className="py-10 text-muted" role="status">
+          {nav.error === null ? t.play.loading : ''}
+        </p>
+      ) : (
+        <ArticleView
+          article={nav.article}
+          disabled={nav.pending !== null}
+          onFollow={onFollow}
+          mark={mark}
+          ownsPage={ownsPage}
+        />
+      )}
+      <Attribution />
+    </div>
+  );
+}

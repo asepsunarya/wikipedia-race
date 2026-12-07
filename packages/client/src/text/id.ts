@@ -173,6 +173,16 @@ export const t = {
     watchingByChoice:
       'Kamu memilih menonton. Ubah pilihan itu di hasil ronde untuk ikut main lagi.',
   },
+  watch: {
+    heading: 'Menonton langsung',
+    nowWatching: 'Ditonton sekarang',
+    switch: 'Ganti pemain',
+    route: 'Rute sejauh ini',
+    unseen: 'bagian yang tidak terlihat',
+    readOnly: 'Kamu hanya menonton. Tautan di artikel tidak bisa diklik.',
+    pane: (name: string) => `Artikel yang sedang dibuka ${name}`,
+    loadFailed: 'Artikel yang ditonton gagal dimuat.',
+  },
   relay: {
     turn: 'Giliran',
     yourTurn: 'Giliranmu',

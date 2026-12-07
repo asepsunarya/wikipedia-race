@@ -1,6 +1,14 @@
 import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
-import type { Ack, AckReason, ClientMessageName, JoinAck, ServerEvents } from '@wiki-sprint/shared';
+import { WATCH_SCROLL } from '@wiki-sprint/shared';
+import type {
+  Ack,
+  AckReason,
+  ClientMessageName,
+  JoinAck,
+  ScrollMessage,
+  ServerEvents,
+} from '@wiki-sprint/shared';
 import { socketPath } from './invite';
 
 export const ACK_TIMEOUT_MS = 8_000;
@@ -16,7 +24,7 @@ const OFFLINE: Offline = { ok: false, reason: 'offline' };
 type ClientEvents = Record<
   ClientMessageName,
   (payload: unknown, ack: (reply: unknown) => void) => void
->;
+> & { [WATCH_SCROLL]: (message: ScrollMessage) => void };
 
 export type GameSocket = Socket<ServerEvents, ClientEvents>;
 
@@ -36,4 +44,9 @@ export async function request<Reply extends Ack | JoinAck>(
   } catch {
     return OFFLINE;
   }
+}
+
+/** Sends a reading position, or lets it go when the connection is not ready: the next one replaces it. */
+export function reportScroll(socket: GameSocket, message: ScrollMessage): void {
+  if (socket.connected) socket.volatile.emit(WATCH_SCROLL, message);
 }

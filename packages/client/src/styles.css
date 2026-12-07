@@ -1152,6 +1152,177 @@
     }
   }
 
+  /*
+   * Live watching: the watched player's article in a pane of its own, with who it is above it
+   * on a phone and beside it on a wide screen, where the pane fills the height below the top bar.
+   */
+  .watch {
+    display: grid;
+    gap: 12px;
+    max-width: 1560px;
+    padding-top: 4px;
+  }
+
+  .watch-who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    min-width: 0;
+    padding: 10px 14px;
+    border-radius: 24px;
+    background: var(--color-paper);
+  }
+
+  .watch-who .avatar {
+    margin-right: 0;
+  }
+
+  .watch-id {
+    flex: 1 1 96px;
+    min-width: 0;
+  }
+
+  .watch-name {
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 24px;
+    overflow-wrap: anywhere;
+  }
+
+  .watch-who .tag {
+    padding: 0 10px;
+    font-size: 12px;
+    line-height: 18px;
+    transform: rotate(-2deg);
+    transform-origin: left center;
+  }
+
+  .watch-who .stat-pill {
+    height: 40px;
+    box-shadow: none;
+    background: var(--color-surface);
+  }
+
+  .watch-who .stat-value {
+    margin-top: 2px;
+    font-size: 17px;
+  }
+
+  /* The destination and the clock, on a line of their own under the name. */
+  .watch-goal {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    padding-top: 8px;
+    border-top: 3px dotted var(--color-line);
+  }
+
+  /* The destination takes the room; the steps and the clock keep to the right. */
+  .watch-target {
+    flex: 1 1 120px;
+    min-width: 0;
+  }
+
+  .watch-goal .target-sign {
+    overflow-wrap: anywhere;
+  }
+
+  .watch-goal .timer-pill {
+    height: 40px;
+    border-color: var(--color-surface);
+    font-size: 18px;
+  }
+
+  .watch-goal .clock-icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .watch-pane {
+    position: relative;
+    height: 62dvh;
+    min-height: 320px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 28px;
+    background: var(--color-white);
+  }
+
+  .watch-pane:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .watch-pane .read-column {
+    margin-inline: auto;
+    border-radius: 0;
+    background: none;
+  }
+
+  .watch-problem {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 12px 16px 0;
+  }
+
+  /* Nothing here can be followed: the links are the watched player's, not the watcher's. */
+  .watch-pane .wiki-body [data-wiki-title] {
+    cursor: default;
+  }
+
+  /* The link the watched player clicked: a yellow plate inside a brown ring, like a focused link. */
+  .wiki-body [data-wiki-title][data-watch-click] {
+    border-radius: var(--radius-sm);
+    outline: 3px solid var(--color-reading);
+    outline-offset: 1px;
+    box-decoration-break: clone;
+    background: var(--color-signal);
+    color: var(--color-reading);
+    text-decoration: none;
+  }
+
+  .watch-side {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+    min-width: 0;
+    padding-top: 20px;
+  }
+
+  @media (min-width: 1024px) {
+    .watch {
+      grid-template-columns: minmax(0, 1fr) 380px;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 16px 24px;
+      height: calc(100dvh - 72px);
+      min-height: 480px;
+      padding-bottom: 20px;
+    }
+
+    .watch-pane {
+      grid-row: 1 / span 2;
+      grid-column: 1;
+      height: auto;
+      min-height: 0;
+    }
+
+    .watch-who {
+      grid-row: 1;
+      grid-column: 2;
+      padding: 14px 16px;
+    }
+
+    .watch-side {
+      grid-row: 2;
+      grid-column: 2;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+  }
+
   .attribution {
     margin-top: 40px;
     padding-top: 12px;

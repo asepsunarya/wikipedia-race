@@ -106,7 +106,9 @@ export function App() {
       <ConnectionBanner />
       <main
         className={
-          presenting ? 'flex flex-1 flex-col' : 'flex-1 pb-16 max-lg:has-[.relay-aside]:pb-0'
+          presenting
+            ? 'flex flex-1 flex-col'
+            : 'flex-1 pb-16 max-lg:has-[.relay-aside]:pb-0 lg:has-[.watch]:pb-0'
         }
         data-phase={inRoom ? view.phase : undefined}
       >

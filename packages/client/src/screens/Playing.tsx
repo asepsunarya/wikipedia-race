@@ -1,25 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ClientView, MoveMessage, RelayView, RoundView } from '@wiki-sprint/shared';
-import { ArticleView } from '../article/ArticleView';
-import type { LinkMark } from '../article/ArticleView';
-import { fetchArticle } from '../article/api';
-import { createArticleCache } from '../article/cache';
+import { sameTitle } from '@wiki-sprint/shared';
+import type { ClientView, MoveMessage, PlayerId, RelayView, RoundView } from '@wiki-sprint/shared';
 import { createNavigator } from '../article/navigator';
-import type { NavError, NavState, Navigator, ServerPosition } from '../article/navigator';
+import type { NavState, Navigator, ServerPosition } from '../article/navigator';
 import { Board } from '../components/Board';
 import { RelayPanel, relayRole } from '../components/RelayPanel';
 import { RivalStrip, TeamProgress } from '../components/TeamRelay';
 import { useScrollClearance } from '../components/scroll-clearance';
-import { ArrowLeftIcon, CheckIcon, ClockIcon } from '../components/icons';
-import { LAST_SECONDS_MS, formatClock, useRemainingMs } from '../state/clock';
+import { ArrowLeftIcon, CheckIcon } from '../components/icons';
+import {
+  ArticleColumn,
+  EndRoundButton,
+  NavProblem,
+  Notice,
+  Timer,
+  articles,
+} from '../components/reader';
+import type { Navigation } from '../components/reader';
 import type { ClientAck } from '../state/connection';
 import { useSession } from '../state/store';
 import { noticeText, relayNoticeText, t } from '../text/id';
+import { useReportReading } from '../watch/report';
+import { followTarget, pickTarget, watchable } from '../watch/target';
+import { Watching } from './Watching';
 
-// Articles stay cached while the page is open, so Back and revisits are quick.
-const articles = createArticleCache((title) =>
-  fetchArticle(title, { apiContact: useSession.getState().apiContact }),
-);
+export { ArticleColumn, EndRoundButton, NavProblem } from '../components/reader';
 
 async function sendMove(move: MoveMessage): Promise<ClientAck> {
   // The navigator re-syncs after a failed move, so the store shows no notice for it; only the
@@ -55,26 +60,6 @@ async function sendRelayMove(move: MoveMessage): Promise<ClientAck> {
   return ack;
 }
 
-function errorText(error: NavError): string {
-  if (error.kind === 'offline') return t.article.offline;
-  if (error.kind === 'missing') return t.article.missing;
-  if (error.kind === 'rate-limited') return t.article.rateLimited;
-  return t.article.failed;
-}
-
-function Timer({ endsAt }: { endsAt: number }) {
-  const left = useRemainingMs(endsAt);
-  return (
-    <p className={`timer-pill${left <= LAST_SECONDS_MS ? ' is-stop' : ''}`}>
-      <ClockIcon />
-      <span className="sr-only">{t.play.timer}</span>
-      <span className="num" data-testid="timer" role="timer">
-        {formatClock(left)}
-      </span>
-    </p>
-  );
-}
-
 function PlayBar({ round, steps }: { round: RoundView; steps: number }) {
   return (
     <div className="play-bar">
@@ -94,40 +79,6 @@ function PlayBar({ round, steps }: { round: RoundView; steps: number }) {
         </p>
       </div>
     </div>
-  );
-}
-
-export function EndRoundButton({
-  view,
-  className = 'mt-6 w-full',
-}: {
-  view: ClientView;
-  className?: string;
-}) {
-  const send = useSession((s) => s.send);
-  if (!view.you.isHost) return null;
-  return (
-    <button
-      type="button"
-      className={`btn btn-stop ${className}`}
-      onClick={() => void send('host:endRound', {})}
-    >
-      {t.play.endRound}
-    </button>
-  );
-}
-
-function Attribution() {
-  return <p className="attribution">{t.attribution}</p>;
-}
-
-function Notice() {
-  const notice = useSession((s) => s.notice);
-  if (notice === null) return null;
-  return (
-    <p role="alert" className="notice">
-      {notice}
-    </p>
   );
 }
 
@@ -187,25 +138,6 @@ export function useRelayNavigation(relay: RelayView) {
   return useNavigation(relayPosition, sendRelayMove, relay.steps, relay.trail.at(-1));
 }
 
-type Navigation = ReturnType<typeof useNavigation>;
-
-/** Why the article did not change, with a way to try again. */
-export function NavProblem({ nav, navigator }: Navigation) {
-  if (nav.error === null) return null;
-  return (
-    <div role="alert" className="notice flex flex-wrap items-center justify-between gap-3">
-      <p>{errorText(nav.error)}</p>
-      <button
-        type="button"
-        className="btn btn-secondary btn-small"
-        onClick={() => void navigator?.retry()}
-      >
-        {t.article.retry}
-      </button>
-    </div>
-  );
-}
-
 /** Target, timer and steps, then Back, the trail and any problem; it stays at the top. */
 function ReaderHead({
   round,
@@ -261,35 +193,6 @@ function ReaderHead({
   );
 }
 
-/** The open article in the reading column, with the attribution below it. */
-export function ArticleColumn({
-  nav,
-  onFollow,
-  mark = null,
-}: {
-  nav: NavState;
-  onFollow?: (title: string) => void;
-  mark?: LinkMark | null;
-}) {
-  return (
-    <div className="read-column">
-      {nav.article === null ? (
-        <p className="py-10 text-muted" role="status">
-          {nav.error === null ? t.play.loading : ''}
-        </p>
-      ) : (
-        <ArticleView
-          article={nav.article}
-          disabled={nav.pending !== null}
-          onFollow={onFollow}
-          mark={mark}
-        />
-      )}
-      <Attribution />
-    </div>
-  );
-}
-
 function Reader({
   view,
   round,
@@ -303,6 +206,15 @@ function Reader({
   const { nav, navigator } = navigation;
   const board = useRef<HTMLElement>(null);
   useScrollClearance(board, 'bottom');
+  const column = useRef<HTMLDivElement>(null);
+  const at = me.trail.at(-1);
+  // Only the article the server has the player on is reported, under the step count it has.
+  const settled =
+    nav.pending === null &&
+    nav.article !== null &&
+    at !== undefined &&
+    sameTitle(nav.article.title, at);
+  useReportReading(column, me.route.length - 1, settled);
   return (
     <>
       <ReaderHead
@@ -313,7 +225,7 @@ function Reader({
         navigation={navigation}
       />
       <div className="shell play-grid">
-        <ArticleColumn nav={nav} onFollow={(title) => void navigator?.follow(title)} />
+        <ArticleColumn ref={column} nav={nav} onFollow={(title) => void navigator?.follow(title)} />
         <aside className="play-aside">
           <Board
             ref={board}
@@ -404,58 +316,83 @@ function Spectator({ view, round }: { view: ClientView; round: RoundView }) {
   const watchingByChoice = view.players.some((p) => p.id === view.you.id && p.watching);
   // In Balapan the view gives an arrived player where the others are; the board labels it.
   const seesOthers = mode === 'balapan' && me !== null && me.arrived;
+  // Whoever has nothing to do and is given the article of someone still racing watches them live.
+  const candidates = watchable(round, view.players, view.you.id);
+  const [chosen, setChosen] = useState<PlayerId | null>(null);
+  const target = followTarget(chosen, candidates, Math.random);
+  if (target !== chosen) setChosen(target);
+  const status = (
+    <>
+      {me === null || !me.arrived ? (
+        <div role="status">
+          <h1 className="screen-title">{t.play.watchingTitle}</h1>
+          <p className="mt-2 text-muted">
+            {watchingByChoice ? t.play.watchingByChoice : t.play.watchingBody}
+          </p>
+        </div>
+      ) : (
+        <div role="status" data-testid="arrived">
+          <h1 className="screen-title flex items-center gap-2 text-go">
+            <CheckIcon className="arrived-check" />
+            {t.play.arrivedTitle}
+          </h1>
+          <p className="mt-2 text-muted">{t.play.arrivedBody(me.route.length - 1)}</p>
+          {seesOthers && <p className="hint mt-2">{t.play.watchOthersHint}</p>}
+          <ol className="route mt-4" aria-label={t.play.route}>
+            {me.route.map((title, index) => (
+              <li key={index}>{title}</li>
+            ))}
+          </ol>
+        </div>
+      )}
+      <div className="mt-6 empty:hidden">
+        <Notice />
+      </div>
+    </>
+  );
+  const board =
+    round.teamRelays !== null ? (
+      <>
+        <TeamProgress relays={round.teamRelays} />
+        <EndRoundButton view={view} />
+      </>
+    ) : (
+      <Board
+        rows={round.board}
+        players={view.players}
+        youId={view.you.id}
+        showArticles={seesOthers || mode === 'tim-lawan-waktu' || mode === 'tim-lawan-tim'}
+        articleLabel={seesOthers ? t.board.currentlyAt : undefined}
+        byTeam={mode === 'tim-lawan-tim'}
+      >
+        <EndRoundButton view={view} />
+      </Board>
+    );
+  if (target !== null)
+    return (
+      <Watching
+        view={view}
+        round={round}
+        targetId={target}
+        onSwitch={
+          candidates.length > 1
+            ? () => setChosen(pickTarget(candidates, Math.random, target))
+            : null
+        }
+        clock={round.endsAt !== null && <Timer endsAt={round.endsAt} />}
+      >
+        <div className="panel">{board}</div>
+        <div className="panel">{status}</div>
+      </Watching>
+    );
   return (
     <>
       <div className="play-sticky">
         <PlayBar round={round} steps={me === null ? 0 : me.route.length - 1} />
       </div>
       <div className="shell screen-grid lg:grid-cols-12">
-        <div className="panel panel-tail self-start lg:col-span-5">
-          {me === null || !me.arrived ? (
-            <div role="status">
-              <h1 className="screen-title">{t.play.watchingTitle}</h1>
-              <p className="mt-2 text-muted">
-                {watchingByChoice ? t.play.watchingByChoice : t.play.watchingBody}
-              </p>
-            </div>
-          ) : (
-            <div role="status" data-testid="arrived">
-              <h1 className="screen-title flex items-center gap-2 text-go">
-                <CheckIcon className="arrived-check" />
-                {t.play.arrivedTitle}
-              </h1>
-              <p className="mt-2 text-muted">{t.play.arrivedBody(me.route.length - 1)}</p>
-              {seesOthers && <p className="hint mt-2">{t.play.watchOthersHint}</p>}
-              <ol className="route mt-4" aria-label={t.play.route}>
-                {me.route.map((title, index) => (
-                  <li key={index}>{title}</li>
-                ))}
-              </ol>
-            </div>
-          )}
-          <div className="mt-6 empty:hidden">
-            <Notice />
-          </div>
-        </div>
-        <div className="panel self-start lg:col-span-6 lg:col-start-7">
-          {round.teamRelays !== null ? (
-            <>
-              <TeamProgress relays={round.teamRelays} />
-              <EndRoundButton view={view} />
-            </>
-          ) : (
-            <Board
-              rows={round.board}
-              players={view.players}
-              youId={view.you.id}
-              showArticles={seesOthers || mode === 'tim-lawan-waktu' || mode === 'tim-lawan-tim'}
-              articleLabel={seesOthers ? t.board.currentlyAt : undefined}
-              byTeam={mode === 'tim-lawan-tim'}
-            >
-              <EndRoundButton view={view} />
-            </Board>
-          )}
-        </div>
+        <div className="panel panel-tail self-start lg:col-span-5">{status}</div>
+        <div className="panel self-start lg:col-span-6 lg:col-start-7">{board}</div>
       </div>
     </>
   );

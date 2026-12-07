@@ -1,6 +1,7 @@
 import { defaultTimerSec } from './defaults.js';
 import { startBlockedReason } from './round.js';
 import { sessionResult } from './scoring.js';
+import { canSeeArticleOf, sharesArticleWith } from './visibility.js';
 import type { SessionResult } from './scoring.js';
 import type {
   ArticlePair,
@@ -194,19 +195,9 @@ function settingsView(state: SessionState, isHost: boolean): SettingsView {
 }
 
 function roundView(state: SessionState, round: RoundState, viewerId: PlayerId): RoundView {
-  const mode = state.settings.mode;
   const viewer = state.players.find((p) => p.id === viewerId);
   const mine = round.travelers[viewerId];
-  const teamOf = (id: PlayerId): TeamId | null =>
-    state.players.find((p) => p.id === id)?.team ?? null;
-  const viewerTeam = teamOf(viewerId);
-  // In Balapan the articles stay hidden so nobody copies a route; a participant who has already
-  // arrived can no longer copy anything, so they may watch where the others are.
-  const watchesArticles =
-    mode === 'balapan' &&
-    round.participants.includes(viewerId) &&
-    !round.dropped.includes(viewerId) &&
-    mine?.arrivedAt != null;
+  const viewerTeam = viewer?.team ?? null;
   return {
     index: round.index,
     difficulty: round.difficulty,
@@ -227,19 +218,15 @@ function roundView(state: SessionState, round: RoundState, viewerId: PlayerId): 
             const route = traveler?.route ?? [];
             const own = id === viewerId;
             const arrived = traveler?.arrivedAt != null;
-            // Tim Lawan Waktu works together: every article is open to everyone. In Tim Lawan Tim
-            // that holds for team-mates only; a viewer without a team sees both teams as opponents.
-            const sharedArticle =
-              mode === 'tim-lawan-waktu' ||
-              (mode === 'tim-lawan-tim' && viewerTeam !== null && teamOf(id) === viewerTeam);
             return {
               playerId: id,
               steps: Math.max(route.length - 1, 0),
               arrived,
               dropped: round.dropped.includes(id),
-              current:
-                own || sharedArticle || watchesArticles ? (route[route.length - 1] ?? null) : null,
-              route: own || (sharedArticle && arrived) ? route : null,
+              current: canSeeArticleOf(state, viewerId, id)
+                ? (route[route.length - 1] ?? null)
+                : null,
+              route: own || (sharesArticleWith(state, viewerId, id) && arrived) ? route : null,
             };
           }),
     relay:

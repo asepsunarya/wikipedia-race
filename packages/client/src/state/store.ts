@@ -1,7 +1,17 @@
 import { create } from 'zustand';
-import type { Ack, ClientMessageName, ClientView, JoinAck } from '@wiki-sprint/shared';
+import { WATCH_SCROLL } from '@wiki-sprint/shared';
+import type {
+  Ack,
+  ClientMessageName,
+  ClientView,
+  JoinAck,
+  PlayerId,
+  ScrollMessage,
+} from '@wiki-sprint/shared';
 import { noticeText, t } from '../text/id';
-import { request } from './connection';
+import { NO_SIGHTINGS, observe } from '../watch/target';
+import type { Sightings } from '../watch/target';
+import { reportScroll, request } from './connection';
 import type { ClientAck, ClientJoinAck, FailureReason, GameSocket } from './connection';
 import { clearCredentials, loadCredentials, saveCredentials, saveName } from './identity';
 import type { Credentials } from './identity';
@@ -21,6 +31,12 @@ export type SessionStore = {
   clockOffsetMs: number;
   /** Room code from the invite link the page was opened with. */
   invite: string | null;
+  /** Live watching: where each player this screen may watch was last reading, while a round plays. */
+  reading: Record<PlayerId, ScrollMessage>;
+  /** Live watching: the articles this screen has seen each visible player on in the round. */
+  seen: Sightings;
+  /** Tells the server where this player is reading; nothing comes back. */
+  reportReading(message: ScrollMessage): void;
   createRoom(name: string): Promise<void>;
   joinRoom(code: string, name: string): Promise<void>;
   /**
@@ -38,6 +54,8 @@ export type SessionStore = {
   /** The server closed the room: home, with the notice that the room is gone. */
   roomClosed(): void;
 };
+
+const NO_READING: Record<PlayerId, ScrollMessage> = {};
 
 const DEFAULT_API_CONTACT = 'https://booster.id';
 
@@ -131,6 +149,12 @@ export const useSession = create<SessionStore>()((set, get) => {
     view: null,
     clockOffsetMs: 0,
     invite: null,
+    reading: NO_READING,
+    seen: NO_SIGHTINGS,
+
+    reportReading(message) {
+      if (socket !== null) reportScroll(socket, message);
+    },
 
     async createRoom(name) {
       set({ notice: null });
@@ -176,6 +200,23 @@ export const useSession = create<SessionStore>()((set, get) => {
   };
 });
 
+/** Takes a view from the server: the screen, the clock, and what live watching keeps of it. */
+export function showView(view: ClientView): void {
+  useSession.setState((state) => {
+    const seen = observe(state.seen, view);
+    // Reading positions belong to one round; a view of another round starts without them.
+    const sameRound = view.phase === 'playing' && seen.round === state.seen.round;
+    return {
+      view,
+      clockOffsetMs: clockOffset(view.serverNow),
+      status: state.status === 'replaced' ? 'replaced' : 'in-room',
+      reading: sameRound ? state.reading : NO_READING,
+      seen,
+      ...settleTurnOver(view, state.notice),
+    };
+  });
+}
+
 /** Wires the socket to the store and decides the first screen. */
 export function startSession(gameSocket: GameSocket): void {
   socket = gameSocket;
@@ -183,12 +224,10 @@ export function startSession(gameSocket: GameSocket): void {
   useSession.setState({ invite, status: addressedSeat() === null ? 'home' : 'connecting' });
 
   gameSocket.on('hello', ({ apiContact }) => useSession.setState({ apiContact }));
-  gameSocket.on('view', (view) =>
+  gameSocket.on('view', showView);
+  gameSocket.on(WATCH_SCROLL, ({ playerId, step, block, offset }) =>
     useSession.setState((state) => ({
-      view,
-      clockOffsetMs: clockOffset(view.serverNow),
-      status: state.status === 'replaced' ? 'replaced' : 'in-room',
-      ...settleTurnOver(view, state.notice),
+      reading: { ...state.reading, [playerId]: { step, block, offset } },
     })),
   );
   gameSocket.on('replaced', () => useSession.setState({ status: 'replaced' }));

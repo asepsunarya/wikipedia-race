@@ -138,7 +138,10 @@ disampaikan ke pemilik produk dan tidak dikoreksi.
 7. Pencarian teks di halaman (Ctrl+F) boleh; game tidak mencoba mencegahnya.
 8. Tidak ada eliminasi. Pemain yang sudah sampai melihat papan sampai ronde
    selesai. Di Balapan papan itu juga menunjukkan artikel yang sedang dibuka
-   tiap pemain lain (lihat "Apa yang terlihat selama ronde berjalan").
+   tiap pemain lain (lihat "Apa yang terlihat selama ronde berjalan"). Selama
+   masih ada pemain yang boleh ia lihat artikelnya dan belum sampai, layarnya
+   menonton salah satu dari mereka secara langsung (lihat "Menonton
+   langsung").
 9. Waktu memuat artikel tetap dihitung oleh timer.
 
 ### Empat mode
@@ -260,6 +263,47 @@ di papan, diperbarui langsung. Rute pemain lain tetap tidak dikirim. Pemain
 yang belum sampai, pemain yang terputus, dan orang yang tidak ikut ronde tetap
 tidak melihatnya. Di Tim Lawan Tim pemain yang sudah sampai tetap hanya melihat
 rekan setim, karena ia masih bisa membisikkan posisi tim lawan ke timnya.
+
+#### Menonton langsung
+
+Orang yang tidak sedang bergerak di ronde (sudah sampai, menonton, masuk
+terlambat) dan menerima judul artikel yang sedang dibuka seorang pemain yang
+masih berjalan, menonton pemain itu secara langsung: artikel yang sama,
+digulir ke bagian yang sedang dibaca pemain itu, dan tautan yang diklik
+pemain itu ditandai sebentar sebelum artikel berikutnya terbuka.
+
+- **Siapa yang boleh ditonton** sama persis dengan baris "Artikel yang sedang
+  dibuka" di tabel di atas, tidak lebih: di Balapan pemain yang sudah sampai
+  menonton siapa pun yang masih berjalan; di Tim Lawan Tim (Serentak) hanya
+  rekan setim; di Tim Lawan Waktu seluruh tim. Penonton dan yang masuk
+  terlambat hanya mendapatkannya di mode yang memang sudah memberi mereka
+  judul itu. Estafet, Estafet antar-tim, dan layar presenter tidak berubah.
+- **Tanpa memilih.** Begitu ada yang bisa ditonton, layar langsung menonton
+  satu pemain yang dipilih acak. Kalau pemain itu sampai, terputus, atau
+  tersingkir dari ronde, layar pindah ke pemain lain secara acak; kalau tidak
+  ada lagi, layar kembali ke tampilan menunggu dengan papan. Tombol kecil
+  "Ganti pemain" pindah ke pemain lain dan tidak muncul kalau hanya ada satu.
+- **Hanya menonton.** Artikelnya dimuat oleh browser penonton sendiri lewat
+  jalur yang sama dengan artikel pemain. Tautannya tidak bisa diklik dan tidak
+  ada tombol Kembali; penonton tidak bisa menggerakkan siapa pun.
+- **Yang diteruskan server** hanya posisi baca pemain yang sedang berjalan:
+  nomor blok teratas yang terlihat di badan artikel, seberapa jauh blok itu
+  sudah terlewati (0 sampai 1), dan jumlah langkah saat itu. Paling banyak
+  kira-kira empat kali per detik dan hanya kalau berubah. Server tidak pernah
+  meneruskan isi artikel, tidak menyimpan posisi itu, dan hanya mengirimnya ke
+  orang seruangan yang saat itu boleh melihat judul artikel pemain tersebut
+  dan tidak sedang berjalan sendiri. Identitas pengirim ditentukan server.
+- **Rute pemain yang ditonton** tetap tidak dikirim sebelum ronde berakhir.
+  Yang tampil sebagai "Rute sejauh ini" adalah judul-judul yang sempat dilihat
+  layar penonton itu sendiri; bagian yang tidak sempat terlihat ditandai "…".
+- **Tata letak.** Di layar selebar 1024 px ke atas artikel yang ditonton
+  mengisi area utama, dengan panel samping: siapa yang ditonton, jumlah
+  langkahnya, tujuan, sisa waktu, "Ganti pemain", rute sejauh ini, dan papan.
+  Di layar yang lebih sempit semuanya satu kolom: baris ringkas di atas
+  artikel, papan di bawahnya.
+- Bila pengguna meminta gerak dikurangi (`prefers-reduced-motion`), artikel
+  melompat ke posisi baca alih-alih menggulir halus. Bila artikel gagal
+  dimuat, pesan gagal dengan "Coba lagi" tampil dan papan tetap ada.
 
 Di Estafet antar-tim tabelnya berbeda, karena yang bergerak adalah tim:
 
@@ -632,7 +676,9 @@ export function applyMove(
 - Server adalah satu-satunya sumber kebenaran untuk waktu, giliran, dan skor.
   Klien hanya menampilkan.
 - Apa yang boleh dilihat seorang pemain dihitung oleh satu fungsi
-  (`selectView`) di `shared/engine`, bukan disaring di klien.
+  (`selectView`) di `shared/engine`, bukan disaring di klien. Aturan "judul
+  artikel siapa yang boleh dilihat siapa" adalah satu fungsi murni
+  (`canSeeArticleOf`) yang dipakai `selectView` dan penerus posisi baca.
 - Teks antarmuka hanya ada di `client/src/text`.
 - Tanpa kode mati, tanpa keluaran debug, tanpa blok yang dikomentari.
 
@@ -730,6 +776,9 @@ pemain 2–8, `durationMinutes` 10, tag `wikipedia`, `multiplayer`, `online`,
    dibuka atau rute pemain lain sebelum ronde berakhir (uji pada `selectView`).
    Satu pengecualian: di Balapan, pemain yang ikut ronde dan sudah sampai
    menerima artikel yang sedang dibuka pemain lain, tetapi tidak rutenya.
+   Posisi baca untuk menonton langsung mengikuti aturan yang sama: tidak
+   pernah sampai ke pemain Balapan yang masih berjalan, ke tim lawan, atau ke
+   ruang lain, dan pengirimnya tidak bisa dipalsukan (uji lewat soket).
 8. **Kesulitan:** `pools.json` berisi minimal 30 pasangan per kesulitan yang
    memenuhi ambang dan aturan "tidak bertaut langsung"; di Professional server
    menolak langkah Kembali dan pasangannya berasal dari kelompok berbeda.

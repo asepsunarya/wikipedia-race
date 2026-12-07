@@ -21,18 +21,21 @@ export type LinkMark = { title: string; label: string };
  * Renders a sanitised article. Article links report their title; links to a
  * section scroll to it inside this article only, never through the document,
  * because the ids come from Wikipedia. Without `onFollow` article links do
- * nothing. Links to `mark`'s title carry its label.
+ * nothing. Links to `mark`'s title carry its label. A new article opens at the
+ * top of the page, unless the article sits in a pane of its own (`ownsPage` false).
  */
 export function ArticleView({
   article,
   onFollow,
   disabled,
   mark = null,
+  ownsPage = true,
 }: {
   article: Article;
   onFollow?: (title: string) => void;
   disabled: boolean;
   mark?: LinkMark | null;
+  ownsPage?: boolean;
 }) {
   const body = useRef<HTMLDivElement>(null);
   const html = useMemo(
@@ -41,8 +44,8 @@ export function ArticleView({
   );
 
   useEffect(() => {
-    window.scrollTo({ top: 0 });
-  }, [article.title]);
+    if (ownsPage) window.scrollTo({ top: 0 });
+  }, [article.title, ownsPage]);
 
   useEffect(() => {
     const container = body.current;

@@ -62,11 +62,25 @@ function alfaExtras(): string {
   ].join('');
 }
 
+/** How many numbered paragraphs make Beta long enough to scroll on any screen. */
+export const BETA_PARAGRAPHS = 40;
+
+/** Beta is the one long article: numbered paragraphs, so a test can tell where a page is scrolled. */
+function betaExtras(): string {
+  return Array.from(
+    { length: BETA_PARAGRAPHS },
+    (_, index) =>
+      `<p>Paragraf panjang ${index + 1}. Huruf Beta dipakai di banyak bidang, ` +
+      'dari matematika sampai fisika, dan paragraf ini hanya mengisi halaman.</p>',
+  ).join('');
+}
+
 function articleHtml(title: string, links: string[]): string {
   const prose = links.map((target) => link(target)).join(' dan ');
   const body = [
     `<p><b>${title}</b> adalah artikel uji Wiki Sprint. Artikel ini menautkan ke ${prose}.</p>`,
     title === 'Alfa' ? alfaExtras() : '',
+    title === 'Beta' ? betaExtras() : '',
   ].join('');
   return `<div class="mw-content-ltr mw-parser-output" lang="id" dir="ltr">${body}</div>`;
 }

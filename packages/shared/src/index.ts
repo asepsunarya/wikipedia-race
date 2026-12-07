@@ -7,4 +7,5 @@ export { suggest } from './engine/relay.js';
 export * from './engine/teams.js';
 export * from './engine/scoring.js';
 export * from './engine/view.js';
+export { canSeeArticleOf, isRacing } from './engine/visibility.js';
 export * from './protocol/messages.js';
