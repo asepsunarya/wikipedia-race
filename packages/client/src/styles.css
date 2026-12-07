@@ -1536,14 +1536,19 @@
     font-size: inherit;
   }
 
-  /* The round result's heading row and host actions, kept at the top while the page scrolls. */
-  .p-result-head {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    margin-inline: calc(-1 * var(--p-gutter));
-    padding: clamp(8px, 1vw, 16px) var(--p-gutter);
-    border-bottom: 1px solid var(--color-line);
-    background: var(--color-paper);
+  /*
+   * The round result's heading row and host actions, kept at the top while the page scrolls on a
+   * wide screen; on a narrow one the stacked actions would take too much of it.
+   */
+  @media (min-width: 1024px) {
+    .p-result-head {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      margin-inline: calc(-1 * var(--p-gutter));
+      padding: clamp(8px, 1vw, 16px) var(--p-gutter);
+      border-bottom: 1px solid var(--color-line);
+      background: var(--color-paper);
+    }
   }
 }

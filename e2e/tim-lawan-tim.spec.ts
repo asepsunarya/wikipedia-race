@@ -267,6 +267,22 @@ test('the presenter shows both teams and the board per team, never an article', 
     .getByRole('button', { name: t.teams.moveLabel('Rani', t.teams.names[bimoNow]) })
     .click();
   await expect(next).toBeEnabled();
+
+  // A move control reached backwards with the keyboard scrolls clear of the sticky heading row.
+  await screen!.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const head = screen!.getByTestId('result-head');
+  const headBottom = async () => {
+    const box = (await head.boundingBox())!;
+    return box.y + box.height;
+  };
+  const lastMove = screen!.getByRole('button', { name: /^Pindahkan / }).last();
+  const before = (await lastMove.boundingBox())!;
+  expect(before.y + before.height).toBeLessThanOrEqual(await headBottom());
+  await screen!.getByLabel(t.lobby.playMode).focus();
+  await screen!.keyboard.press('Shift+Tab');
+  await expect(lastMove).toBeFocused();
+  expect((await lastMove.boundingBox())!.y).toBeGreaterThanOrEqual(await headBottom());
+
   await next.click();
   await waitForPhase(rani!, 'intro');
   await expectInTeam(rani!, 'Rani', bimoNow);

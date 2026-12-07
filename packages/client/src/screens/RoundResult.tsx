@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+import type { RefObject } from 'react';
 import { articleUrl } from '@wiki-sprint/shared';
 import type { ClientView, PlayerId, RoundOutcome, TeamId } from '@wiki-sprint/shared';
 import { playerName } from '../components/Board';
@@ -241,8 +243,35 @@ function Lineup({ view }: { view: ClientView }) {
   );
 }
 
+/**
+ * While `ref` is stuck to the top of the page, pads the page's scroll area by its height, so a
+ * control that gets keyboard focus scrolls into view below it instead of under it.
+ */
+function useScrollClearance(ref: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const el = ref.current;
+    if (el === null) return;
+    const root = document.documentElement;
+    const update = (): void => {
+      const stuck = getComputedStyle(el).position === 'sticky';
+      root.style.scrollPaddingTop = stuck ? `${el.offsetHeight}px` : '';
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    window.addEventListener('resize', update);
+    update();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', update);
+      root.style.scrollPaddingTop = '';
+    };
+  }, [ref]);
+}
+
 export function RoundResult({ view }: { view: ClientView }) {
   const notice = useSession((s) => s.notice);
+  const head = useRef<HTMLDivElement>(null);
+  useScrollClearance(head);
   const outcome = view.outcomes.at(-1);
   if (outcome === undefined) return null;
   const standings = view.session?.mode === 'balapan' ? view.session.standings : [];
@@ -259,6 +288,8 @@ export function RoundResult({ view }: { view: ClientView }) {
       {/* On the big screen the heading row with the host's actions stays put while the page scrolls. */}
       <div
         className={`flex flex-wrap items-center justify-between gap-x-8 gap-y-4${presenting ? ' p-result-head' : ''}`}
+        data-testid="result-head"
+        ref={head}
       >
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h1 className="text-3xl font-semibold">{t.result.heading(outcome.index + 1)}</h1>
