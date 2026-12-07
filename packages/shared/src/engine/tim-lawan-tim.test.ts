@@ -247,4 +247,17 @@ describe('Tim Lawan Tim', () => {
     }
     expect(row('h', 'b')).toMatchObject({ current: null, route: null });
   });
+
+  it('a player who has arrived still sees team-mates only, never the opposing team', () => {
+    let s = tlt({ a: 'a', b: 'a', c: 'b', d: 'b' });
+    s = link(link(link(link(s, 'b', 'Beta'), 'c', 'Gama'), 'd', 'Delta'), 'a', 'Epsilon');
+    expect(s.phase).toBe('playing');
+    const view = selectView(s, 'a', NOW);
+    const row = (id: string) => view.round!.board.find((r) => r.playerId === id)!;
+    expect(row('b')).toMatchObject({ current: 'Beta' });
+    expect(row('c')).toMatchObject({ current: null, route: null });
+    expect(row('d')).toMatchObject({ current: null, route: null });
+    expect(JSON.stringify(view)).not.toContain('Gama');
+    expect(JSON.stringify(view)).not.toContain('Delta');
+  });
 });

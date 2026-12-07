@@ -1197,6 +1197,11 @@
     color: var(--color-muted);
   }
 
+  .board-article-title {
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
   .board-route {
     font-size: 13px;
     color: var(--color-muted);

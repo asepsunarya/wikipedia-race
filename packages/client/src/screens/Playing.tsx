@@ -394,7 +394,10 @@ function RelayReader({
 
 function Spectator({ view, round }: { view: ClientView; round: RoundView }) {
   const me = round.me;
+  const mode = view.settings.mode;
   const watchingByChoice = view.players.some((p) => p.id === view.you.id && p.watching);
+  // In Balapan the view gives an arrived player where the others are; the board labels it.
+  const seesOthers = mode === 'balapan' && me !== null && me.arrived;
   return (
     <>
       <div className="play-sticky">
@@ -416,6 +419,7 @@ function Spectator({ view, round }: { view: ClientView; round: RoundView }) {
                 {t.play.arrivedTitle}
               </h1>
               <p className="mt-2 text-muted">{t.play.arrivedBody(me.route.length - 1)}</p>
+              {seesOthers && <p className="hint mt-2">{t.play.watchOthersHint}</p>}
               <ol className="route mt-4" aria-label={t.play.route}>
                 {me.route.map((title, index) => (
                   <li key={index}>{title}</li>
@@ -432,10 +436,9 @@ function Spectator({ view, round }: { view: ClientView; round: RoundView }) {
             rows={round.board}
             players={view.players}
             youId={view.you.id}
-            showArticles={
-              view.settings.mode === 'tim-lawan-waktu' || view.settings.mode === 'tim-lawan-tim'
-            }
-            byTeam={view.settings.mode === 'tim-lawan-tim'}
+            showArticles={seesOthers || mode === 'tim-lawan-waktu' || mode === 'tim-lawan-tim'}
+            articleLabel={seesOthers ? t.board.currentlyAt : undefined}
+            byTeam={mode === 'tim-lawan-tim'}
           >
             <EndRoundButton view={view} />
           </Board>

@@ -137,7 +137,8 @@ disampaikan ke pemilik produk dan tidak dikoreksi.
 6. Halaman disambiguasi boleh dilewati.
 7. Pencarian teks di halaman (Ctrl+F) boleh; game tidak mencoba mencegahnya.
 8. Tidak ada eliminasi. Pemain yang sudah sampai melihat papan sampai ronde
-   selesai.
+   selesai. Di Balapan papan itu juga menunjukkan artikel yang sedang dibuka
+   tiap pemain lain (lihat "Apa yang terlihat selama ronde berjalan").
 9. Waktu memuat artikel tetap dihitung oleh timer.
 
 ### Empat mode
@@ -212,8 +213,16 @@ disampaikan ke pemilik produk dan tidak dikoreksi.
 |---|---|---|---|---|
 | Jumlah langkah | Ya | Ya | Langkah tim | Ya, semua pemain |
 | Sudah sampai atau belum | Ya | Ya | Tidak berlaku | Ya, semua pemain |
-| Artikel yang sedang dibuka | Tidak | Ya | Posisi bersama | Hanya rekan setim |
+| Artikel yang sedang dibuka | Tidak, kecuali bagi pemain yang sudah sampai | Ya | Posisi bersama | Hanya rekan setim |
 | Rute pemain yang sudah sampai | Tidak | Ya | Rute bersama | Hanya rekan setim |
+
+Di Balapan, artikel disembunyikan supaya tidak ada yang meniru rute. Pemain
+yang ikut ronde dan sudah sampai tidak bisa meniru lagi, jadi sejak langkah
+yang membuatnya sampai ia melihat artikel yang sedang dibuka tiap pemain lain
+di papan, diperbarui langsung. Rute pemain lain tetap tidak dikirim. Pemain
+yang belum sampai, pemain yang terputus, dan orang yang tidak ikut ronde tetap
+tidak melihatnya. Di Tim Lawan Tim pemain yang sudah sampai tetap hanya melihat
+rekan setim, karena ia masih bisa membisikkan posisi tim lawan ke timnya.
 
 Di semua mode, rute lengkap setiap pemain dibuka untuk semua orang di layar
 hasil ronde. Server tidak boleh mengirim informasi yang bertanda "Tidak" ke
@@ -646,6 +655,8 @@ pemain 2–8, `durationMinutes` 10, tag `wikipedia`, `multiplayer`, `online`,
 7. **Kerahasiaan:** di Balapan, dan terhadap tim lawan di Tim Lawan Tim, data
    yang dikirim ke seorang pemain tidak pernah memuat artikel yang sedang
    dibuka atau rute pemain lain sebelum ronde berakhir (uji pada `selectView`).
+   Satu pengecualian: di Balapan, pemain yang ikut ronde dan sudah sampai
+   menerima artikel yang sedang dibuka pemain lain, tetapi tidak rutenya.
 8. **Kesulitan:** `pools.json` berisi minimal 30 pasangan per kesulitan yang
    memenuhi ambang dan aturan "tidak bertaut langsung"; di Professional server
    menolak langkah Kembali dan pasangannya berasal dari kelompok berbeda.

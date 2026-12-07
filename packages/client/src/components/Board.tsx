@@ -27,8 +27,26 @@ export function BoardStatus({ row }: { row: BoardRow }) {
 /**
  * The article a player has open, or the whole route once they arrived. `wrap` lets a route run
  * over several lines; otherwise it is one line, cut with an ellipsis and complete in the tooltip.
+ * With a `label`, only the article of a player still underway is shown, after the label; an
+ * arrived player has the arrival mark instead.
  */
-export function BoardArticle({ row, wrap = false }: { row: BoardRow; wrap?: boolean }) {
+export function BoardArticle({
+  row,
+  wrap = false,
+  label,
+}: {
+  row: BoardRow;
+  wrap?: boolean;
+  label?: string;
+}) {
+  if (label !== undefined) {
+    if (row.arrived || row.current === null) return null;
+    return (
+      <span className="board-article" title={row.current} data-testid="board-article">
+        {label} <span className="board-article-title">{row.current}</span>
+      </span>
+    );
+  }
   if (row.arrived && row.route !== null) {
     if (wrap)
       return (
@@ -55,6 +73,7 @@ export function BoardArticle({ row, wrap = false }: { row: BoardRow; wrap?: bool
 
 /**
  * The players' board: steps and arrival, and each player's article where the view gives it.
+ * `articleLabel` shows, after that label, only where the players still underway are.
  * `byTeam` groups the rows under the two teams. Docked, it collapses into a bar at the bottom
  * of small screens and sits in the side column on wide ones.
  */
@@ -64,6 +83,7 @@ export function Board({
   youId,
   docked = false,
   showArticles = false,
+  articleLabel,
   byTeam = false,
   ref,
   children,
@@ -73,6 +93,7 @@ export function Board({
   youId: string;
   docked?: boolean;
   showArticles?: boolean;
+  articleLabel?: string;
   byTeam?: boolean;
   ref?: Ref<HTMLElement>;
   children?: ReactNode;
@@ -87,7 +108,7 @@ export function Board({
       <td className={showArticles ? 'board-name-cell w-full' : 'w-full wrap-anywhere'}>
         <span className="font-medium wrap-anywhere">{name(row.playerId)}</span>
         {row.playerId === youId && <span className="text-muted"> {t.lobby.youTag}</span>}
-        {showArticles && <BoardArticle row={row} wrap />}
+        {showArticles && <BoardArticle row={row} wrap label={articleLabel} />}
       </td>
       <td className="num pr-4 text-right" data-testid="board-steps">
         {row.steps}

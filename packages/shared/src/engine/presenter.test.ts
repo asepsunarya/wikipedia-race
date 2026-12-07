@@ -70,6 +70,22 @@ describe('presenter', () => {
     expect(JSON.stringify(view.round)).not.toContain('Beta');
   });
 
+  it('in Balapan the presenter sees no article, even after players have arrived', () => {
+    let s = ok(setPresenter(lobby(['H', 'A', 'B', 'C']), 'h', true, seqRng())).state;
+    s = tick(ok(startRound(s, 'h', PAIR, T0, seqRng())).state, T0 + INTRO_MS);
+    s = link(link(link(s, 'b', 'Beta'), 'c', 'Gama'), 'a', 'Epsilon');
+    expect(s.phase).toBe('playing');
+    const view = selectView(s, 'h', NOW);
+    expect(view.you).toMatchObject({ isHost: true, role: 'presenter', participating: false });
+    expect(view.round!.board.map((r) => [r.current, r.route])).toEqual([
+      [null, null],
+      [null, null],
+      [null, null],
+    ]);
+    expect(JSON.stringify(view)).not.toContain('Beta');
+    expect(JSON.stringify(view)).not.toContain('Gama');
+  });
+
   it('a presenter gone for the grace period is removed and the room gets a new host', () => {
     let s = ok(setPresenter(lobby(['H', 'A', 'B']), 'h', true, seqRng())).state;
     s = tick(ok(startRound(s, 'h', PAIR, T0, seqRng())).state, T0 + INTRO_MS);

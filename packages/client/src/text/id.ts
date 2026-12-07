@@ -153,6 +153,7 @@ export const t = {
     stepLimit: 'Batas langkah ronde ini sudah tercapai, jadi langkah itu tidak dihitung.',
     arrivedTitle: 'Kamu sampai',
     arrivedBody: (steps: number) => `${steps} langkah. Tunggu pemain lain atau sampai waktu habis.`,
+    watchOthersHint: 'Sekarang kamu bisa melihat posisi pemain lain di papan.',
     watchingTitle: 'Kamu menonton ronde ini',
     watchingBody: 'Kamu ikut lagi di ronde berikutnya.',
     watchingByChoice:
@@ -194,6 +195,7 @@ export const t = {
     arrived: 'Sampai',
     underway: 'Jalan',
     dropped: 'Terputus',
+    currentlyAt: 'Sedang di',
   },
   result: {
     heading: (index: number) => `Hasil ronde ${index}`,

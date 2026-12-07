@@ -171,6 +171,13 @@ function roundView(state: SessionState, round: RoundState, viewerId: PlayerId): 
   const teamOf = (id: PlayerId): TeamId | null =>
     state.players.find((p) => p.id === id)?.team ?? null;
   const viewerTeam = teamOf(viewerId);
+  // In Balapan the articles stay hidden so nobody copies a route; a participant who has already
+  // arrived can no longer copy anything, so they may watch where the others are.
+  const watchesArticles =
+    mode === 'balapan' &&
+    round.participants.includes(viewerId) &&
+    !round.dropped.includes(viewerId) &&
+    mine?.arrivedAt != null;
   return {
     index: round.index,
     difficulty: round.difficulty,
@@ -201,7 +208,8 @@ function roundView(state: SessionState, round: RoundState, viewerId: PlayerId): 
               steps: Math.max(route.length - 1, 0),
               arrived,
               dropped: round.dropped.includes(id),
-              current: own || sharedArticle ? (route[route.length - 1] ?? null) : null,
+              current:
+                own || sharedArticle || watchesArticles ? (route[route.length - 1] ?? null) : null,
               route: own || (sharedArticle && arrived) ? route : null,
             };
           }),

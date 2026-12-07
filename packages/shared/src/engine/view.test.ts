@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_STEPS_PER_ROUND, defaultSettings } from './defaults';
-import { applyMove, endRoundNow, finishSession, startRound } from './round';
-import { addPlayer, updateSettings } from './session';
+import { GRACE_MS, INTRO_MS, MAX_STEPS_PER_ROUND, defaultSettings } from './defaults';
+import { applyMove, endRoundNow, finishSession, startRound, tick } from './round';
+import { addPlayer, setConnected, setWatching, updateSettings } from './session';
 import { NOW, PAIR, T0, link, lobby, ok, playing, seqRng } from './testkit';
 import type { SessionSettings, SessionState } from './types';
 import { selectView } from './view';
@@ -61,6 +61,93 @@ describe('selectView', () => {
       steps: 1,
       current: null,
       route: null,
+    });
+  });
+
+  describe('Balapan, once the viewer has arrived', () => {
+    const race = () =>
+      link(link(link(playing(['A', 'B', 'C', 'D']), 'b', 'Beta'), 'c', 'Gama'), 'c', 'Delta');
+
+    it("shows every other participant's current article, still without their route", () => {
+      const s = link(link(race(), 'a', 'Epsilon'), 'd', 'Epsilon');
+      const board = selectView(s, 'a', NOW).round!.board;
+      expect(board).toEqual([
+        {
+          playerId: 'a',
+          steps: 1,
+          arrived: true,
+          dropped: false,
+          current: 'Epsilon',
+          route: ['Alfa', 'Epsilon'],
+        },
+        { playerId: 'b', steps: 1, arrived: false, dropped: false, current: 'Beta', route: null },
+        { playerId: 'c', steps: 2, arrived: false, dropped: false, current: 'Delta', route: null },
+        { playerId: 'd', steps: 1, arrived: true, dropped: false, current: 'Epsilon', route: null },
+      ]);
+      expect(JSON.stringify(selectView(s, 'a', NOW))).not.toContain('Gama');
+    });
+
+    it('switches to the open board in the very move that arrives', () => {
+      const before = race();
+      expect(selectView(before, 'a', NOW).round!.board.map((r) => r.current)).toEqual([
+        'Alfa',
+        null,
+        null,
+        null,
+      ]);
+      const after = link(before, 'a', 'Epsilon');
+      expect(selectView(after, 'a', NOW).round!.board.map((r) => r.current)).toEqual([
+        'Epsilon',
+        'Beta',
+        'Delta',
+        'Alfa',
+      ]);
+    });
+
+    it('a participant still racing sees no article of anyone else', () => {
+      const s = link(race(), 'a', 'Epsilon');
+      for (const viewer of ['b', 'c', 'd']) {
+        const others = selectView(s, viewer, NOW).round!.board.filter((r) => r.playerId !== viewer);
+        expect(others.map((r) => [r.current, r.route])).toEqual([
+          [null, null],
+          [null, null],
+          [null, null],
+        ]);
+      }
+      expect(JSON.stringify(selectView(s, 'b', NOW))).not.toContain('Delta');
+      expect(JSON.stringify(selectView(s, 'd', NOW))).not.toContain('Beta');
+    });
+
+    it('a dropped participant sees no article of anyone else', () => {
+      let s = setConnected(playing(['A', 'B', 'C']), 'c', false, NOW);
+      s = tick(link(link(s, 'b', 'Beta'), 'a', 'Epsilon'), NOW + GRACE_MS);
+      expect(s.round!.dropped).toEqual(['c']);
+      s = setConnected(s, 'c', true, NOW + GRACE_MS);
+      const v = selectView(s, 'c', NOW + GRACE_MS);
+      expect(v.round!.board.filter((r) => r.playerId !== 'c').map((r) => r.current)).toEqual([
+        null,
+        null,
+      ]);
+      expect(JSON.stringify(v)).not.toContain('Beta');
+    });
+
+    it('a member watching by choice sees no article, even with players arrived', () => {
+      let s = ok(setWatching(lobby(['A', 'B', 'W']), 'a', 'w', true)).state;
+      s = tick(ok(startRound(s, 'a', PAIR, T0, seqRng())).state, T0 + INTRO_MS);
+      s = link(link(s, 'b', 'Beta'), 'a', 'Epsilon');
+      const v = selectView(s, 'w', NOW);
+      expect(v.you.participating).toBe(false);
+      expect(v.round!.board.map((r) => [r.current, r.route])).toEqual([
+        [null, null],
+        [null, null],
+      ]);
+      expect(JSON.stringify(v)).not.toContain('Beta');
+    });
+
+    it('a late joiner sees no article, even with players arrived', () => {
+      let s = link(link(playing(['A', 'B']), 'b', 'Beta'), 'a', 'Epsilon');
+      s = ok(addPlayer(s, { id: 'c', name: 'C' }, NOW, seqRng())).state;
+      expect(JSON.stringify(selectView(s, 'c', NOW))).not.toContain('Beta');
     });
   });
 

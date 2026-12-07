@@ -1,6 +1,12 @@
 import { t } from '../packages/client/src/text/id';
 import { articleLink, waitForPhase, walkTo } from './helpers/play';
-import { createRoom, joinRoom, newPlayerPage, twoPlayersInLobby } from './helpers/session';
+import {
+  createRoom,
+  joinRoom,
+  newPlayerPage,
+  threeInLobby,
+  twoPlayersInLobby,
+} from './helpers/session';
 import { expect, newMockedContext, test } from './helpers/test';
 import type { BrowserContext, Page } from './helpers/test';
 
@@ -106,6 +112,34 @@ test("the board shows opponents' steps but never their article", async ({ browse
   await expect(guest.getByTestId('article-title')).toHaveText('Beta');
   await expect(boardRow(host, 'Bimo').getByTestId('board-steps')).toHaveText('1');
   await expect(host.getByTestId('board')).not.toContainText('Beta');
+});
+
+test('a player who has arrived sees where the others are; one still racing does not', async ({
+  browser,
+}) => {
+  const {
+    pages: [rani, bimo, citra],
+  } = await threeInLobby(browser, ['Rani', 'Bimo', 'Citra']);
+  await rani!.getByRole('button', { name: t.lobby.start }).click();
+  for (const page of [rani!, bimo!, citra!]) await waitForPhase(page, 'playing');
+  await walkTo(rani!, await rani!.getByTestId('target').innerText());
+  await expect(rani!.getByTestId('arrived')).toContainText(t.play.watchOthersHint);
+  const bimoOnRani = boardRow(rani!, 'Bimo').getByTestId('board-article');
+  await expect(bimoOnRani).toHaveText(`${t.board.currentlyAt} Alfa`);
+  // Beta and Alfa are never a Medium target in the e2e pool, so the round keeps going.
+  await articleLink(bimo!, 'Beta').click();
+  await expect(bimo!.getByTestId('article-title')).toHaveText('Beta');
+  await expect(bimoOnRani).toHaveText(`${t.board.currentlyAt} Beta`);
+  await expect(bimoOnRani).toHaveAttribute('title', 'Beta');
+  await expect(boardRow(rani!, 'Citra').getByTestId('board-article')).toHaveText(
+    `${t.board.currentlyAt} Alfa`,
+  );
+  await articleLink(bimo!, 'Alfa').click();
+  await expect(bimoOnRani).toHaveText(`${t.board.currentlyAt} Alfa`);
+
+  await expect(boardRow(citra!, 'Bimo').getByTestId('board-steps')).toHaveText('2');
+  await expect(citra!.getByTestId('board').getByTestId('board-article')).toHaveCount(0);
+  await expect(citra!.getByTestId('board')).not.toContainText(t.board.currentlyAt);
 });
 
 test('a double click on a link counts one step', async ({ browser }) => {
