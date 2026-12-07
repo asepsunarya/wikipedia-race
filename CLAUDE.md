@@ -60,6 +60,9 @@ packages/
     src/transport/→ Socket.IO: receive messages, send per-player views
     src/pools/    → article pair selection
     src/themes/   → theme sources and drawing a pair from a theme
+    src/storage/  → SQLite (node:sqlite): open, forward-only migrations
+    src/auth/     → sign-in with Google, session cookies, account routes
+    src/history/  → writes finished rounds and sessions to the database
   client/src/
     screens/      → lobby, intro, playing, round result, final result
     presenter/    → presenter layouts for each phase

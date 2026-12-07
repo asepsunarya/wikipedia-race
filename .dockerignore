@@ -20,3 +20,6 @@ playwright-report
 .env
 .env.*
 *.log
+**/*.db
+**/*.db-wal
+**/*.db-shm

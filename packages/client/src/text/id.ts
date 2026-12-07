@@ -23,6 +23,14 @@ export const t = {
       'Sampai di artikel tujuan sebelum waktu habis.',
     ],
   },
+  account: {
+    signIn: 'Masuk dengan Google',
+    signInHint: 'Opsional. Main tetap bisa tanpa akun.',
+    signedInAs: 'Masuk sebagai',
+    signOut: 'Keluar',
+    signInFailed: 'Gagal masuk dengan Google. Coba lagi, atau main tanpa akun.',
+    signOutFailed: 'Gagal keluar. Coba lagi sebentar lagi.',
+  },
   connecting: 'Menyambung ke ruang…',
   connection: {
     reconnecting: 'Menyambung ulang…',

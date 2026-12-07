@@ -7,7 +7,12 @@ import type { Rng } from '@wiki-sprint/shared';
 import type { ServerConfig } from './config.js';
 import type { Pools } from './pools/pools.js';
 import type { ThemeSource } from './themes/themes.js';
+import { registerAccountRoutes } from './auth/routes.js';
+import type { GoogleEndpoints } from './auth/google.js';
+import { HistoryRecorder } from './history/recorder.js';
 import { RoomStore } from './rooms/room-store.js';
+import { openDatabase } from './storage/database.js';
+import type { Database } from './storage/database.js';
 import { attachTransport } from './transport/socket.js';
 
 export type AppDeps = {
@@ -17,11 +22,15 @@ export type AppDeps = {
   now?: () => number;
   rng?: Rng;
   logger?: FastifyServerOptions['logger'];
+  /** Stands in for Google's addresses and the request to them, for tests. */
+  google?: Partial<GoogleEndpoints> & { fetch?: typeof fetch };
 };
 
 export type App = {
   fastify: FastifyInstance;
   rooms: RoomStore;
+  /** The open database, or null when the server runs without storage. */
+  storage: Database | null;
   tick(): void;
   sweep(): void;
   listen(): Promise<string>;
@@ -46,6 +55,23 @@ const CONTENT_SECURITY_POLICY = [
   "form-action 'self'",
 ].join('; ');
 
+/**
+ * The database, or null with one warning when there is none to open: no path, a path that
+ * cannot be written, or a Node without SQLite. The game runs the same either way.
+ */
+function openStorage(path: string | null, log: FastifyInstance['log']): Database | null {
+  if (path === null) return null;
+  try {
+    return openDatabase(path);
+  } catch (error) {
+    log.warn(
+      { err: error, path },
+      'storage.unavailable: accounts and history are off, games run as usual',
+    );
+    return null;
+  }
+}
+
 export async function buildApp(deps: AppDeps): Promise<App> {
   const { config, pools, themes } = deps;
   const now = deps.now ?? Date.now;
@@ -65,6 +91,15 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     return payload;
   });
   fastify.get(`${config.basePath}health`, () => ({ ok: true }));
+  const storage = openStorage(config.databasePath, fastify.log);
+  const accounts = registerAccountRoutes(fastify, {
+    basePath: config.basePath,
+    auth: config.auth,
+    db: storage,
+    now,
+    newId: randomUUID,
+    google: deps.google,
+  });
   if (config.basePath !== '/') {
     // People type and paste the address without its slash; send them to the page, query and all.
     fastify.get(config.basePath.slice(0, -1), (request, reply) => {
@@ -92,11 +127,17 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     now,
     rng,
     log: fastify.log,
+    userIdOf: storage === null ? undefined : accounts.userIdOf,
+    history:
+      storage === null
+        ? undefined
+        : new HistoryRecorder(storage, { now, newId: randomUUID, log: fastify.log }),
   });
 
   return {
     fastify,
     rooms,
+    storage,
     tick: () => {
       const failed = (code: string, error: unknown): void =>
         fastify.log.error({ err: error, code }, 'tick.failed');
@@ -109,6 +150,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     close: async () => {
       await io.close();
       await fastify.close();
+      storage?.close();
     },
   };
 }

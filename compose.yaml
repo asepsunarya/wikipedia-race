@@ -3,6 +3,12 @@
 #
 #   docker compose up --build -d
 #   curl -s http://127.0.0.1:8765/health
+#
+# Game Wiki Sprint ada di profil `game`, jadi perintah di atas tidak ikut
+# menjalankannya:
+#
+#   docker compose --profile game up --build -d
+#   curl -s http://127.0.0.1:3001/health
 
 name: project-starter
 
@@ -25,3 +31,32 @@ services:
     init: true
     user: "10001:10001"
     restart: unless-stopped
+
+  wiki-sprint:
+    profiles: [game]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: wiki-sprint:local
+    ports:
+      - "127.0.0.1:3001:3001"
+    environment:
+      PORT: "3001"
+      BASE_PATH: ${BASE_PATH:-/}
+      DATABASE_PATH: /data/wiki-sprint.db
+      # Kosong = tanpa masuk dengan Google; game tetap jalan seperti biasa.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+    volumes:
+      # Akun dan riwayat permainan (SQLite). Volume bernama bertahan saat image diganti.
+      - wiki-sprint-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    init: true
+    restart: unless-stopped
+
+volumes:
+  wiki-sprint-data:

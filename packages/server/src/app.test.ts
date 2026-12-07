@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -22,6 +23,8 @@ import type {
   SessionSettings,
 } from '@wiki-sprint/shared';
 import { T0 } from '@wiki-sprint/shared/testkit';
+import { Accounts } from './auth/accounts';
+import { SESSION_COOKIE } from './auth/routes';
 import { buildApp } from './app';
 import { MAX_ROOMS } from './rooms/room-store';
 import {
@@ -32,6 +35,7 @@ import {
   RATE_LIMIT_WINDOW_MS,
   TICK_MS,
 } from './transport/socket';
+import { NO_AUTH } from './config';
 import type { ServerConfig } from './config';
 import { loadPools } from './pools/pools';
 import { loadThemes } from './themes/themes';
@@ -97,7 +101,10 @@ describe('app', () => {
   let guestId: string;
   let guestSecret: string;
 
-  function config(clientDir: string | null = null): ServerConfig {
+  function config(
+    clientDir: string | null = null,
+    overrides: Partial<ServerConfig> = {},
+  ): ServerConfig {
     return {
       host: '127.0.0.1',
       port: 0,
@@ -106,12 +113,18 @@ describe('app', () => {
       poolsFile: '',
       themesFile: '',
       clientDir,
+      databasePath: null,
+      auth: NO_AUTH,
+      ...overrides,
     };
   }
 
-  async function start(clientDir: string | null = null): Promise<void> {
+  async function start(
+    clientDir: string | null = null,
+    overrides: Partial<ServerConfig> = {},
+  ): Promise<void> {
     app = await buildApp({
-      config: config(clientDir),
+      config: config(clientDir, overrides),
       pools: POOLS,
       themes: THEMES,
       now: () => clock.now,
@@ -134,8 +147,16 @@ describe('app', () => {
     ticking = undefined;
   }
 
-  async function connect(transport: 'websocket' | 'polling' = 'websocket'): Promise<Client> {
-    const socket = io(url, { path: `${BASE}socket.io`, transports: [transport], forceNew: true });
+  async function connect(
+    transport: 'websocket' | 'polling' = 'websocket',
+    cookie?: string,
+  ): Promise<Client> {
+    const socket = io(url, {
+      path: `${BASE}socket.io`,
+      transports: [transport],
+      forceNew: true,
+      extraHeaders: cookie === undefined ? {} : { cookie },
+    });
     sockets.push(socket);
     const buffered = new Map<string, unknown[]>();
     const waiting = new Map<string, ((value: unknown) => void)[]>();
@@ -1616,6 +1637,226 @@ describe('app', () => {
       expect(await host.emit('player:watch', null)).toEqual({ ok: false, reason: 'rate-limited' });
       clock.now += RATE_LIMIT_WINDOW_MS;
       expect(await ask()).toMatchObject({ ok: true });
+    });
+  });
+
+  describe('history', () => {
+    type Row = Record<string, unknown>;
+    const rows = (sql: string, ...params: string[]): Row[] =>
+      app.storage!.prepare(sql).all(...params) as Row[];
+    const sessions = (): Row[] => rows('SELECT * FROM game_sessions ORDER BY rowid');
+    const rounds = (): Row[] => rows('SELECT * FROM game_rounds ORDER BY session_id, round_index');
+
+    /** A user as a sign-in leaves one, and the cookie their browser would send. */
+    function signedInAs(sub: string): { userId: string; cookie: string } {
+      const accounts = new Accounts(app.storage!, randomUUID);
+      const userId = accounts.upsertUser(
+        {
+          sub,
+          email: `${sub}@example.com`,
+          name: 'Rani Wijaya',
+          givenName: 'Rani',
+          pictureUrl: null,
+        },
+        clock.now,
+      );
+      return { userId, cookie: `${SESSION_COOKIE}=${accounts.createSession(userId, clock.now)}` };
+    }
+
+    /** The room of `beforeEach` again, on a server that has a database. */
+    async function restartWithStorage(hostCookie?: string): Promise<void> {
+      for (const socket of sockets) socket.disconnect();
+      await app.close();
+      await start(null, { databasePath: ':memory:' });
+      const cookie = hostCookie === 'signed-in' ? signedInAs('host-sub').cookie : undefined;
+      [host, guest] = [await connect('websocket', cookie), await connect()];
+      code = ((await host.emit('room:create', { name: 'Rani' })) as JoinAck & { ok: true }).code;
+      guestId = ((await guest.emit('room:join', { code, name: 'Bimo' })) as JoinAck & { ok: true })
+        .playerId;
+      await host.viewWhere((v) => v.players.length === 2);
+    }
+
+    async function playRound(): Promise<ClientView> {
+      const intro = await host.viewWhere((v) => v.phase === 'intro');
+      clock.now += 5_000;
+      app.tick();
+      await host.viewWhere((v) => v.phase === 'playing');
+      clock.now += 7_000;
+      expect(await host.emit('host:endRound', {})).toEqual({ ok: true });
+      await host.viewWhere((v) => v.phase === 'round-result');
+      return intro;
+    }
+
+    it.each([
+      ['balapan', 'serentak'],
+      ['tim-lawan-waktu', 'serentak'],
+      ['estafet', 'serentak'],
+      ['tim-lawan-tim', 'serentak'],
+      ['tim-lawan-tim', 'estafet'],
+    ] as const)(
+      'keeps a played %s session (%s): its rounds, players and result',
+      async (mode, teamPlay) => {
+        await restartWithStorage('signed-in');
+        const settings = { ...settingsWith(60, 2), mode, teamPlay };
+        expect(await host.emit('host:settings', { settings })).toEqual({ ok: true });
+        expect(await host.emit('host:start', {})).toEqual({ ok: true });
+        const first = await playRound();
+        expect(rounds()).toHaveLength(1);
+        expect(sessions()[0]).toMatchObject({ ended_at: null, final_result: null });
+        expect(await host.emit('host:next', {})).toEqual({ ok: true });
+        await playRound();
+        expect(await host.emit('host:next', {})).toEqual({ ok: true });
+        const final = await host.viewWhere((v) => v.phase === 'final');
+
+        const [session, ...others] = sessions();
+        expect(others).toEqual([]);
+        expect(session).toMatchObject({
+          room_code: code,
+          mode,
+          team_play: teamPlay,
+          theme_id: null,
+          hints: 1,
+          round_count: 2,
+          started_at: T0,
+          ended_at: T0 + 24_000,
+        });
+        expect(session!.host_user_id).toBe(rows('SELECT id FROM users')[0]!.id);
+        expect(JSON.parse(session!.final_result as string)).toEqual(final.session);
+        const kept = rounds();
+        expect(kept.map((r) => [r.round_index, r.timer_sec, r.difficulty])).toEqual([
+          [0, 60, 'medium'],
+          [1, 60, 'medium'],
+        ]);
+        expect(kept[0]).toMatchObject({
+          start_title: first.round!.pair.start,
+          target_title: first.round!.pair.target,
+          ended_at: T0 + 12_000,
+        });
+        const state = app.rooms.get(code)!;
+        expect(kept.map((r) => JSON.parse(r.outcome as string))).toEqual(state.history);
+        expect(JSON.parse(kept[0]!.outcome as string)).toMatchObject({ endedBy: 'host', mode });
+        expect(
+          rows('SELECT player_id, display_name, user_id FROM game_players ORDER BY display_name'),
+        ).toEqual([
+          { player_id: guestId, display_name: 'Bimo', user_id: null },
+          { player_id: state.hostId, display_name: 'Rani', user_id: session!.host_user_id },
+        ]);
+      },
+    );
+
+    it('keeps each route, score and arrival of a Balapan round, and no reading position', async () => {
+      await restartWithStorage();
+      expect(await host.emit('host:settings', { settings: settingsWith(60, 1) })).toEqual({
+        ok: true,
+      });
+      await host.emit('host:start', {});
+      const intro = await guest.viewWhere((v) => v.phase === 'intro');
+      const { target } = intro.round!.pair;
+      clock.now += 5_000;
+      app.tick();
+      await guest.viewWhere((v) => v.phase === 'playing');
+      guest.send(WATCH_SCROLL, { step: 0, anchor: null, offset: 0.5 });
+      expect(await guest.emit('move', { via: 'link', toTitle: target, round: 0, step: 0 })).toEqual(
+        { ok: true },
+      );
+      clock.now += 60_000;
+      app.tick();
+      await host.viewWhere((v) => v.phase === 'round-result');
+      const outcome = JSON.parse(rounds()[0]!.outcome as string);
+      expect(outcome).toMatchObject({
+        endedBy: 'timeout',
+        arrivals: [guestId],
+        routes: {
+          [guestId]: { route: [intro.round!.pair.start, target], steps: 1, arrived: true },
+        },
+      });
+      expect(outcome.scores[guestId].total).toBeGreaterThan(0);
+      expect(sessions()[0]!.host_user_id).toBeNull();
+      expect(JSON.stringify([sessions(), rounds()])).not.toMatch(/offset|anchor/);
+    });
+
+    it('starts a new session row when the host plays again in the same room', async () => {
+      await restartWithStorage();
+      expect(await host.emit('host:settings', { settings: settingsWith(60, 1) })).toEqual({
+        ok: true,
+      });
+      for (let session = 0; session < 2; session++) {
+        expect(await host.emit('host:start', {})).toEqual({ ok: true });
+        await playRound();
+        expect(await host.emit('host:next', {})).toEqual({ ok: true });
+        await host.viewWhere((v) => v.phase === 'final');
+        if (session === 0) expect(await host.emit('host:again', {})).toEqual({ ok: true });
+      }
+      const kept = sessions();
+      expect(kept.map((s) => s.room_code)).toEqual([code, code]);
+      expect(new Set(kept.map((s) => s.id)).size).toBe(2);
+      expect(kept.every((s) => s.ended_at !== null)).toBe(true);
+      expect(rounds().map((r) => r.session_id)).toEqual(kept.map((s) => s.id).sort());
+    });
+
+    it('leaves a session abandoned before the final screen with its rounds and no end', async () => {
+      await restartWithStorage();
+      await host.emit('host:start', {});
+      await playRound();
+      for (const socket of sockets) socket.disconnect();
+      while (app.rooms.get(code)?.players.some((p) => p.disconnectedAt === null))
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      clock.now += ROOM_IDLE_MS + 1;
+      app.sweep();
+      expect(app.rooms.get(code)).toBeUndefined();
+      expect(sessions()).toMatchObject([{ room_code: code, ended_at: null, final_result: null }]);
+      expect(rounds()).toHaveLength(1);
+    });
+
+    it('plays on when the database fails mid-session, and says so once in the log', async () => {
+      await restartWithStorage();
+      expect(await host.emit('host:settings', { settings: settingsWith(60, 2) })).toEqual({
+        ok: true,
+      });
+      await host.emit('host:start', {});
+      app.storage!.exec('DROP TABLE game_rounds');
+      await playRound();
+      expect(await host.emit('host:next', {})).toEqual({ ok: true });
+      await playRound();
+      expect(await host.emit('host:next', {})).toEqual({ ok: true });
+      const final = await host.viewWhere((v) => v.phase === 'final');
+      expect(final.outcomes).toHaveLength(2);
+      expect(logLines.filter((line) => line.includes('history.failed'))).toHaveLength(1);
+      expect(logLines.join('')).not.toMatch(/Rani|Bimo/);
+    });
+
+    it('writes a finished round in well under a tick', async () => {
+      await restartWithStorage();
+      await host.emit('host:start', {});
+      await host.viewWhere((v) => v.phase === 'intro');
+      clock.now += 5_000;
+      app.tick();
+      await host.viewWhere((v) => v.phase === 'playing');
+      const before = performance.now();
+      expect(await host.emit('host:endRound', {})).toEqual({ ok: true });
+      const took = performance.now() - before;
+      expect(rounds()).toHaveLength(1);
+      expect(took).toBeLessThan(TICK_MS);
+    });
+
+    it('ties a seat to the account its connection is signed in with, and no other', async () => {
+      await restartWithStorage('signed-in');
+      const state = app.rooms.get(code)!;
+      const userId = rows('SELECT id FROM users')[0]!.id;
+      expect(app.rooms.userOf(code, state.hostId)).toBe(userId);
+      expect(app.rooms.userOf(code, guestId)).toBeNull();
+      const stale = await connect('websocket', `${SESSION_COOKIE}=not-a-session`);
+      const joined = (await stale.emit('room:join', { code, name: 'Sari' })) as JoinAck & {
+        ok: true;
+      };
+      expect(app.rooms.userOf(code, joined.playerId)).toBeNull();
+    });
+
+    it('records nothing and plays the same without a database', async () => {
+      expect(app.storage).toBeNull();
+      await host.emit('host:start', {});
+      await playRound();
+      expect(logLines.join('')).not.toContain('history.failed');
     });
   });
 

@@ -40,6 +40,7 @@ import type {
   ServerEvents,
   SessionState,
 } from '@wiki-sprint/shared';
+import type { HistoryRecorder } from '../history/recorder.js';
 import type { RoomStore } from '../rooms/room-store.js';
 import { pickPair } from '../pools/pools.js';
 import type { Pools } from '../pools/pools.js';
@@ -86,6 +87,10 @@ export type TransportDeps = {
   now: () => number;
   rng: Rng;
   log: FastifyBaseLogger;
+  /** The signed-in user a connection's `Cookie` header stands for; absent when nobody can sign in. */
+  userIdOf?: (cookieHeader: string | undefined) => string | null;
+  /** Keeps finished rounds and sessions; absent when the server runs without storage. */
+  history?: HistoryRecorder;
 };
 
 export type Transport = {
@@ -102,6 +107,8 @@ export function attachTransport(
 ): Transport {
   const { rooms, pools, themes, now, rng, log } = deps;
   const bindings = new WeakMap<GameSocket, Binding>();
+  /** Who is signed in on a connection, read once from its handshake. */
+  const signedIn = new WeakMap<GameSocket, string>();
   const closedRoom = new WeakSet<GameSocket>();
   const sockets = new Map<string, Map<PlayerId, GameSocket>>();
   const delivery = new ViewDelivery<GameSocket>(MAX_QUEUED_PACKETS);
@@ -129,6 +136,12 @@ export function attachTransport(
       log.info({ code, ...fields, round: state.history.length }, 'round.started');
     if (state.history.length > before.rounds)
       log.info({ code, ...fields, round: state.history.length - 1 }, 'round.ended');
+  }
+
+  /** Hands the room as it now stands to the history, which keeps what has just finished. */
+  function recordHistory(code: string): void {
+    const state = rooms.get(code);
+    if (state !== undefined) deps.history?.record(state, (id) => rooms.userOf(code, id));
   }
 
   function broadcast(code: string): void {
@@ -163,6 +176,7 @@ export function attachTransport(
   function flush(changed: Iterable<string>, failed: (code: string, error: unknown) => void): void {
     for (const code of new Set([...changed, ...owed])) {
       try {
+        recordHistory(code);
         broadcast(code);
       } catch (error) {
         owed.delete(code);
@@ -218,6 +232,7 @@ export function attachTransport(
     observed.delete(code);
     sentAt.delete(code);
     owed.delete(code);
+    deps.history?.forget(code);
     log.info({ code, mode: last?.mode, players: last?.players }, 'room.closed');
   }
 
@@ -345,6 +360,7 @@ export function attachTransport(
     if (!result.ok) return { ok: false, reason: result.reason };
     rooms.update(binding.code, () => result.state);
     logJourney(binding, name, data, state, result.state);
+    recordHistory(binding.code);
     broadcastSoon(binding.code);
     return { ok: true };
   }
@@ -393,7 +409,7 @@ export function attachTransport(
 
   function handleCreate(socket: GameSocket, data: { name: string }): JoinAck {
     if (seated(socket)) return { ok: false, reason: 'already-in-room' };
-    const created = rooms.create(data.name);
+    const created = rooms.create(data.name, signedIn.get(socket));
     if (!created.ok) return created;
     bind(socket, created.code, created.playerId);
     broadcastSoon(created.code);
@@ -402,7 +418,7 @@ export function attachTransport(
 
   function handleJoin(socket: GameSocket, data: { code: string; name: string }): JoinAck {
     if (seated(socket)) return { ok: false, reason: 'already-in-room' };
-    const joined = rooms.join(data.code, data.name);
+    const joined = rooms.join(data.code, data.name, signedIn.get(socket));
     if (!joined.ok) return joined;
     bind(socket, joined.code, joined.playerId);
     broadcastSoon(joined.code);
@@ -425,6 +441,8 @@ export function attachTransport(
       return { ok: false, reason: 'unknown-player' };
     if (same) return { ok: true };
     bind(socket, data.code, data.playerId);
+    const userId = signedIn.get(socket);
+    if (userId !== undefined) rooms.linkUser(data.code, data.playerId, userId);
     rooms.update(data.code, (s) => setConnected(s, data.playerId, true, now()));
     broadcastSoon(data.code);
     return { ok: true };
@@ -468,6 +486,8 @@ export function attachTransport(
     const sent: number[] = [];
     const journeys: number[] = [];
     delivery.watch(socket);
+    const userId = deps.userIdOf?.(socket.handshake.headers.cookie) ?? null;
+    if (userId !== null) signedIn.set(socket, userId);
     socket.emit('hello', { apiContact: deps.apiContact, themes: themeOffers(themes) });
     for (const name of MESSAGE_NAMES) {
       socket.on(name, (payload: unknown, ack?: unknown) => {

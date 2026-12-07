@@ -7,6 +7,8 @@ import { JourneyLog } from './journey.js';
 type Room = {
   state: SessionState;
   secrets: Map<PlayerId, string>;
+  /** The seats taken by someone who is signed in, and as whom. */
+  users: Map<PlayerId, string>;
   /** The most recent round as it can be replayed; goes with the room. */
   journeys: JourneyLog;
   createdAt: number;
@@ -41,7 +43,7 @@ export class RoomStore {
     return this.rooms.size;
   }
 
-  create(name: string): CreateResult {
+  create(name: string, userId: string | null = null): CreateResult {
     if (this.rooms.size >= MAX_ROOMS) return { ok: false, reason: 'server-busy' };
     const now = this.deps.now();
     const code = generateCode(this.deps.rng, (c) => this.rooms.has(c));
@@ -51,6 +53,7 @@ export class RoomStore {
     this.rooms.set(code, {
       state: createSession(code, { id: playerId, name }, now),
       secrets: new Map([[playerId, secret]]),
+      users: new Map(userId === null ? [] : [[playerId, userId]]),
       journeys: new JourneyLog(),
       createdAt: now,
       lastActivityAt: now,
@@ -58,7 +61,7 @@ export class RoomStore {
     return { ok: true, code, playerId, secret };
   }
 
-  join(code: string, name: string): JoinResult {
+  join(code: string, name: string, userId: string | null = null): JoinResult {
     const room = this.rooms.get(code);
     if (room === undefined) return { ok: false, reason: 'room-not-found' };
     const now = this.deps.now();
@@ -72,6 +75,7 @@ export class RoomStore {
     const secret = newSecret();
     room.state = added.state;
     room.secrets.set(playerId, secret);
+    if (userId !== null) room.users.set(playerId, userId);
     room.lastActivityAt = now;
     return { ok: true, code, playerId, secret };
   }
@@ -82,6 +86,16 @@ export class RoomStore {
     const expected = Buffer.from(stored);
     const given = Buffer.from(secret);
     return expected.length === given.length && timingSafeEqual(expected, given);
+  }
+
+  /** Ties a seat to the account its browser is signed in with; a seat already tied stays so. */
+  linkUser(code: string, playerId: PlayerId, userId: string): void {
+    const users = this.rooms.get(code)?.users;
+    if (users !== undefined && !users.has(playerId)) users.set(playerId, userId);
+  }
+
+  userOf(code: string, playerId: PlayerId): string | null {
+    return this.rooms.get(code)?.users.get(playerId) ?? null;
   }
 
   get(code: string): SessionState | undefined {

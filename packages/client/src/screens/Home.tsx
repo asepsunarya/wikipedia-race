@@ -1,6 +1,14 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { nameSchema } from '@wiki-sprint/shared';
+import { Avatar } from '../components/Avatar';
+import {
+  signInFailed,
+  signInUrl,
+  suggestedName,
+  useAccount,
+  withoutSignInMark,
+} from '../state/account';
 import { loadName } from '../state/identity';
 import { normaliseCode } from '../state/invite';
 import { useSession } from '../state/store';
@@ -55,6 +63,47 @@ function Rules() {
   );
 }
 
+/**
+ * Signing in is an extra, never a gate: the row is absent when the server cannot sign anyone
+ * in, and the forms above work the same whoever is signed in.
+ */
+function AccountRow({ onProblem }: { onProblem(message: string): void }) {
+  const user = useAccount((s) => s.user);
+  const signInAvailable = useAccount((s) => s.signInAvailable);
+  const signOut = useAccount((s) => s.signOut);
+
+  async function leave(): Promise<void> {
+    // The connection was opened as the signed-in user; a fresh page opens one that is not.
+    if (await signOut()) location.reload();
+    else onProblem(t.account.signOutFailed);
+  }
+
+  if (user !== null)
+    return (
+      <div className="account-row" data-testid="account">
+        <p className="account-who">
+          <Avatar name={user.name} tone={0} />
+          <span className="min-w-0">
+            <span className="label block">{t.account.signedInAs}</span>
+            <span className="account-name">{user.name}</span>
+          </span>
+        </p>
+        <button type="button" className="btn btn-secondary btn-small" onClick={() => void leave()}>
+          {t.account.signOut}
+        </button>
+      </div>
+    );
+  if (!signInAvailable) return null;
+  return (
+    <div className="account-row" data-testid="account">
+      <a className="btn btn-secondary btn-small" href={signInUrl(document.baseURI, location)}>
+        {t.account.signIn}
+      </a>
+      <p className="hint">{t.account.signInHint}</p>
+    </div>
+  );
+}
+
 export function Home() {
   const invite = useSession((s) => s.invite);
   const notice = useSession((s) => s.notice);
@@ -63,9 +112,23 @@ export function Home() {
   const online = useSession((s) => s.online);
   const [name, setName] = useState(loadName);
   const [code, setCode] = useState('');
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(() =>
+    signInFailed(location.search) ? t.account.signInFailed : null,
+  );
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
+  const loadAccount = useAccount((s) => s.load);
+  const user = useAccount((s) => s.user);
+
+  useEffect(() => {
+    if (signInFailed(location.search)) history.replaceState(null, '', withoutSignInMark(location));
+    void loadAccount();
+  }, [loadAccount]);
+
+  // A signed-in user with no nickname on this device is offered their given name to start from.
+  useEffect(() => {
+    if (user !== null) setName((current) => (current === '' ? suggestedName(user) : current));
+  }, [user]);
 
   async function run(action: (validName: string) => Promise<void>): Promise<void> {
     if (busy.current) return;
@@ -178,6 +241,7 @@ export function Home() {
             </section>
           </>
         )}
+        <AccountRow onProblem={setProblem} />
       </div>
       <div className="home-side">
         <section

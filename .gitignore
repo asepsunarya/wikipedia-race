@@ -41,5 +41,8 @@ work/out/*
 
 # Wiki Sprint
 data/.cache/
+*.db
+*.db-wal
+*.db-shm
 test-results/
 playwright-report/

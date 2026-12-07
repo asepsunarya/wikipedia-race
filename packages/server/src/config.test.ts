@@ -64,4 +64,55 @@ describe('loadConfig', () => {
       rmSync(dir, { recursive: true });
     }
   });
+
+  it('keeps the database in ./data unless DATABASE_PATH says otherwise', () => {
+    expect(loadConfig({}).databasePath).toBe('./data/wiki-sprint.db');
+    expect(loadConfig({ DATABASE_PATH: '' }).databasePath).toBe('./data/wiki-sprint.db');
+    expect(loadConfig({ DATABASE_PATH: '/data/wiki-sprint.db' }).databasePath).toBe(
+      '/data/wiki-sprint.db',
+    );
+  });
+
+  it('leaves sign-in unconfigured when its variables are absent or empty', () => {
+    const empty = { GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: ' ', PUBLIC_URL: '' };
+    for (const env of [{}, { ...empty, SESSION_SECRET: '' }])
+      expect(loadConfig(env).auth).toEqual({
+        googleClientId: null,
+        googleClientSecret: null,
+        publicUrl: null,
+        sessionSecret: null,
+      });
+  });
+
+  it('reads the Google client and the public address, adding its closing slash', () => {
+    const { auth } = loadConfig({
+      BASE_PATH: '/play/sprint-wiki/',
+      GOOGLE_CLIENT_ID: 'id.apps.example',
+      GOOGLE_CLIENT_SECRET: 'shh',
+      PUBLIC_URL: 'https://games.booster.id/play/sprint-wiki',
+      SESSION_SECRET: 'x'.repeat(32),
+    });
+    expect(auth).toMatchObject({
+      googleClientId: 'id.apps.example',
+      googleClientSecret: 'shh',
+      sessionSecret: 'x'.repeat(32),
+    });
+    expect(auth.publicUrl?.href).toBe('https://games.booster.id/play/sprint-wiki/');
+  });
+
+  it.each([
+    'games.booster.id',
+    'ftp://games.booster.id/',
+    'https://games.booster.id/?x=1',
+    'https://games.booster.id/other/',
+  ])('rejects PUBLIC_URL=%j and names the variable', (publicUrl) => {
+    expect(() => loadConfig({ BASE_PATH: '/play/sprint-wiki/', PUBLIC_URL: publicUrl })).toThrow(
+      /PUBLIC_URL/,
+    );
+  });
+
+  it('rejects a SESSION_SECRET too short to sign with, without repeating it', () => {
+    expect(() => loadConfig({ SESSION_SECRET: 'short-secret' })).toThrow(/SESSION_SECRET/);
+    expect(() => loadConfig({ SESSION_SECRET: 'short-secret' })).not.toThrow(/short-secret/);
+  });
 });

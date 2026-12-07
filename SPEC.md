@@ -76,7 +76,9 @@ Semua hal lain di dokumen ini, terutama:
 
 ### Non-goals (versi pertama)
 
-- Akun, riwayat, atau papan peringkat antar sesi.
+- Papan peringkat antar sesi, dan tampilan riwayat di dalam game. Akun
+  (opsional) dan pencatatan riwayat ditambahkan kemudian; lihat "Akun dan
+  penyimpanan".
 - Bahasa Wikipedia selain Indonesia.
 - Pemeriksaan di server bahwa setiap klik benar-benar tautan yang sah. Rute
   semua pemain dibuka di akhir ronde; itu satu-satunya pengawasan.
@@ -656,7 +658,8 @@ lobi → pembukaan ronde → bermain → hasil ronde → (ronde berikutnya) → 
 ### Pemain, ruang, dan koneksi
 
 - Tanpa akun. Pemain mengisi nama panggilan (1 sampai 16 karakter); nama
-  terakhir diingat di perangkat.
+  terakhir diingat di perangkat. Masuk dengan Google hanya pilihan tambahan
+  (lihat "Akun dan penyimpanan").
 - Ruang punya kode 4 karakter dari huruf dan angka yang tidak mudah tertukar,
   dan tautan undangan yang memuat kode itu. Membuka tautan lalu mengisi nama
   sudah cukup untuk masuk.
@@ -679,6 +682,42 @@ lobi → pembukaan ronde → bermain → hasil ronde → (ronde berikutnya) → 
   paling lama berada di ruang.
 - Ruang hanya disimpan di memori server dan dihapus setelah 30 menit tanpa
   kegiatan. Server yang dimulai ulang menghapus semua ruang.
+
+### Akun dan penyimpanan
+
+Diputuskan pemilik produk setelah versi pertama: masuk dengan Google untuk
+akun Google mana pun, SQLite sebagai penyimpanan, dan sesi permainan beserta
+riwayatnya ikut dicatat. Permainan yang sedang berjalan tetap di memori.
+
+- **Bermain tidak butuh akun.** Membuat ruang, bergabung, dan bermain tetap
+  hanya dengan nama panggilan. Tidak ada layar yang meminta masuk.
+- **Masuk dengan Google** ada di beranda sebagai tombol kecil "Masuk dengan
+  Google" bila server dipasang dengan client Google; bila tidak, tombol itu
+  tidak ada dan game sama persis seperti tanpa akun. Setelah masuk, beranda
+  menampilkan nama akun dan tombol "Keluar", dan kolom nama panggilan yang
+  masih kosong diisi nama depan dari Google (tetap bisa diubah; nama yang
+  sudah diingat perangkat tidak ditimpa). Sesudah masuk, pemain kembali ke
+  halaman tempat ia berangkat, termasuk tautan undangan `?room=…`.
+- **Yang disimpan tentang akun:** ID akun Google, email, nama, nama depan,
+  dan alamat foto profil, serta waktu pertama dan terakhir masuk. Foto tidak
+  ditampilkan; beranda memakai inisial seperti daftar pemain. Sesi masuk
+  berlaku 30 hari sejak terakhir dipakai; yang disimpan hanya hash-nya.
+- **Yang disimpan tentang permainan:** untuk tiap sesi: kode ruang, waktu
+  mulai dan selesai, mode, cara bermain tim, tema, petunjuk, jumlah ronde,
+  akun host bila host sedang masuk, dan hasil akhir. Untuk tiap ronde:
+  artikel awal dan tujuan, kesulitan, timer, dan hasil ronde (rute, skor,
+  siapa yang sampai, sebab ronde berakhir). Untuk tiap pemain: nama
+  panggilan dan akunnya bila sedang masuk. Posisi baca artikel (yang dipakai
+  menonton langsung dan tayangan ulang) tidak disimpan.
+- "Main lagi" di ruang yang sama dicatat sebagai sesi baru. Sesi yang
+  ditinggalkan sebelum layar hasil akhir tetap menyimpan rondenya, tanpa
+  waktu selesai.
+- **Penyimpanan opsional.** Tanpa berkas basis data yang bisa ditulis, server
+  tetap berjalan dan permainan tidak berubah; akun dan riwayat tidak
+  tersedia. Galat penyimpanan di tengah sesi tidak pernah menghentikan ronde.
+- Belum ada tampilan riwayat. Server menyediakan `GET <BASE_PATH>api/history`
+  untuk nanti: hanya untuk yang sudah masuk, berisi ringkasan 20 sesi terbaru
+  yang ia host.
 
 ## Tampilan
 
@@ -764,6 +803,7 @@ memeliharanya sama.
 - Klien: React, Vite, Tailwind CSS, Zustand untuk state, DOMPurify untuk
   pembersihan HTML, satu pustaka kecil pembuat kode QR.
 - Server: Fastify, Socket.IO, zod untuk memeriksa setiap pesan masuk.
+- Penyimpanan: SQLite lewat `node:sqlite` bawaan Node (tanpa dependensi).
 - Pengujian: Vitest (unit), Playwright (alur lengkap di browser).
 - Mutu kode: ESLint, Prettier, `tsc --noEmit`.
 
@@ -889,7 +929,13 @@ Konfigurasi server produksi di luar lingkup spek. Yang disediakan game:
   dipakai game lain.
 - Variabel lingkungan: `PORT`, `BASE_PATH`, `API_CONTACT` (kontak untuk header
   `Api-User-Agent`, bawaan `https://booster.id`), dan `POOLS_FILE` (opsional,
-  letak daftar pasangan; dipakai uji). Tidak ada rahasia.
+  letak daftar pasangan; dipakai uji). Tidak ada rahasia di antaranya.
+- Untuk akun dan penyimpanan, semuanya opsional: `DATABASE_PATH` (berkas
+  SQLite; di image `/data/wiki-sprint.db`, yang membutuhkan volume yang
+  bertahan di `/data`), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (rahasia),
+  `PUBLIC_URL` (alamat luar termasuk jalur dasar; redirect URI-nya
+  `<PUBLIC_URL>auth/google/callback`), dan `SESSION_SECRET` (rahasia). Server
+  menghubungi `oauth2.googleapis.com` saat seseorang masuk.
 - Titik periksa `GET <BASE_PATH>health` membalas 200.
 - Log server mencatat ruang dibuat dan ditutup, ronde dimulai dan selesai,
   serta galat, tanpa nama pemain.
@@ -912,13 +958,14 @@ pemain 2–8, `durationMinutes` 10, tag `wikipedia`, `multiplayer`, `online`,
 - Dependensi di luar daftar Tech Stack.
 - Mengubah aturan permainan, skor, atau tabel bawaan di spek ini.
 - Menambah penyimpanan data (basis data, berkas) atau akun.
-- Memanggil layanan luar selain API Wikipedia dan server gambar Wikimedia.
+- Memanggil layanan luar selain API Wikipedia, server gambar Wikimedia, dan
+  titik OAuth Google yang dipakai untuk masuk.
 - Menyunting berkas bawaan `project-starter` yang ditandai vendored.
 
 **Never**
 - Meniru nama, logo, tampilan, atau teks game balapan wiki lain.
-- Menyimpan atau mencatat data pribadi pemain di luar nama panggilan selama
-  sesi berjalan.
+- Menyimpan atau mencatat data pribadi pemain di luar nama panggilan dan apa
+  yang disebut di "Akun dan penyimpanan". Log tetap tanpa nama dan email.
 - Memanggil Wikipedia asli dari uji otomatis.
 - Mematikan uji yang gagal, menurunkan ambang, atau menambah penekan galat
   supaya lolos.

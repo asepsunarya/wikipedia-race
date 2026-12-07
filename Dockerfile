@@ -27,7 +27,8 @@ FROM node:22-slim
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3001 \
-    BASE_PATH=/
+    BASE_PATH=/ \
+    DATABASE_PATH=/data/wiki-sprint.db
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json ./
 COPY packages/shared/package.json packages/shared/
@@ -36,6 +37,11 @@ COPY --from=build /app/packages/shared/dist packages/shared/dist
 COPY --from=build /app/packages/server/dist packages/server/dist
 COPY packages/server/data packages/server/data
 COPY --from=build /app/packages/client/dist packages/client/dist
+# Accounts and game history live in one SQLite file. The image is replaced on every deploy, so
+# the file sits in a volume: mount a persistent one at /data, or it starts empty each time.
+# The directory is made and handed to `node` before VOLUME so a new volume takes that ownership.
+RUN mkdir -p /data && chown node:node /data
+VOLUME /data
 USER node
 EXPOSE 3001
 HEALTHCHECK --interval=30s --timeout=4s --retries=3 \
