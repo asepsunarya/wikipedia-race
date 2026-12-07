@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T00:01:53.067Z",
+  "generatedAt": "2026-12-07T11:28:19.287Z",
   "pairs": {
     "easy": [
       {
@@ -234,6 +234,13 @@
         "inbound": 22773
       },
       {
+        "start": "Kota Makassar",
+        "target": "Mesir",
+        "startGroup": "geografi",
+        "targetGroup": "geografi",
+        "inbound": 7188
+      },
+      {
         "start": "Kebaya",
         "target": "Paris",
         "startGroup": "budaya",
@@ -246,6 +253,13 @@
         "startGroup": "teknologi",
         "targetGroup": "olahraga",
         "inbound": 2435
+      },
+      {
+        "start": "Doraemon",
+        "target": "Kekaisaran Romawi",
+        "startGroup": "budaya",
+        "targetGroup": "sejarah",
+        "inbound": 2068
       },
       {
         "start": "Anime",
@@ -281,6 +295,1070 @@
         "startGroup": "sejarah",
         "targetGroup": "geografi",
         "inbound": 2069
+      },
+      {
+        "start": "Kantong semar",
+        "target": "Belanda",
+        "startGroup": "alam",
+        "targetGroup": "geografi",
+        "inbound": 16709
+      },
+      {
+        "start": "Mohammad Hatta",
+        "target": "Singapura",
+        "startGroup": "tokoh",
+        "targetGroup": "geografi",
+        "inbound": 8899
+      },
+      {
+        "start": "Lionel Messi",
+        "target": "Malaysia",
+        "startGroup": "tokoh",
+        "targetGroup": "geografi",
+        "inbound": 14727
+      },
+      {
+        "start": "Singasari",
+        "target": "Samudra Pasifik",
+        "startGroup": "sejarah",
+        "targetGroup": "geografi",
+        "inbound": 2069
+      },
+      {
+        "start": "Affandi",
+        "target": "Kimia",
+        "startGroup": "tokoh",
+        "targetGroup": "sains",
+        "inbound": 2838
+      },
+      {
+        "start": "JavaScript",
+        "target": "Belanda",
+        "startGroup": "teknologi",
+        "targetGroup": "geografi",
+        "inbound": 16709
+      },
+      {
+        "start": "Pulau Belitung",
+        "target": "Soekarno",
+        "startGroup": "geografi",
+        "targetGroup": "tokoh",
+        "inbound": 2437
+      },
+      {
+        "start": "Mobil",
+        "target": "Kota Bandung",
+        "startGroup": "teknologi",
+        "targetGroup": "geografi",
+        "inbound": 3543
+      },
+      {
+        "start": "Vincent van Gogh",
+        "target": "Kota Surabaya",
+        "startGroup": "tokoh",
+        "targetGroup": "geografi",
+        "inbound": 3027
+      },
+      {
+        "start": "Gunung Kelimutu",
+        "target": "Kekaisaran Romawi",
+        "startGroup": "geografi",
+        "targetGroup": "sejarah",
+        "inbound": 2068
+      },
+      {
+        "start": "Borobudur",
+        "target": "Kalimantan",
+        "startGroup": "sejarah",
+        "targetGroup": "geografi",
+        "inbound": 6147
+      },
+      {
+        "start": "Rumah Gadang",
+        "target": "Matahari",
+        "startGroup": "budaya",
+        "targetGroup": "sains",
+        "inbound": 17359
+      },
+      {
+        "start": "Proklamasi Kemerdekaan Indonesia",
+        "target": "Sepak bola",
+        "startGroup": "sejarah",
+        "targetGroup": "olahraga",
+        "inbound": 24743
+      },
+      {
+        "start": "Kamera",
+        "target": "Bulu tangkis",
+        "startGroup": "teknologi",
+        "targetGroup": "olahraga",
+        "inbound": 2435
+      },
+      {
+        "start": "Korea Selatan",
+        "target": "Kepulauan Maluku",
+        "startGroup": "geografi",
+        "targetGroup": "geografi",
+        "inbound": 6433
+      },
+      {
+        "start": "Lumpia",
+        "target": "Italia",
+        "startGroup": "makanan",
+        "targetGroup": "geografi",
+        "inbound": 22773
+      },
+      {
+        "start": "Televisi",
+        "target": "Sulawesi",
+        "startGroup": "teknologi",
+        "targetGroup": "geografi",
+        "inbound": 7895
+      },
+      {
+        "start": "Piala Dunia FIFA",
+        "target": "Malaysia",
+        "startGroup": "olahraga",
+        "targetGroup": "geografi",
+        "inbound": 14727
+      },
+      {
+        "start": "Tokyo",
+        "target": "Kimia",
+        "startGroup": "geografi",
+        "targetGroup": "sains",
+        "inbound": 2838
+      },
+      {
+        "start": "Susi Susanti",
+        "target": "Oksigen",
+        "startGroup": "tokoh",
+        "targetGroup": "sains",
+        "inbound": 8608
+      },
+      {
+        "start": "Mesir",
+        "target": "London",
+        "startGroup": "geografi",
+        "targetGroup": "geografi",
+        "inbound": 8986
+      },
+      {
+        "start": "Puncak Jaya",
+        "target": "Korea Selatan",
+        "startGroup": "geografi",
+        "targetGroup": "geografi",
+        "inbound": 17689
+      },
+      {
+        "start": "Sungai Nil",
+        "target": "Bali",
+        "startGroup": "geografi",
+        "targetGroup": "geografi",
+        "inbound": 9421
+      },
+      {
+        "start": "Piza",
+        "target": "Sumatra",
+        "startGroup": "makanan",
+        "targetGroup": "geografi",
+        "inbound": 9517
+      },
+      {
+        "start": "Beringin",
+        "target": "Tokyo",
+        "startGroup": "alam",
+        "targetGroup": "geografi",
+        "inbound": 6258
+      },
+      {
+        "start": "Kepulauan Seribu",
+        "target": "Sumatra",
+        "startGroup": "geografi",
+        "targetGroup": "geografi",
+        "inbound": 9517
+      },
+      {
+        "start": "Nikola Tesla",
+        "target": "Wikipedia",
+        "startGroup": "tokoh",
+        "targetGroup": "teknologi",
+        "inbound": 4720
+      },
+      {
+        "start": "Listrik",
+        "target": "Wikipedia",
+        "startGroup": "sains",
+        "targetGroup": "teknologi",
+        "inbound": 4720
+      },
+      {
+        "start": "Susi Susanti",
+        "target": "Soekarno",
+        "startGroup": "tokoh",
+        "targetGroup": "tokoh",
+        "inbound": 2437
+      },
+      {
+        "start": "Kepulauan Seribu",
+        "target": "Tokyo",
+        "startGroup": "geografi",
+        "targetGroup": "geografi",
+        "inbound": 6258
+      },
+      {
+        "start": "Krakatau",
+        "target": "Kota Bandung",
+        "startGroup": "alam",
+        "targetGroup": "geografi",
+        "inbound": 3543
+      },
+      {
+        "start": "Panel surya",
+        "target": "Bahasa Indonesia",
+        "startGroup": "teknologi",
+        "targetGroup": "budaya",
+        "inbound": 10435
+      },
+      {
+        "start": "Satelit Palapa",
+        "target": "Formula Satu",
+        "startGroup": "teknologi",
+        "targetGroup": "olahraga",
+        "inbound": 2270
+      },
+      {
+        "start": "Mangga",
+        "target": "Belanda",
+        "startGroup": "makanan",
+        "targetGroup": "geografi",
+        "inbound": 16709
+      },
+      {
+        "start": "Tenis meja",
+        "target": "Kota Surabaya",
+        "startGroup": "olahraga",
+        "targetGroup": "geografi",
+        "inbound": 3027
+      },
+      {
+        "start": "Brasil",
+        "target": "Singapura",
+        "startGroup": "geografi",
+        "targetGroup": "geografi",
+        "inbound": 8899
+      },
+      {
+        "start": "Google",
+        "target": "Kekaisaran Romawi",
+        "startGroup": "teknologi",
+        "targetGroup": "sejarah",
+        "inbound": 2068
+      },
+      {
+        "start": "Kanguru",
+        "target": "Tokyo",
+        "startGroup": "alam",
+        "targetGroup": "geografi",
+        "inbound": 6258
+      },
+      {
+        "start": "Kopi",
+        "target": "Formula Satu",
+        "startGroup": "makanan",
+        "targetGroup": "olahraga",
+        "inbound": 2270
+      },
+      {
+        "start": "Microsoft Windows",
+        "target": "Italia",
+        "startGroup": "teknologi",
+        "targetGroup": "geografi",
+        "inbound": 22773
+      },
+      {
+        "start": "Taman Mini Indonesia Indah",
+        "target": "Soekarno",
+        "startGroup": "budaya",
+        "targetGroup": "tokoh",
+        "inbound": 2437
+      },
+      {
+        "start": "Gitar",
+        "target": "Italia",
+        "startGroup": "budaya",
+        "targetGroup": "geografi",
+        "inbound": 22773
+      },
+      {
+        "start": "Freddie Mercury",
+        "target": "Kimia",
+        "startGroup": "tokoh",
+        "targetGroup": "sains",
+        "inbound": 2838
+      },
+      {
+        "start": "Sistem Pemosisi Global",
+        "target": "YouTube",
+        "startGroup": "teknologi",
+        "targetGroup": "teknologi",
+        "inbound": 12516
+      },
+      {
+        "start": "Teorema Pythagoras",
+        "target": "Formula Satu",
+        "startGroup": "sains",
+        "targetGroup": "olahraga",
+        "inbound": 2270
+      },
+      {
+        "start": "Lionel Messi",
+        "target": "Singapura",
+        "startGroup": "tokoh",
+        "targetGroup": "geografi",
+        "inbound": 8899
+      },
+      {
+        "start": "Taman Nasional Ujung Kulon",
+        "target": "Matahari",
+        "startGroup": "alam",
+        "targetGroup": "sains",
+        "inbound": 17359
+      },
+      {
+        "start": "Mangga",
+        "target": "Mesir",
+        "startGroup": "makanan",
+        "targetGroup": "geografi",
+        "inbound": 7188
+      },
+      {
+        "start": "YouTube",
+        "target": "Daerah Khusus Ibukota Jakarta",
+        "startGroup": "teknologi",
+        "targetGroup": "geografi",
+        "inbound": 8120
+      },
+      {
+        "start": "Robot",
+        "target": "Belanda",
+        "startGroup": "teknologi",
+        "targetGroup": "geografi",
+        "inbound": 16709
+      },
+      {
+        "start": "Bahasa Indonesia",
+        "target": "Matahari",
+        "startGroup": "budaya",
+        "targetGroup": "sains",
+        "inbound": 17359
+      },
+      {
+        "start": "Microsoft Windows",
+        "target": "Bahasa Inggris",
+        "startGroup": "teknologi",
+        "targetGroup": "budaya",
+        "inbound": 28840
+      },
+      {
+        "start": "Teori relativitas",
+        "target": "Kota Semarang",
+        "startGroup": "sains",
+        "targetGroup": "geografi",
+        "inbound": 2289
+      },
+      {
+        "start": "Internet",
+        "target": "Australia",
+        "startGroup": "teknologi",
+        "targetGroup": "geografi",
+        "inbound": 16059
+      },
+      {
+        "start": "Wayang kulit",
+        "target": "Fisika",
+        "startGroup": "budaya",
+        "targetGroup": "sains",
+        "inbound": 2637
+      },
+      {
+        "start": "Gunung Rinjani",
+        "target": "Korea Selatan",
+        "startGroup": "alam",
+        "targetGroup": "geografi",
+        "inbound": 17689
+      },
+      {
+        "start": "Anoa",
+        "target": "Australia",
+        "startGroup": "alam",
+        "targetGroup": "geografi",
+        "inbound": 16059
+      },
+      {
+        "start": "Kopi",
+        "target": "Paris",
+        "startGroup": "makanan",
+        "targetGroup": "geografi",
+        "inbound": 7478
+      },
+      {
+        "start": "Museum Nasional Indonesia",
+        "target": "Oksigen",
+        "startGroup": "budaya",
+        "targetGroup": "sains",
+        "inbound": 8608
+      },
+      {
+        "start": "Paus biru",
+        "target": "Bahasa Jawa",
+        "startGroup": "alam",
+        "targetGroup": "budaya",
+        "inbound": 4869
+      },
+      {
+        "start": "Cut Nyak Dhien",
+        "target": "Jepang",
+        "startGroup": "tokoh",
+        "targetGroup": "geografi",
+        "inbound": 36838
+      },
+      {
+        "start": "Tenis meja",
+        "target": "Brasil",
+        "startGroup": "olahraga",
+        "targetGroup": "geografi",
+        "inbound": 14539
+      },
+      {
+        "start": "Panel surya",
+        "target": "Kalimantan",
+        "startGroup": "teknologi",
+        "targetGroup": "geografi",
+        "inbound": 6147
+      },
+      {
+        "start": "Si Unyil",
+        "target": "Australia",
+        "startGroup": "budaya",
+        "targetGroup": "geografi",
+        "inbound": 16059
+      },
+      {
+        "start": "Tabel periodik",
+        "target": "Singapura",
+        "startGroup": "sains",
+        "targetGroup": "geografi",
+        "inbound": 8899
+      },
+      {
+        "start": "Sepak takraw",
+        "target": "Daerah Khusus Ibukota Jakarta",
+        "startGroup": "olahraga",
+        "targetGroup": "geografi",
+        "inbound": 8120
+      },
+      {
+        "start": "Jupiter",
+        "target": "Brasil",
+        "startGroup": "sains",
+        "targetGroup": "geografi",
+        "inbound": 14539
+      },
+      {
+        "start": "Galileo Galilei",
+        "target": "Paris",
+        "startGroup": "tokoh",
+        "targetGroup": "geografi",
+        "inbound": 7478
+      },
+      {
+        "start": "Kecak",
+        "target": "Kota Medan",
+        "startGroup": "budaya",
+        "targetGroup": "geografi",
+        "inbound": 2313
+      },
+      {
+        "start": "Kepulauan Seribu",
+        "target": "Bulu tangkis",
+        "startGroup": "geografi",
+        "targetGroup": "olahraga",
+        "inbound": 2435
+      },
+      {
+        "start": "Charles Darwin",
+        "target": "Fisika",
+        "startGroup": "tokoh",
+        "targetGroup": "sains",
+        "inbound": 2637
+      },
+      {
+        "start": "Kecak",
+        "target": "Korea Selatan",
+        "startGroup": "budaya",
+        "targetGroup": "geografi",
+        "inbound": 17689
+      },
+      {
+        "start": "Antarktika",
+        "target": "Bali",
+        "startGroup": "geografi",
+        "targetGroup": "geografi",
+        "inbound": 9421
+      },
+      {
+        "start": "Pablo Picasso",
+        "target": "Anime",
+        "startGroup": "tokoh",
+        "targetGroup": "budaya",
+        "inbound": 2727
+      },
+      {
+        "start": "Fotosintesis",
+        "target": "London",
+        "startGroup": "sains",
+        "targetGroup": "geografi",
+        "inbound": 8986
+      },
+      {
+        "start": "Kalkulator",
+        "target": "London",
+        "startGroup": "teknologi",
+        "targetGroup": "geografi",
+        "inbound": 8986
+      },
+      {
+        "start": "Benteng Rotterdam",
+        "target": "Wikipedia",
+        "startGroup": "sejarah",
+        "targetGroup": "teknologi",
+        "inbound": 4720
+      },
+      {
+        "start": "Mobil",
+        "target": "Sepak bola",
+        "startGroup": "teknologi",
+        "targetGroup": "olahraga",
+        "inbound": 24743
+      },
+      {
+        "start": "Bola basket",
+        "target": "Samudra Pasifik",
+        "startGroup": "olahraga",
+        "targetGroup": "geografi",
+        "inbound": 2069
+      },
+      {
+        "start": "Dodol",
+        "target": "Kalimantan",
+        "startGroup": "makanan",
+        "targetGroup": "geografi",
+        "inbound": 6147
+      },
+      {
+        "start": "Jupiter",
+        "target": "Samudra Pasifik",
+        "startGroup": "sains",
+        "targetGroup": "geografi",
+        "inbound": 2069
+      },
+      {
+        "start": "Cokelat",
+        "target": "Oksigen",
+        "startGroup": "makanan",
+        "targetGroup": "sains",
+        "inbound": 8608
+      },
+      {
+        "start": "Gamelan",
+        "target": "Paris",
+        "startGroup": "budaya",
+        "targetGroup": "geografi",
+        "inbound": 7478
+      },
+      {
+        "start": "RMS Titanic",
+        "target": "Sepak bola",
+        "startGroup": "sejarah",
+        "targetGroup": "olahraga",
+        "inbound": 24743
+      },
+      {
+        "start": "Sepeda motor",
+        "target": "Samudra Pasifik",
+        "startGroup": "teknologi",
+        "targetGroup": "geografi",
+        "inbound": 2069
+      },
+      {
+        "start": "Matematika",
+        "target": "Sulawesi",
+        "startGroup": "sains",
+        "targetGroup": "geografi",
+        "inbound": 7895
+      },
+      {
+        "start": "Saturnus",
+        "target": "Wikipedia",
+        "startGroup": "sains",
+        "targetGroup": "teknologi",
+        "inbound": 4720
+      },
+      {
+        "start": "Beringin",
+        "target": "Wikipedia",
+        "startGroup": "alam",
+        "targetGroup": "teknologi",
+        "inbound": 4720
+      },
+      {
+        "start": "Jembatan Nasional Suramadu",
+        "target": "Kota Semarang",
+        "startGroup": "teknologi",
+        "targetGroup": "geografi",
+        "inbound": 2289
+      },
+      {
+        "start": "Anggrek",
+        "target": "Fisika",
+        "startGroup": "alam",
+        "targetGroup": "sains",
+        "inbound": 2637
+      },
+      {
+        "start": "Kerupuk",
+        "target": "Kimia",
+        "startGroup": "makanan",
+        "targetGroup": "sains",
+        "inbound": 2838
+      },
+      {
+        "start": "Majapahit",
+        "target": "Kota Medan",
+        "startGroup": "sejarah",
+        "targetGroup": "geografi",
+        "inbound": 2313
+      },
+      {
+        "start": "Gitar",
+        "target": "Kota Medan",
+        "startGroup": "budaya",
+        "targetGroup": "geografi",
+        "inbound": 2313
+      },
+      {
+        "start": "Biola",
+        "target": "Fisika",
+        "startGroup": "budaya",
+        "targetGroup": "sains",
+        "inbound": 2637
+      },
+      {
+        "start": "Taman Nasional Komodo",
+        "target": "Thailand",
+        "startGroup": "alam",
+        "targetGroup": "geografi",
+        "inbound": 11218
+      },
+      {
+        "start": "Benteng Rotterdam",
+        "target": "Korea Selatan",
+        "startGroup": "sejarah",
+        "targetGroup": "geografi",
+        "inbound": 17689
+      },
+      {
+        "start": "Tokyo",
+        "target": "Kepulauan Maluku",
+        "startGroup": "geografi",
+        "targetGroup": "geografi",
+        "inbound": 6433
+      },
+      {
+        "start": "Telepon genggam",
+        "target": "Kota Medan",
+        "startGroup": "teknologi",
+        "targetGroup": "geografi",
+        "inbound": 2313
+      },
+      {
+        "start": "Bola voli",
+        "target": "Malaysia",
+        "startGroup": "olahraga",
+        "targetGroup": "geografi",
+        "inbound": 14727
+      },
+      {
+        "start": "Bali",
+        "target": "Bulu tangkis",
+        "startGroup": "geografi",
+        "targetGroup": "olahraga",
+        "inbound": 2435
+      },
+      {
+        "start": "Satelit",
+        "target": "Bahasa Indonesia",
+        "startGroup": "teknologi",
+        "targetGroup": "budaya",
+        "inbound": 10435
+      },
+      {
+        "start": "Pi",
+        "target": "Australia",
+        "startGroup": "sains",
+        "targetGroup": "geografi",
+        "inbound": 16059
+      },
+      {
+        "start": "Freddie Mercury",
+        "target": "Kota Bandung",
+        "startGroup": "tokoh",
+        "targetGroup": "geografi",
+        "inbound": 3543
+      },
+      {
+        "start": "Kepulauan Seribu",
+        "target": "Fisika",
+        "startGroup": "geografi",
+        "targetGroup": "sains",
+        "inbound": 2637
+      },
+      {
+        "start": "Pisang",
+        "target": "Kota Bandung",
+        "startGroup": "makanan",
+        "targetGroup": "geografi",
+        "inbound": 3543
+      },
+      {
+        "start": "Wage Rudolf Soepratman",
+        "target": "Bahasa Jawa",
+        "startGroup": "tokoh",
+        "targetGroup": "budaya",
+        "inbound": 4869
+      },
+      {
+        "start": "Teorema Pythagoras",
+        "target": "Jepang",
+        "startGroup": "sains",
+        "targetGroup": "geografi",
+        "inbound": 36838
+      },
+      {
+        "start": "Mesin cetak",
+        "target": "Australia",
+        "startGroup": "teknologi",
+        "targetGroup": "geografi",
+        "inbound": 16059
+      },
+      {
+        "start": "Hayam Wuruk",
+        "target": "Paris",
+        "startGroup": "tokoh",
+        "targetGroup": "geografi",
+        "inbound": 7478
+      },
+      {
+        "start": "Revolusi Industri",
+        "target": "Kepulauan Maluku",
+        "startGroup": "sejarah",
+        "targetGroup": "geografi",
+        "inbound": 6433
+      },
+      {
+        "start": "Coto makassar",
+        "target": "Singapura",
+        "startGroup": "makanan",
+        "targetGroup": "geografi",
+        "inbound": 8899
+      },
+      {
+        "start": "Ponsel cerdas",
+        "target": "Malaysia",
+        "startGroup": "teknologi",
+        "targetGroup": "geografi",
+        "inbound": 14727
+      },
+      {
+        "start": "Kalimantan",
+        "target": "Bahasa Inggris",
+        "startGroup": "geografi",
+        "targetGroup": "budaya",
+        "inbound": 28840
+      },
+      {
+        "start": "Bunga matahari",
+        "target": "Matematika",
+        "startGroup": "alam",
+        "targetGroup": "sains",
+        "inbound": 2218
+      },
+      {
+        "start": "Gitar",
+        "target": "Kota Semarang",
+        "startGroup": "budaya",
+        "targetGroup": "geografi",
+        "inbound": 2289
+      },
+      {
+        "start": "Kecerdasan buatan",
+        "target": "Bahasa Jawa",
+        "startGroup": "teknologi",
+        "targetGroup": "budaya",
+        "inbound": 4869
+      },
+      {
+        "start": "Pesawat terbang",
+        "target": "Matematika",
+        "startGroup": "teknologi",
+        "targetGroup": "sains",
+        "inbound": 2218
+      },
+      {
+        "start": "Isaac Newton",
+        "target": "YouTube",
+        "startGroup": "tokoh",
+        "targetGroup": "teknologi",
+        "inbound": 12516
+      },
+      {
+        "start": "Star Wars",
+        "target": "Indonesia",
+        "startGroup": "budaya",
+        "targetGroup": "geografi",
+        "inbound": 152849
+      },
+      {
+        "start": "Mangga",
+        "target": "Bahasa Jawa",
+        "startGroup": "makanan",
+        "targetGroup": "budaya",
+        "inbound": 4869
+      },
+      {
+        "start": "Cut Nyak Dhien",
+        "target": "Sepak bola",
+        "startGroup": "tokoh",
+        "targetGroup": "olahraga",
+        "inbound": 24743
+      },
+      {
+        "start": "Candi Prambanan",
+        "target": "Bahasa Indonesia",
+        "startGroup": "sejarah",
+        "targetGroup": "budaya",
+        "inbound": 10435
+      },
+      {
+        "start": "Bakso",
+        "target": "Bahasa Inggris",
+        "startGroup": "makanan",
+        "targetGroup": "budaya",
+        "inbound": 28840
+      },
+      {
+        "start": "Kelapa",
+        "target": "YouTube",
+        "startGroup": "makanan",
+        "targetGroup": "teknologi",
+        "inbound": 12516
+      },
+      {
+        "start": "Kupu-kupu",
+        "target": "Jepang",
+        "startGroup": "alam",
+        "targetGroup": "geografi",
+        "inbound": 36838
+      },
+      {
+        "start": "Keju",
+        "target": "Kota Semarang",
+        "startGroup": "makanan",
+        "targetGroup": "geografi",
+        "inbound": 2289
+      },
+      {
+        "start": "Sushi",
+        "target": "Kalimantan",
+        "startGroup": "makanan",
+        "targetGroup": "geografi",
+        "inbound": 6147
+      },
+      {
+        "start": "Lubang hitam",
+        "target": "Bahasa Inggris",
+        "startGroup": "sains",
+        "targetGroup": "budaya",
+        "inbound": 28840
+      },
+      {
+        "start": "Masakan Minang",
+        "target": "Bahasa Jawa",
+        "startGroup": "makanan",
+        "targetGroup": "budaya",
+        "inbound": 4869
+      },
+      {
+        "start": "Bahasa Inggris",
+        "target": "Indonesia",
+        "startGroup": "budaya",
+        "targetGroup": "geografi",
+        "inbound": 152849
+      },
+      {
+        "start": "Kalkulator",
+        "target": "YouTube",
+        "startGroup": "teknologi",
+        "targetGroup": "teknologi",
+        "inbound": 12516
+      },
+      {
+        "start": "Kanguru",
+        "target": "Kota Semarang",
+        "startGroup": "alam",
+        "targetGroup": "geografi",
+        "inbound": 2289
+      },
+      {
+        "start": "Beringin",
+        "target": "Sumatra",
+        "startGroup": "alam",
+        "targetGroup": "geografi",
+        "inbound": 9517
+      },
+      {
+        "start": "Sushi",
+        "target": "Sumatra",
+        "startGroup": "makanan",
+        "targetGroup": "geografi",
+        "inbound": 9517
+      },
+      {
+        "start": "William Shakespeare",
+        "target": "Matematika",
+        "startGroup": "tokoh",
+        "targetGroup": "sains",
+        "inbound": 2218
+      },
+      {
+        "start": "KRL Commuter Line",
+        "target": "Kota Surabaya",
+        "startGroup": "teknologi",
+        "targetGroup": "geografi",
+        "inbound": 3027
+      },
+      {
+        "start": "Walt Disney",
+        "target": "Sulawesi",
+        "startGroup": "tokoh",
+        "targetGroup": "geografi",
+        "inbound": 7895
+      },
+      {
+        "start": "Komik",
+        "target": "Daerah Khusus Ibukota Jakarta",
+        "startGroup": "budaya",
+        "targetGroup": "geografi",
+        "inbound": 8120
+      },
+      {
+        "start": "Gitar",
+        "target": "Kota Surabaya",
+        "startGroup": "budaya",
+        "targetGroup": "geografi",
+        "inbound": 3027
+      },
+      {
+        "start": "Gunung Merapi",
+        "target": "Kota Makassar",
+        "startGroup": "alam",
+        "targetGroup": "geografi",
+        "inbound": 2733
+      },
+      {
+        "start": "Sulawesi",
+        "target": "Thailand",
+        "startGroup": "geografi",
+        "targetGroup": "geografi",
+        "inbound": 11218
+      },
+      {
+        "start": "Wi-Fi",
+        "target": "Anime",
+        "startGroup": "teknologi",
+        "targetGroup": "budaya",
+        "inbound": 2727
+      },
+      {
+        "start": "Padma raksasa",
+        "target": "Kota Bandung",
+        "startGroup": "alam",
+        "targetGroup": "geografi",
+        "inbound": 3543
+      },
+      {
+        "start": "Albert Einstein",
+        "target": "Kota Makassar",
+        "startGroup": "tokoh",
+        "targetGroup": "geografi",
+        "inbound": 2733
+      },
+      {
+        "start": "Dodol",
+        "target": "Thailand",
+        "startGroup": "makanan",
+        "targetGroup": "geografi",
+        "inbound": 11218
+      },
+      {
+        "start": "The Beatles",
+        "target": "Kota Makassar",
+        "startGroup": "budaya",
+        "targetGroup": "geografi",
+        "inbound": 2733
+      },
+      {
+        "start": "Ondel-ondel",
+        "target": "Thailand",
+        "startGroup": "budaya",
+        "targetGroup": "geografi",
+        "inbound": 11218
+      },
+      {
+        "start": "Lumba-lumba",
+        "target": "Indonesia",
+        "startGroup": "alam",
+        "targetGroup": "geografi",
+        "inbound": 152849
+      },
+      {
+        "start": "Kota Malang",
+        "target": "Anime",
+        "startGroup": "geografi",
+        "targetGroup": "budaya",
+        "inbound": 2727
+      },
+      {
+        "start": "Ramayana",
+        "target": "Anime",
+        "startGroup": "budaya",
+        "targetGroup": "budaya",
+        "inbound": 2727
+      },
+      {
+        "start": "Koloseum",
+        "target": "Indonesia",
+        "startGroup": "sejarah",
+        "targetGroup": "geografi",
+        "inbound": 152849
+      },
+      {
+        "start": "Danau Toba",
+        "target": "Thailand",
+        "startGroup": "alam",
+        "targetGroup": "geografi",
+        "inbound": 11218
       }
     ],
     "medium": [
@@ -474,6 +1552,13 @@
         "inbound": 395
       },
       {
+        "start": "Komputer",
+        "target": "Borobudur",
+        "startGroup": "teknologi",
+        "targetGroup": "sejarah",
+        "inbound": 682
+      },
+      {
         "start": "Sepeda motor",
         "target": "Rendang",
         "startGroup": "teknologi",
@@ -523,6 +1608,13 @@
         "inbound": 757
       },
       {
+        "start": "Bahasa Sunda",
+        "target": "Cahaya",
+        "startGroup": "budaya",
+        "targetGroup": "sains",
+        "inbound": 547
+      },
+      {
         "start": "Sate",
         "target": "Fotosintesis",
         "startGroup": "makanan",
@@ -563,6 +1655,1112 @@
         "startGroup": "budaya",
         "targetGroup": "teknologi",
         "inbound": 1992
+      },
+      {
+        "start": "Majapahit",
+        "target": "Michael Jackson",
+        "startGroup": "sejarah",
+        "targetGroup": "tokoh",
+        "inbound": 687
+      },
+      {
+        "start": "Bola basket",
+        "target": "Lumpia",
+        "startGroup": "olahraga",
+        "targetGroup": "makanan",
+        "inbound": 616
+      },
+      {
+        "start": "Marie Curie",
+        "target": "Android (sistem operasi)",
+        "startGroup": "tokoh",
+        "targetGroup": "teknologi",
+        "inbound": 1245
+      },
+      {
+        "start": "Rendang",
+        "target": "Ki Hadjar Dewantara",
+        "startGroup": "makanan",
+        "targetGroup": "tokoh",
+        "inbound": 410
+      },
+      {
+        "start": "Bahasa Jawa",
+        "target": "Bola basket",
+        "startGroup": "budaya",
+        "targetGroup": "olahraga",
+        "inbound": 1226
+      },
+      {
+        "start": "Dodol",
+        "target": "Candi Prambanan",
+        "startGroup": "makanan",
+        "targetGroup": "sejarah",
+        "inbound": 577
+      },
+      {
+        "start": "Taman Mini Indonesia Indah",
+        "target": "Angklung",
+        "startGroup": "budaya",
+        "targetGroup": "budaya",
+        "inbound": 447
+      },
+      {
+        "start": "MRT Jakarta",
+        "target": "JavaScript",
+        "startGroup": "teknologi",
+        "targetGroup": "teknologi",
+        "inbound": 328
+      },
+      {
+        "start": "Mi instan",
+        "target": "Panda raksasa",
+        "startGroup": "makanan",
+        "targetGroup": "alam",
+        "inbound": 313
+      },
+      {
+        "start": "Susi Susanti",
+        "target": "Kamera",
+        "startGroup": "tokoh",
+        "targetGroup": "teknologi",
+        "inbound": 309
+      },
+      {
+        "start": "Kalkulus",
+        "target": "Kerupuk",
+        "startGroup": "sains",
+        "targetGroup": "makanan",
+        "inbound": 651
+      },
+      {
+        "start": "Kimia",
+        "target": "Charles Darwin",
+        "startGroup": "sains",
+        "targetGroup": "tokoh",
+        "inbound": 474
+      },
+      {
+        "start": "Sepak bola",
+        "target": "Star Wars",
+        "startGroup": "olahraga",
+        "targetGroup": "budaya",
+        "inbound": 381
+      },
+      {
+        "start": "Piramida Agung Giza",
+        "target": "Pempek",
+        "startGroup": "sejarah",
+        "targetGroup": "makanan",
+        "inbound": 599
+      },
+      {
+        "start": "Durian",
+        "target": "Android (sistem operasi)",
+        "startGroup": "makanan",
+        "targetGroup": "teknologi",
+        "inbound": 1245
+      },
+      {
+        "start": "Rudy Hartono",
+        "target": "Pulau Lombok",
+        "startGroup": "tokoh",
+        "targetGroup": "geografi",
+        "inbound": 337
+      },
+      {
+        "start": "Bali",
+        "target": "Selat Sunda",
+        "startGroup": "geografi",
+        "targetGroup": "geografi",
+        "inbound": 665
+      },
+      {
+        "start": "Ramayana",
+        "target": "Teh",
+        "startGroup": "budaya",
+        "targetGroup": "makanan",
+        "inbound": 551
+      },
+      {
+        "start": "Antarktika",
+        "target": "Michael Jackson",
+        "startGroup": "geografi",
+        "targetGroup": "tokoh",
+        "inbound": 687
+      },
+      {
+        "start": "Matahari",
+        "target": "Tinju",
+        "startGroup": "sains",
+        "targetGroup": "olahraga",
+        "inbound": 721
+      },
+      {
+        "start": "Pesawat terbang",
+        "target": "Tenis meja",
+        "startGroup": "teknologi",
+        "targetGroup": "olahraga",
+        "inbound": 1213
+      },
+      {
+        "start": "Gurun Sahara",
+        "target": "Marie Curie",
+        "startGroup": "geografi",
+        "targetGroup": "tokoh",
+        "inbound": 507
+      },
+      {
+        "start": "Rudy Hartono",
+        "target": "Roti",
+        "startGroup": "tokoh",
+        "targetGroup": "makanan",
+        "inbound": 1015
+      },
+      {
+        "start": "Siomai",
+        "target": "Gunung Rinjani",
+        "startGroup": "makanan",
+        "targetGroup": "alam",
+        "inbound": 473
+      },
+      {
+        "start": "Padma raksasa",
+        "target": "Mesir Kuno",
+        "startGroup": "alam",
+        "targetGroup": "sejarah",
+        "inbound": 1194
+      },
+      {
+        "start": "Anime",
+        "target": "Liga Utama Inggris",
+        "startGroup": "budaya",
+        "targetGroup": "olahraga",
+        "inbound": 1428
+      },
+      {
+        "start": "Tenis meja",
+        "target": "Gunung Kelimutu",
+        "startGroup": "olahraga",
+        "targetGroup": "geografi",
+        "inbound": 389
+      },
+      {
+        "start": "Viking",
+        "target": "Danau Toba",
+        "startGroup": "sejarah",
+        "targetGroup": "alam",
+        "inbound": 766
+      },
+      {
+        "start": "MRT Jakarta",
+        "target": "Siomai",
+        "startGroup": "teknologi",
+        "targetGroup": "makanan",
+        "inbound": 554
+      },
+      {
+        "start": "Kota Surabaya",
+        "target": "Panda raksasa",
+        "startGroup": "geografi",
+        "targetGroup": "alam",
+        "inbound": 313
+      },
+      {
+        "start": "Sambal",
+        "target": "Gunung Bromo",
+        "startGroup": "makanan",
+        "targetGroup": "alam",
+        "inbound": 551
+      },
+      {
+        "start": "Pulau Belitung",
+        "target": "Pesawat terbang",
+        "startGroup": "geografi",
+        "targetGroup": "teknologi",
+        "inbound": 844
+      },
+      {
+        "start": "Robot",
+        "target": "Komputer",
+        "startGroup": "teknologi",
+        "targetGroup": "teknologi",
+        "inbound": 1470
+      },
+      {
+        "start": "Kalkulus",
+        "target": "Google",
+        "startGroup": "sains",
+        "targetGroup": "teknologi",
+        "inbound": 1482
+      },
+      {
+        "start": "Mesir Kuno",
+        "target": "Viking",
+        "startGroup": "sejarah",
+        "targetGroup": "sejarah",
+        "inbound": 350
+      },
+      {
+        "start": "Taman Mini Indonesia Indah",
+        "target": "Internet",
+        "startGroup": "budaya",
+        "targetGroup": "teknologi",
+        "inbound": 1992
+      },
+      {
+        "start": "Tokyo",
+        "target": "Golf",
+        "startGroup": "geografi",
+        "targetGroup": "olahraga",
+        "inbound": 309
+      },
+      {
+        "start": "Ki Hadjar Dewantara",
+        "target": "Kota Malang",
+        "startGroup": "tokoh",
+        "targetGroup": "geografi",
+        "inbound": 1834
+      },
+      {
+        "start": "Ki Hadjar Dewantara",
+        "target": "Opor ayam",
+        "startGroup": "tokoh",
+        "targetGroup": "makanan",
+        "inbound": 565
+      },
+      {
+        "start": "Keroncong",
+        "target": "Bakso",
+        "startGroup": "budaya",
+        "targetGroup": "makanan",
+        "inbound": 721
+      },
+      {
+        "start": "Kupu-kupu",
+        "target": "Harry Potter",
+        "startGroup": "alam",
+        "targetGroup": "budaya",
+        "inbound": 312
+      },
+      {
+        "start": "Kota Surabaya",
+        "target": "Keris",
+        "startGroup": "geografi",
+        "targetGroup": "budaya",
+        "inbound": 678
+      },
+      {
+        "start": "Si Unyil",
+        "target": "Internet",
+        "startGroup": "budaya",
+        "targetGroup": "teknologi",
+        "inbound": 1992
+      },
+      {
+        "start": "Taman Mini Indonesia Indah",
+        "target": "Kelapa",
+        "startGroup": "budaya",
+        "targetGroup": "makanan",
+        "inbound": 1210
+      },
+      {
+        "start": "Apollo 11",
+        "target": "Bakso",
+        "startGroup": "sejarah",
+        "targetGroup": "makanan",
+        "inbound": 721
+      },
+      {
+        "start": "Listrik",
+        "target": "Revolusi Industri",
+        "startGroup": "sains",
+        "targetGroup": "sejarah",
+        "inbound": 650
+      },
+      {
+        "start": "Lampu pijar",
+        "target": "Catur",
+        "startGroup": "teknologi",
+        "targetGroup": "olahraga",
+        "inbound": 432
+      },
+      {
+        "start": "Galileo Galilei",
+        "target": "Jalur Sutra",
+        "startGroup": "tokoh",
+        "targetGroup": "sejarah",
+        "inbound": 357
+      },
+      {
+        "start": "Kota Tua Jakarta",
+        "target": "Coto makassar",
+        "startGroup": "geografi",
+        "targetGroup": "makanan",
+        "inbound": 542
+      },
+      {
+        "start": "Kanguru",
+        "target": "Taekwondo",
+        "startGroup": "alam",
+        "targetGroup": "olahraga",
+        "inbound": 532
+      },
+      {
+        "start": "WhatsApp",
+        "target": "Tenis meja",
+        "startGroup": "teknologi",
+        "targetGroup": "olahraga",
+        "inbound": 1213
+      },
+      {
+        "start": "Pelangi",
+        "target": "Martabak",
+        "startGroup": "sains",
+        "targetGroup": "makanan",
+        "inbound": 587
+      },
+      {
+        "start": "Proklamasi Kemerdekaan Indonesia",
+        "target": "The Beatles",
+        "startGroup": "sejarah",
+        "targetGroup": "budaya",
+        "inbound": 795
+      },
+      {
+        "start": "Bulan",
+        "target": "Ki Hadjar Dewantara",
+        "startGroup": "sains",
+        "targetGroup": "tokoh",
+        "inbound": 410
+      },
+      {
+        "start": "Sistem Pemosisi Global",
+        "target": "Panda raksasa",
+        "startGroup": "teknologi",
+        "targetGroup": "alam",
+        "inbound": 313
+      },
+      {
+        "start": "Bola voli",
+        "target": "Tempe",
+        "startGroup": "olahraga",
+        "targetGroup": "makanan",
+        "inbound": 717
+      },
+      {
+        "start": "Cut Nyak Dhien",
+        "target": "Internet",
+        "startGroup": "tokoh",
+        "targetGroup": "teknologi",
+        "inbound": 1992
+      },
+      {
+        "start": "Viking",
+        "target": "Renaisans",
+        "startGroup": "sejarah",
+        "targetGroup": "sejarah",
+        "inbound": 749
+      },
+      {
+        "start": "Dataran tinggi Dieng",
+        "target": "Fotosintesis",
+        "startGroup": "geografi",
+        "targetGroup": "sains",
+        "inbound": 491
+      },
+      {
+        "start": "Teh",
+        "target": "Atom",
+        "startGroup": "makanan",
+        "targetGroup": "sains",
+        "inbound": 742
+      },
+      {
+        "start": "Affandi",
+        "target": "Tumpeng",
+        "startGroup": "tokoh",
+        "targetGroup": "makanan",
+        "inbound": 722
+      },
+      {
+        "start": "Komputer",
+        "target": "Terumbu karang",
+        "startGroup": "teknologi",
+        "targetGroup": "alam",
+        "inbound": 656
+      },
+      {
+        "start": "Mohammad Hatta",
+        "target": "Rawon",
+        "startGroup": "tokoh",
+        "targetGroup": "makanan",
+        "inbound": 574
+      },
+      {
+        "start": "Kota Surabaya",
+        "target": "Durian",
+        "startGroup": "geografi",
+        "targetGroup": "makanan",
+        "inbound": 344
+      },
+      {
+        "start": "Tahu",
+        "target": "Android (sistem operasi)",
+        "startGroup": "makanan",
+        "targetGroup": "teknologi",
+        "inbound": 1245
+      },
+      {
+        "start": "Bilangan prima",
+        "target": "Kota Bogor",
+        "startGroup": "sains",
+        "targetGroup": "geografi",
+        "inbound": 1753
+      },
+      {
+        "start": "Catur",
+        "target": "Viking",
+        "startGroup": "olahraga",
+        "targetGroup": "sejarah",
+        "inbound": 350
+      },
+      {
+        "start": "Pulau Komodo",
+        "target": "Sepeda motor",
+        "startGroup": "geografi",
+        "targetGroup": "teknologi",
+        "inbound": 567
+      },
+      {
+        "start": "Sriwijaya",
+        "target": "Gamelan",
+        "startGroup": "sejarah",
+        "targetGroup": "budaya",
+        "inbound": 645
+      },
+      {
+        "start": "Kebaya",
+        "target": "Kopi",
+        "startGroup": "budaya",
+        "targetGroup": "makanan",
+        "inbound": 1496
+      },
+      {
+        "start": "B. J. Habibie",
+        "target": "Rendang",
+        "startGroup": "tokoh",
+        "targetGroup": "makanan",
+        "inbound": 667
+      },
+      {
+        "start": "Mars",
+        "target": "Jaipongan",
+        "startGroup": "sains",
+        "targetGroup": "budaya",
+        "inbound": 305
+      },
+      {
+        "start": "Gunung Bromo",
+        "target": "Batik",
+        "startGroup": "alam",
+        "targetGroup": "budaya",
+        "inbound": 607
+      },
+      {
+        "start": "Lampu pijar",
+        "target": "Mahabharata",
+        "startGroup": "teknologi",
+        "targetGroup": "budaya",
+        "inbound": 907
+      },
+      {
+        "start": "Viking",
+        "target": "Kota Bogor",
+        "startGroup": "sejarah",
+        "targetGroup": "geografi",
+        "inbound": 1753
+      },
+      {
+        "start": "Pulau Komodo",
+        "target": "Radio",
+        "startGroup": "geografi",
+        "targetGroup": "teknologi",
+        "inbound": 1036
+      },
+      {
+        "start": "Puncak Jaya",
+        "target": "Dangdut",
+        "startGroup": "geografi",
+        "targetGroup": "budaya",
+        "inbound": 1031
+      },
+      {
+        "start": "Jepang",
+        "target": "Gunung Merapi",
+        "startGroup": "geografi",
+        "targetGroup": "alam",
+        "inbound": 757
+      },
+      {
+        "start": "Paris",
+        "target": "Cahaya",
+        "startGroup": "geografi",
+        "targetGroup": "sains",
+        "inbound": 547
+      },
+      {
+        "start": "Pesta Olahraga Asia",
+        "target": "Kota Bukittinggi",
+        "startGroup": "olahraga",
+        "targetGroup": "geografi",
+        "inbound": 680
+      },
+      {
+        "start": "Pesta Olahraga Asia",
+        "target": "Jalur Sutra",
+        "startGroup": "olahraga",
+        "targetGroup": "sejarah",
+        "inbound": 357
+      },
+      {
+        "start": "Machu Picchu",
+        "target": "Kartini",
+        "startGroup": "sejarah",
+        "targetGroup": "tokoh",
+        "inbound": 373
+      },
+      {
+        "start": "Kecerdasan buatan",
+        "target": "Isaac Newton",
+        "startGroup": "teknologi",
+        "targetGroup": "tokoh",
+        "inbound": 385
+      },
+      {
+        "start": "Terumbu karang",
+        "target": "Batik",
+        "startGroup": "alam",
+        "targetGroup": "budaya",
+        "inbound": 607
+      },
+      {
+        "start": "KRL Commuter Line",
+        "target": "Martabak",
+        "startGroup": "teknologi",
+        "targetGroup": "makanan",
+        "inbound": 587
+      },
+      {
+        "start": "MRT Jakarta",
+        "target": "Gitar",
+        "startGroup": "teknologi",
+        "targetGroup": "budaya",
+        "inbound": 1704
+      },
+      {
+        "start": "Antarktika",
+        "target": "Komet",
+        "startGroup": "geografi",
+        "targetGroup": "sains",
+        "inbound": 338
+      },
+      {
+        "start": "Thailand",
+        "target": "Gunung Bromo",
+        "startGroup": "geografi",
+        "targetGroup": "alam",
+        "inbound": 551
+      },
+      {
+        "start": "Tarumanagara",
+        "target": "Klepon",
+        "startGroup": "sejarah",
+        "targetGroup": "makanan",
+        "inbound": 610
+      },
+      {
+        "start": "Bika Ambon",
+        "target": "Durian",
+        "startGroup": "makanan",
+        "targetGroup": "makanan",
+        "inbound": 344
+      },
+      {
+        "start": "Pulau Komodo",
+        "target": "Bola voli",
+        "startGroup": "geografi",
+        "targetGroup": "olahraga",
+        "inbound": 690
+      },
+      {
+        "start": "Gunung Bromo",
+        "target": "Wi-Fi",
+        "startGroup": "alam",
+        "targetGroup": "teknologi",
+        "inbound": 438
+      },
+      {
+        "start": "Piano",
+        "target": "Kota Malang",
+        "startGroup": "budaya",
+        "targetGroup": "geografi",
+        "inbound": 1834
+      },
+      {
+        "start": "Kelapa",
+        "target": "Sepeda motor",
+        "startGroup": "makanan",
+        "targetGroup": "teknologi",
+        "inbound": 567
+      },
+      {
+        "start": "Tumpeng",
+        "target": "Kecerdasan buatan",
+        "startGroup": "makanan",
+        "targetGroup": "teknologi",
+        "inbound": 1088
+      },
+      {
+        "start": "Laskar Pelangi (novel)",
+        "target": "Bulan",
+        "startGroup": "budaya",
+        "targetGroup": "sains",
+        "inbound": 1075
+      },
+      {
+        "start": "Lionel Messi",
+        "target": "Mesir Kuno",
+        "startGroup": "tokoh",
+        "targetGroup": "sejarah",
+        "inbound": 1194
+      },
+      {
+        "start": "Tembok Besar Tiongkok",
+        "target": "Tumpeng",
+        "startGroup": "sejarah",
+        "targetGroup": "makanan",
+        "inbound": 722
+      },
+      {
+        "start": "Soto",
+        "target": "Batik",
+        "startGroup": "makanan",
+        "targetGroup": "budaya",
+        "inbound": 607
+      },
+      {
+        "start": "Selancar",
+        "target": "Komet",
+        "startGroup": "olahraga",
+        "targetGroup": "sains",
+        "inbound": 338
+      },
+      {
+        "start": "Kota Surabaya",
+        "target": "Keju",
+        "startGroup": "geografi",
+        "targetGroup": "makanan",
+        "inbound": 651
+      },
+      {
+        "start": "Mangga",
+        "target": "Taekwondo",
+        "startGroup": "makanan",
+        "targetGroup": "olahraga",
+        "inbound": 532
+      },
+      {
+        "start": "Tinju",
+        "target": "Kecak",
+        "startGroup": "olahraga",
+        "targetGroup": "budaya",
+        "inbound": 308
+      },
+      {
+        "start": "Sepak takraw",
+        "target": "Bambu",
+        "startGroup": "olahraga",
+        "targetGroup": "alam",
+        "inbound": 929
+      },
+      {
+        "start": "Konferensi Asia–Afrika",
+        "target": "Pesawat terbang",
+        "startGroup": "sejarah",
+        "targetGroup": "teknologi",
+        "inbound": 844
+      },
+      {
+        "start": "Danau Toba",
+        "target": "Robot",
+        "startGroup": "alam",
+        "targetGroup": "teknologi",
+        "inbound": 330
+      },
+      {
+        "start": "Italia",
+        "target": "Ponsel cerdas",
+        "startGroup": "geografi",
+        "targetGroup": "teknologi",
+        "inbound": 335
+      },
+      {
+        "start": "Michael Jackson",
+        "target": "Laut Jawa",
+        "startGroup": "tokoh",
+        "targetGroup": "geografi",
+        "inbound": 804
+      },
+      {
+        "start": "Gajah Mada",
+        "target": "Internet",
+        "startGroup": "tokoh",
+        "targetGroup": "teknologi",
+        "inbound": 1992
+      },
+      {
+        "start": "Oksigen",
+        "target": "Martabak",
+        "startGroup": "sains",
+        "targetGroup": "makanan",
+        "inbound": 587
+      },
+      {
+        "start": "Gado-gado",
+        "target": "Bahasa Sunda",
+        "startGroup": "makanan",
+        "targetGroup": "budaya",
+        "inbound": 1758
+      },
+      {
+        "start": "Pinisi",
+        "target": "Rendang",
+        "startGroup": "budaya",
+        "targetGroup": "makanan",
+        "inbound": 667
+      },
+      {
+        "start": "Jati",
+        "target": "Televisi",
+        "startGroup": "alam",
+        "targetGroup": "teknologi",
+        "inbound": 1918
+      },
+      {
+        "start": "Tarumanagara",
+        "target": "Gravitasi",
+        "startGroup": "sejarah",
+        "targetGroup": "sains",
+        "inbound": 491
+      },
+      {
+        "start": "Leonardo da Vinci",
+        "target": "Pisang",
+        "startGroup": "tokoh",
+        "targetGroup": "makanan",
+        "inbound": 588
+      },
+      {
+        "start": "Sungai Nil",
+        "target": "Keju",
+        "startGroup": "geografi",
+        "targetGroup": "makanan",
+        "inbound": 651
+      },
+      {
+        "start": "Olimpiade",
+        "target": "Coto makassar",
+        "startGroup": "olahraga",
+        "targetGroup": "makanan",
+        "inbound": 542
+      },
+      {
+        "start": "Kantong semar",
+        "target": "Bluetooth",
+        "startGroup": "alam",
+        "targetGroup": "teknologi",
+        "inbound": 336
+      },
+      {
+        "start": "Baterai listrik",
+        "target": "Mobil",
+        "startGroup": "teknologi",
+        "targetGroup": "teknologi",
+        "inbound": 1041
+      },
+      {
+        "start": "Ramayana",
+        "target": "Gado-gado",
+        "startGroup": "budaya",
+        "targetGroup": "makanan",
+        "inbound": 577
+      },
+      {
+        "start": "Kecerdasan buatan",
+        "target": "Danau Toba",
+        "startGroup": "teknologi",
+        "targetGroup": "alam",
+        "inbound": 766
+      },
+      {
+        "start": "Mesin uap",
+        "target": "Danau Toba",
+        "startGroup": "teknologi",
+        "targetGroup": "alam",
+        "inbound": 766
+      },
+      {
+        "start": "Gunung Bromo",
+        "target": "Mobil",
+        "startGroup": "alam",
+        "targetGroup": "teknologi",
+        "inbound": 1041
+      },
+      {
+        "start": "Mars",
+        "target": "Opor ayam",
+        "startGroup": "sains",
+        "targetGroup": "makanan",
+        "inbound": 565
+      },
+      {
+        "start": "Kebaya",
+        "target": "Android (sistem operasi)",
+        "startGroup": "budaya",
+        "targetGroup": "teknologi",
+        "inbound": 1245
+      },
+      {
+        "start": "Singasari",
+        "target": "JavaScript",
+        "startGroup": "sejarah",
+        "targetGroup": "teknologi",
+        "inbound": 328
+      },
+      {
+        "start": "Sepak bola",
+        "target": "Biologi",
+        "startGroup": "olahraga",
+        "targetGroup": "sains",
+        "inbound": 1956
+      },
+      {
+        "start": "Gunung Merapi",
+        "target": "Bima Sakti",
+        "startGroup": "alam",
+        "targetGroup": "sains",
+        "inbound": 403
+      },
+      {
+        "start": "Tongkonan",
+        "target": "Tempe",
+        "startGroup": "budaya",
+        "targetGroup": "makanan",
+        "inbound": 717
+      },
+      {
+        "start": "Gunung Kelimutu",
+        "target": "Gitar",
+        "startGroup": "geografi",
+        "targetGroup": "budaya",
+        "inbound": 1704
+      },
+      {
+        "start": "Jembatan Nasional Suramadu",
+        "target": "Krakatau",
+        "startGroup": "teknologi",
+        "targetGroup": "alam",
+        "inbound": 478
+      },
+      {
+        "start": "Pantun",
+        "target": "Tenis",
+        "startGroup": "budaya",
+        "targetGroup": "olahraga",
+        "inbound": 1118
+      },
+      {
+        "start": "Mohammad Hatta",
+        "target": "Wayang",
+        "startGroup": "tokoh",
+        "targetGroup": "budaya",
+        "inbound": 667
+      },
+      {
+        "start": "Selat Sunda",
+        "target": "Kota Malang",
+        "startGroup": "geografi",
+        "targetGroup": "geografi",
+        "inbound": 1834
+      },
+      {
+        "start": "Karbon dioksida",
+        "target": "Tumpeng",
+        "startGroup": "sains",
+        "targetGroup": "makanan",
+        "inbound": 722
+      },
+      {
+        "start": "Maraton",
+        "target": "Gudeg",
+        "startGroup": "olahraga",
+        "targetGroup": "makanan",
+        "inbound": 663
+      },
+      {
+        "start": "Tarumanagara",
+        "target": "Gunung Rinjani",
+        "startGroup": "sejarah",
+        "targetGroup": "alam",
+        "inbound": 473
+      },
+      {
+        "start": "Linux",
+        "target": "Lumpia",
+        "startGroup": "teknologi",
+        "targetGroup": "makanan",
+        "inbound": 616
+      },
+      {
+        "start": "Kepulauan Maluku",
+        "target": "Satelit",
+        "startGroup": "geografi",
+        "targetGroup": "teknologi",
+        "inbound": 839
+      },
+      {
+        "start": "Tenis meja",
+        "target": "Komik",
+        "startGroup": "olahraga",
+        "targetGroup": "budaya",
+        "inbound": 416
+      },
+      {
+        "start": "Pulau Lombok",
+        "target": "Komik",
+        "startGroup": "geografi",
+        "targetGroup": "budaya",
+        "inbound": 416
+      },
+      {
+        "start": "Bahasa Inggris",
+        "target": "Mohammad Hatta",
+        "startGroup": "budaya",
+        "targetGroup": "tokoh",
+        "inbound": 891
+      },
+      {
+        "start": "Nikola Tesla",
+        "target": "Gudeg",
+        "startGroup": "tokoh",
+        "targetGroup": "makanan",
+        "inbound": 663
+      },
+      {
+        "start": "Charles Darwin",
+        "target": "Nasi goreng",
+        "startGroup": "tokoh",
+        "targetGroup": "makanan",
+        "inbound": 664
+      },
+      {
+        "start": "Klepon",
+        "target": "Proklamasi Kemerdekaan Indonesia",
+        "startGroup": "makanan",
+        "targetGroup": "sejarah",
+        "inbound": 1138
+      },
+      {
+        "start": "Anggrek",
+        "target": "Karate",
+        "startGroup": "alam",
+        "targetGroup": "olahraga",
+        "inbound": 524
+      },
+      {
+        "start": "Leonardo da Vinci",
+        "target": "Wayang kulit",
+        "startGroup": "tokoh",
+        "targetGroup": "budaya",
+        "inbound": 339
+      },
+      {
+        "start": "Teorema Pythagoras",
+        "target": "Jupiter",
+        "startGroup": "sains",
+        "targetGroup": "sains",
+        "inbound": 534
+      },
+      {
+        "start": "Panda raksasa",
+        "target": "Piala Dunia FIFA",
+        "startGroup": "alam",
+        "targetGroup": "olahraga",
+        "inbound": 1456
+      },
+      {
+        "start": "Liga Utama Inggris",
+        "target": "Michael Jackson",
+        "startGroup": "olahraga",
+        "targetGroup": "tokoh",
+        "inbound": 687
+      },
+      {
+        "start": "Konferensi Asia–Afrika",
+        "target": "Bulan",
+        "startGroup": "sejarah",
+        "targetGroup": "sains",
+        "inbound": 1075
+      },
+      {
+        "start": "Jembatan Nasional Suramadu",
+        "target": "Gunung Kelimutu",
+        "startGroup": "teknologi",
+        "targetGroup": "geografi",
+        "inbound": 389
+      },
+      {
+        "start": "Italia",
+        "target": "Google",
+        "startGroup": "geografi",
+        "targetGroup": "teknologi",
+        "inbound": 1482
+      },
+      {
+        "start": "Lionel Messi",
+        "target": "Harry Potter",
+        "startGroup": "tokoh",
+        "targetGroup": "budaya",
+        "inbound": 312
+      },
+      {
+        "start": "Museum Nasional Indonesia",
+        "target": "Tinju",
+        "startGroup": "budaya",
+        "targetGroup": "olahraga",
+        "inbound": 721
+      },
+      {
+        "start": "Mesir",
+        "target": "Piano",
+        "startGroup": "geografi",
+        "targetGroup": "budaya",
+        "inbound": 1315
+      },
+      {
+        "start": "Panel surya",
+        "target": "Robot",
+        "startGroup": "teknologi",
+        "targetGroup": "teknologi",
+        "inbound": 330
+      },
+      {
+        "start": "Brasil",
+        "target": "Danau Toba",
+        "startGroup": "geografi",
+        "targetGroup": "alam",
+        "inbound": 766
       }
     ],
     "hard": [
@@ -698,6 +2896,13 @@
         "startGroup": "sejarah",
         "targetGroup": "budaya",
         "inbound": 135
+      },
+      {
+        "start": "Kecap",
+        "target": "Bilangan prima",
+        "startGroup": "makanan",
+        "targetGroup": "sains",
+        "inbound": 246
       },
       {
         "start": "Soto",
@@ -845,6 +3050,1119 @@
         "startGroup": "geografi",
         "targetGroup": "sejarah",
         "inbound": 151
+      },
+      {
+        "start": "Bakso",
+        "target": "Bilangan prima",
+        "startGroup": "makanan",
+        "targetGroup": "sains",
+        "inbound": 246
+      },
+      {
+        "start": "Tembok Besar Tiongkok",
+        "target": "Rumah Gadang",
+        "startGroup": "sejarah",
+        "targetGroup": "budaya",
+        "inbound": 171
+      },
+      {
+        "start": "Revolusi Industri",
+        "target": "Panjat tebing",
+        "startGroup": "sejarah",
+        "targetGroup": "olahraga",
+        "inbound": 104
+      },
+      {
+        "start": "Bunga matahari",
+        "target": "Konferensi Asia–Afrika",
+        "startGroup": "alam",
+        "targetGroup": "sejarah",
+        "inbound": 228
+      },
+      {
+        "start": "YouTube",
+        "target": "Berenang",
+        "startGroup": "teknologi",
+        "targetGroup": "olahraga",
+        "inbound": 167
+      },
+      {
+        "start": "Panda raksasa",
+        "target": "Apollo 11",
+        "startGroup": "alam",
+        "targetGroup": "sejarah",
+        "inbound": 151
+      },
+      {
+        "start": "Gunung Merapi",
+        "target": "Taman Nasional Komodo",
+        "startGroup": "alam",
+        "targetGroup": "alam",
+        "inbound": 140
+      },
+      {
+        "start": "Tembok Besar Tiongkok",
+        "target": "Monumen Nasional",
+        "startGroup": "sejarah",
+        "targetGroup": "geografi",
+        "inbound": 299
+      },
+      {
+        "start": "Mesin cetak",
+        "target": "Panahan",
+        "startGroup": "teknologi",
+        "targetGroup": "olahraga",
+        "inbound": 273
+      },
+      {
+        "start": "Bunga matahari",
+        "target": "Chairil Anwar",
+        "startGroup": "alam",
+        "targetGroup": "tokoh",
+        "inbound": 94
+      },
+      {
+        "start": "Kota Bukittinggi",
+        "target": "Tongkonan",
+        "startGroup": "geografi",
+        "targetGroup": "budaya",
+        "inbound": 99
+      },
+      {
+        "start": "Lubang hitam",
+        "target": "Cenderawasih",
+        "startGroup": "sains",
+        "targetGroup": "alam",
+        "inbound": 73
+      },
+      {
+        "start": "Sushi",
+        "target": "Penguin",
+        "startGroup": "makanan",
+        "targetGroup": "alam",
+        "inbound": 126
+      },
+      {
+        "start": "Soekarno",
+        "target": "Singasari",
+        "startGroup": "tokoh",
+        "targetGroup": "sejarah",
+        "inbound": 292
+      },
+      {
+        "start": "Kota Medan",
+        "target": "Sistem Pemosisi Global",
+        "startGroup": "geografi",
+        "targetGroup": "teknologi",
+        "inbound": 157
+      },
+      {
+        "start": "Formula Satu",
+        "target": "Piza",
+        "startGroup": "olahraga",
+        "targetGroup": "makanan",
+        "inbound": 87
+      },
+      {
+        "start": "Surel",
+        "target": "Pablo Picasso",
+        "startGroup": "teknologi",
+        "targetGroup": "tokoh",
+        "inbound": 157
+      },
+      {
+        "start": "Pramoedya Ananta Toer",
+        "target": "Jembatan Nasional Suramadu",
+        "startGroup": "tokoh",
+        "targetGroup": "teknologi",
+        "inbound": 134
+      },
+      {
+        "start": "Thailand",
+        "target": "Dodol",
+        "startGroup": "geografi",
+        "targetGroup": "makanan",
+        "inbound": 118
+      },
+      {
+        "start": "Wikipedia",
+        "target": "Sushi",
+        "startGroup": "teknologi",
+        "targetGroup": "makanan",
+        "inbound": 112
+      },
+      {
+        "start": "Kota Medan",
+        "target": "Kalkulus",
+        "startGroup": "geografi",
+        "targetGroup": "sains",
+        "inbound": 261
+      },
+      {
+        "start": "Orang utan",
+        "target": "Bilangan prima",
+        "startGroup": "alam",
+        "targetGroup": "sains",
+        "inbound": 246
+      },
+      {
+        "start": "Charlie Chaplin",
+        "target": "Lumba-lumba",
+        "startGroup": "tokoh",
+        "targetGroup": "alam",
+        "inbound": 290
+      },
+      {
+        "start": "Gerhana matahari",
+        "target": "Maraton",
+        "startGroup": "sains",
+        "targetGroup": "olahraga",
+        "inbound": 108
+      },
+      {
+        "start": "Bahasa Indonesia",
+        "target": "Gunung Everest",
+        "startGroup": "budaya",
+        "targetGroup": "geografi",
+        "inbound": 202
+      },
+      {
+        "start": "Kalimantan",
+        "target": "Kantong semar",
+        "startGroup": "geografi",
+        "targetGroup": "alam",
+        "inbound": 169
+      },
+      {
+        "start": "Karbon dioksida",
+        "target": "Komodo",
+        "startGroup": "sains",
+        "targetGroup": "alam",
+        "inbound": 97
+      },
+      {
+        "start": "Opor ayam",
+        "target": "Ludwig van Beethoven",
+        "startGroup": "makanan",
+        "targetGroup": "tokoh",
+        "inbound": 241
+      },
+      {
+        "start": "Telepon genggam",
+        "target": "Susi Susanti",
+        "startGroup": "teknologi",
+        "targetGroup": "tokoh",
+        "inbound": 127
+      },
+      {
+        "start": "Dataran tinggi Dieng",
+        "target": "Kota Tua Jakarta",
+        "startGroup": "geografi",
+        "targetGroup": "geografi",
+        "inbound": 264
+      },
+      {
+        "start": "Jaipongan",
+        "target": "Kantong semar",
+        "startGroup": "budaya",
+        "targetGroup": "alam",
+        "inbound": 169
+      },
+      {
+        "start": "Kota Bogor",
+        "target": "Lubang hitam",
+        "startGroup": "geografi",
+        "targetGroup": "sains",
+        "inbound": 241
+      },
+      {
+        "start": "Maraton",
+        "target": "Stonehenge",
+        "startGroup": "olahraga",
+        "targetGroup": "sejarah",
+        "inbound": 62
+      },
+      {
+        "start": "Gamelan",
+        "target": "Sistem Pemosisi Global",
+        "startGroup": "budaya",
+        "targetGroup": "teknologi",
+        "inbound": 157
+      },
+      {
+        "start": "Viking",
+        "target": "Maraton",
+        "startGroup": "sejarah",
+        "targetGroup": "olahraga",
+        "inbound": 108
+      },
+      {
+        "start": "Konferensi Asia–Afrika",
+        "target": "Surel",
+        "startGroup": "sejarah",
+        "targetGroup": "teknologi",
+        "inbound": 167
+      },
+      {
+        "start": "MRT Jakarta",
+        "target": "Bika Ambon",
+        "startGroup": "teknologi",
+        "targetGroup": "makanan",
+        "inbound": 52
+      },
+      {
+        "start": "Ponsel cerdas",
+        "target": "Anoa",
+        "startGroup": "teknologi",
+        "targetGroup": "alam",
+        "inbound": 198
+      },
+      {
+        "start": "Lubang hitam",
+        "target": "Piza",
+        "startGroup": "sains",
+        "targetGroup": "makanan",
+        "inbound": 87
+      },
+      {
+        "start": "Thailand",
+        "target": "Pulau Belitung",
+        "startGroup": "geografi",
+        "targetGroup": "geografi",
+        "inbound": 119
+      },
+      {
+        "start": "Penyu hijau",
+        "target": "Piza",
+        "startGroup": "alam",
+        "targetGroup": "makanan",
+        "inbound": 87
+      },
+      {
+        "start": "Robot",
+        "target": "Apollo 11",
+        "startGroup": "teknologi",
+        "targetGroup": "sejarah",
+        "inbound": 151
+      },
+      {
+        "start": "Piala Thomas",
+        "target": "Konferensi Asia–Afrika",
+        "startGroup": "olahraga",
+        "targetGroup": "sejarah",
+        "inbound": 228
+      },
+      {
+        "start": "Kue lapis",
+        "target": "Lumba-lumba",
+        "startGroup": "makanan",
+        "targetGroup": "alam",
+        "inbound": 290
+      },
+      {
+        "start": "Tarsius (genus)",
+        "target": "Steve Jobs",
+        "startGroup": "alam",
+        "targetGroup": "tokoh",
+        "inbound": 230
+      },
+      {
+        "start": "Pulau Lombok",
+        "target": "Hutan hujan tropika",
+        "startGroup": "geografi",
+        "targetGroup": "alam",
+        "inbound": 187
+      },
+      {
+        "start": "Radio",
+        "target": "Konferensi Asia–Afrika",
+        "startGroup": "teknologi",
+        "targetGroup": "sejarah",
+        "inbound": 228
+      },
+      {
+        "start": "Komputer",
+        "target": "Jembatan Nasional Suramadu",
+        "startGroup": "teknologi",
+        "targetGroup": "teknologi",
+        "inbound": 134
+      },
+      {
+        "start": "Android (sistem operasi)",
+        "target": "Hutan hujan tropika",
+        "startGroup": "teknologi",
+        "targetGroup": "alam",
+        "inbound": 187
+      },
+      {
+        "start": "Jati",
+        "target": "Monumen Nasional",
+        "startGroup": "alam",
+        "targetGroup": "geografi",
+        "inbound": 299
+      },
+      {
+        "start": "Gunung Everest",
+        "target": "Chairil Anwar",
+        "startGroup": "geografi",
+        "targetGroup": "tokoh",
+        "inbound": 94
+      },
+      {
+        "start": "Wayang kulit",
+        "target": "Kecap",
+        "startGroup": "budaya",
+        "targetGroup": "makanan",
+        "inbound": 155
+      },
+      {
+        "start": "Kota Bogor",
+        "target": "Kebaya",
+        "startGroup": "geografi",
+        "targetGroup": "budaya",
+        "inbound": 127
+      },
+      {
+        "start": "Sushi",
+        "target": "Mesin cetak",
+        "startGroup": "makanan",
+        "targetGroup": "teknologi",
+        "inbound": 117
+      },
+      {
+        "start": "Piramida Agung Giza",
+        "target": "Cenderawasih",
+        "startGroup": "sejarah",
+        "targetGroup": "alam",
+        "inbound": 73
+      },
+      {
+        "start": "Gado-gado",
+        "target": "KRL Commuter Line",
+        "startGroup": "makanan",
+        "targetGroup": "teknologi",
+        "inbound": 290
+      },
+      {
+        "start": "Bola basket",
+        "target": "Lampu pijar",
+        "startGroup": "olahraga",
+        "targetGroup": "teknologi",
+        "inbound": 120
+      },
+      {
+        "start": "Apollo 11",
+        "target": "Kolintang",
+        "startGroup": "sejarah",
+        "targetGroup": "budaya",
+        "inbound": 71
+      },
+      {
+        "start": "Kota Tua Jakarta",
+        "target": "Rumah Gadang",
+        "startGroup": "geografi",
+        "targetGroup": "budaya",
+        "inbound": 171
+      },
+      {
+        "start": "Star Wars",
+        "target": "Jembatan Nasional Suramadu",
+        "startGroup": "budaya",
+        "targetGroup": "teknologi",
+        "inbound": 134
+      },
+      {
+        "start": "Galileo Galilei",
+        "target": "Wage Rudolf Soepratman",
+        "startGroup": "tokoh",
+        "targetGroup": "tokoh",
+        "inbound": 287
+      },
+      {
+        "start": "JavaScript",
+        "target": "Ludwig van Beethoven",
+        "startGroup": "teknologi",
+        "targetGroup": "tokoh",
+        "inbound": 241
+      },
+      {
+        "start": "Biologi",
+        "target": "Pantun",
+        "startGroup": "sains",
+        "targetGroup": "budaya",
+        "inbound": 155
+      },
+      {
+        "start": "Bima Sakti",
+        "target": "Badak jawa",
+        "startGroup": "sains",
+        "targetGroup": "alam",
+        "inbound": 59
+      },
+      {
+        "start": "Keroncong",
+        "target": "Kecap",
+        "startGroup": "budaya",
+        "targetGroup": "makanan",
+        "inbound": 155
+      },
+      {
+        "start": "Saturnus",
+        "target": "Sistem Pemosisi Global",
+        "startGroup": "sains",
+        "targetGroup": "teknologi",
+        "inbound": 157
+      },
+      {
+        "start": "Gamelan",
+        "target": "Komodo",
+        "startGroup": "budaya",
+        "targetGroup": "alam",
+        "inbound": 97
+      },
+      {
+        "start": "Bola voli",
+        "target": "Pinisi",
+        "startGroup": "olahraga",
+        "targetGroup": "budaya",
+        "inbound": 135
+      },
+      {
+        "start": "Golf",
+        "target": "Monumen Nasional",
+        "startGroup": "olahraga",
+        "targetGroup": "geografi",
+        "inbound": 299
+      },
+      {
+        "start": "Sungai Nil",
+        "target": "Cenderawasih",
+        "startGroup": "geografi",
+        "targetGroup": "alam",
+        "inbound": 73
+      },
+      {
+        "start": "Wolfgang Amadeus Mozart",
+        "target": "Pantun",
+        "startGroup": "tokoh",
+        "targetGroup": "budaya",
+        "inbound": 155
+      },
+      {
+        "start": "Lumpia",
+        "target": "Cenderawasih",
+        "startGroup": "makanan",
+        "targetGroup": "alam",
+        "inbound": 73
+      },
+      {
+        "start": "Keroncong",
+        "target": "Tari Pendet",
+        "startGroup": "budaya",
+        "targetGroup": "budaya",
+        "inbound": 273
+      },
+      {
+        "start": "Taman Nasional Ujung Kulon",
+        "target": "Tari Pendet",
+        "startGroup": "alam",
+        "targetGroup": "budaya",
+        "inbound": 273
+      },
+      {
+        "start": "Krakatau",
+        "target": "Leonardo da Vinci",
+        "startGroup": "alam",
+        "targetGroup": "tokoh",
+        "inbound": 233
+      },
+      {
+        "start": "Komodo",
+        "target": "Stonehenge",
+        "startGroup": "alam",
+        "targetGroup": "sejarah",
+        "inbound": 62
+      },
+      {
+        "start": "Italia",
+        "target": "Lubang hitam",
+        "startGroup": "geografi",
+        "targetGroup": "sains",
+        "inbound": 241
+      },
+      {
+        "start": "Sulawesi",
+        "target": "Kolintang",
+        "startGroup": "geografi",
+        "targetGroup": "budaya",
+        "inbound": 71
+      },
+      {
+        "start": "Laut Jawa",
+        "target": "Anggrek",
+        "startGroup": "geografi",
+        "targetGroup": "alam",
+        "inbound": 298
+      },
+      {
+        "start": "YouTube",
+        "target": "Sasando",
+        "startGroup": "teknologi",
+        "targetGroup": "budaya",
+        "inbound": 71
+      },
+      {
+        "start": "Pesta Olahraga Asia",
+        "target": "Paus biru",
+        "startGroup": "olahraga",
+        "targetGroup": "alam",
+        "inbound": 136
+      },
+      {
+        "start": "Nikola Tesla",
+        "target": "Pinisi",
+        "startGroup": "tokoh",
+        "targetGroup": "budaya",
+        "inbound": 135
+      },
+      {
+        "start": "Berenang",
+        "target": "Mesin uap",
+        "startGroup": "olahraga",
+        "targetGroup": "teknologi",
+        "inbound": 193
+      },
+      {
+        "start": "Rendang",
+        "target": "Paus biru",
+        "startGroup": "makanan",
+        "targetGroup": "alam",
+        "inbound": 136
+      },
+      {
+        "start": "Benteng Rotterdam",
+        "target": "Bunga matahari",
+        "startGroup": "sejarah",
+        "targetGroup": "alam",
+        "inbound": 135
+      },
+      {
+        "start": "Penyu hijau",
+        "target": "Pulau Belitung",
+        "startGroup": "alam",
+        "targetGroup": "geografi",
+        "inbound": 119
+      },
+      {
+        "start": "Dataran tinggi Dieng",
+        "target": "Vincent van Gogh",
+        "startGroup": "geografi",
+        "targetGroup": "tokoh",
+        "inbound": 223
+      },
+      {
+        "start": "Golf",
+        "target": "Pelangi",
+        "startGroup": "olahraga",
+        "targetGroup": "sains",
+        "inbound": 92
+      },
+      {
+        "start": "Sulawesi",
+        "target": "Susi Susanti",
+        "startGroup": "geografi",
+        "targetGroup": "tokoh",
+        "inbound": 127
+      },
+      {
+        "start": "Kupu-kupu",
+        "target": "Bilangan prima",
+        "startGroup": "alam",
+        "targetGroup": "sains",
+        "inbound": 246
+      },
+      {
+        "start": "Piza",
+        "target": "Monumen Nasional",
+        "startGroup": "makanan",
+        "targetGroup": "geografi",
+        "inbound": 299
+      },
+      {
+        "start": "Cokelat",
+        "target": "Microsoft Excel",
+        "startGroup": "makanan",
+        "targetGroup": "teknologi",
+        "inbound": 107
+      },
+      {
+        "start": "Jalur Sutra",
+        "target": "Maraton",
+        "startGroup": "sejarah",
+        "targetGroup": "olahraga",
+        "inbound": 108
+      },
+      {
+        "start": "Satelit Palapa",
+        "target": "Konferensi Asia–Afrika",
+        "startGroup": "teknologi",
+        "targetGroup": "sejarah",
+        "inbound": 228
+      },
+      {
+        "start": "Krakatau",
+        "target": "Thomas Edison",
+        "startGroup": "alam",
+        "targetGroup": "tokoh",
+        "inbound": 131
+      },
+      {
+        "start": "Machu Picchu",
+        "target": "Nikola Tesla",
+        "startGroup": "sejarah",
+        "targetGroup": "tokoh",
+        "inbound": 141
+      },
+      {
+        "start": "Olimpiade",
+        "target": "Tari Pendet",
+        "startGroup": "olahraga",
+        "targetGroup": "budaya",
+        "inbound": 273
+      },
+      {
+        "start": "Microsoft Excel",
+        "target": "Kalkulator",
+        "startGroup": "teknologi",
+        "targetGroup": "teknologi",
+        "inbound": 67
+      },
+      {
+        "start": "Bahasa Inggris",
+        "target": "Rumah Gadang",
+        "startGroup": "budaya",
+        "targetGroup": "budaya",
+        "inbound": 171
+      },
+      {
+        "start": "Ludwig van Beethoven",
+        "target": "Piramida Agung Giza",
+        "startGroup": "tokoh",
+        "targetGroup": "sejarah",
+        "inbound": 67
+      },
+      {
+        "start": "Bilangan prima",
+        "target": "Sistem Pemosisi Global",
+        "startGroup": "sains",
+        "targetGroup": "teknologi",
+        "inbound": 157
+      },
+      {
+        "start": "Sepak takraw",
+        "target": "Dodol",
+        "startGroup": "olahraga",
+        "targetGroup": "makanan",
+        "inbound": 118
+      },
+      {
+        "start": "Kota Tua Jakarta",
+        "target": "Lumba-lumba",
+        "startGroup": "geografi",
+        "targetGroup": "alam",
+        "inbound": 290
+      },
+      {
+        "start": "Thomas Edison",
+        "target": "Tahu",
+        "startGroup": "tokoh",
+        "targetGroup": "makanan",
+        "inbound": 248
+      },
+      {
+        "start": "Kota Semarang",
+        "target": "Ubud",
+        "startGroup": "geografi",
+        "targetGroup": "geografi",
+        "inbound": 90
+      },
+      {
+        "start": "Kerupuk",
+        "target": "Badak jawa",
+        "startGroup": "makanan",
+        "targetGroup": "alam",
+        "inbound": 59
+      },
+      {
+        "start": "London",
+        "target": "Wage Rudolf Soepratman",
+        "startGroup": "geografi",
+        "targetGroup": "tokoh",
+        "inbound": 287
+      },
+      {
+        "start": "Mobil",
+        "target": "Mi instan",
+        "startGroup": "teknologi",
+        "targetGroup": "makanan",
+        "inbound": 102
+      },
+      {
+        "start": "Singapura",
+        "target": "Lumba-lumba",
+        "startGroup": "geografi",
+        "targetGroup": "alam",
+        "inbound": 290
+      },
+      {
+        "start": "Gurun Sahara",
+        "target": "Steve Jobs",
+        "startGroup": "geografi",
+        "targetGroup": "tokoh",
+        "inbound": 230
+      },
+      {
+        "start": "Kekaisaran Romawi",
+        "target": "Nikola Tesla",
+        "startGroup": "sejarah",
+        "targetGroup": "tokoh",
+        "inbound": 141
+      },
+      {
+        "start": "Pablo Picasso",
+        "target": "Steve Jobs",
+        "startGroup": "tokoh",
+        "targetGroup": "tokoh",
+        "inbound": 230
+      },
+      {
+        "start": "Sepak bola",
+        "target": "RMS Titanic",
+        "startGroup": "olahraga",
+        "targetGroup": "sejarah",
+        "inbound": 150
+      },
+      {
+        "start": "Atletik",
+        "target": "Susi Susanti",
+        "startGroup": "olahraga",
+        "targetGroup": "tokoh",
+        "inbound": 127
+      },
+      {
+        "start": "Sambal",
+        "target": "Lampu pijar",
+        "startGroup": "makanan",
+        "targetGroup": "teknologi",
+        "inbound": 120
+      },
+      {
+        "start": "Jalur Sutra",
+        "target": "Sasando",
+        "startGroup": "sejarah",
+        "targetGroup": "budaya",
+        "inbound": 71
+      },
+      {
+        "start": "Gunung Rinjani",
+        "target": "Songket",
+        "startGroup": "alam",
+        "targetGroup": "budaya",
+        "inbound": 153
+      },
+      {
+        "start": "Papeda",
+        "target": "Tembok Besar Tiongkok",
+        "startGroup": "makanan",
+        "targetGroup": "sejarah",
+        "inbound": 135
+      },
+      {
+        "start": "Baterai listrik",
+        "target": "Anggrek",
+        "startGroup": "teknologi",
+        "targetGroup": "alam",
+        "inbound": 298
+      },
+      {
+        "start": "Kerupuk",
+        "target": "Hayam Wuruk",
+        "startGroup": "makanan",
+        "targetGroup": "tokoh",
+        "inbound": 212
+      },
+      {
+        "start": "Kanguru",
+        "target": "WhatsApp",
+        "startGroup": "alam",
+        "targetGroup": "teknologi",
+        "inbound": 240
+      },
+      {
+        "start": "Bakso",
+        "target": "Stonehenge",
+        "startGroup": "makanan",
+        "targetGroup": "sejarah",
+        "inbound": 62
+      },
+      {
+        "start": "Stonehenge",
+        "target": "Raden Saleh",
+        "startGroup": "sejarah",
+        "targetGroup": "tokoh",
+        "inbound": 145
+      },
+      {
+        "start": "Pesta Olahraga Asia Tenggara",
+        "target": "Microsoft Excel",
+        "startGroup": "olahraga",
+        "targetGroup": "teknologi",
+        "inbound": 107
+      },
+      {
+        "start": "Gitar",
+        "target": "Bunga matahari",
+        "startGroup": "budaya",
+        "targetGroup": "alam",
+        "inbound": 135
+      },
+      {
+        "start": "Python (bahasa pemrograman)",
+        "target": "RMS Titanic",
+        "startGroup": "teknologi",
+        "targetGroup": "sejarah",
+        "inbound": 150
+      },
+      {
+        "start": "Pulau Lombok",
+        "target": "Pramoedya Ananta Toer",
+        "startGroup": "geografi",
+        "targetGroup": "tokoh",
+        "inbound": 160
+      },
+      {
+        "start": "Raden Saleh",
+        "target": "Anggrek",
+        "startGroup": "tokoh",
+        "targetGroup": "alam",
+        "inbound": 298
+      },
+      {
+        "start": "Sepak takraw",
+        "target": "Tongkonan",
+        "startGroup": "olahraga",
+        "targetGroup": "budaya",
+        "inbound": 99
+      },
+      {
+        "start": "Gravitasi",
+        "target": "Kanguru",
+        "startGroup": "sains",
+        "targetGroup": "alam",
+        "inbound": 96
+      },
+      {
+        "start": "Freddie Mercury",
+        "target": "Bunga matahari",
+        "startGroup": "tokoh",
+        "targetGroup": "alam",
+        "inbound": 135
+      },
+      {
+        "start": "Kamera",
+        "target": "Python (bahasa pemrograman)",
+        "startGroup": "teknologi",
+        "targetGroup": "teknologi",
+        "inbound": 208
+      },
+      {
+        "start": "Benteng Rotterdam",
+        "target": "Python (bahasa pemrograman)",
+        "startGroup": "sejarah",
+        "targetGroup": "teknologi",
+        "inbound": 208
+      },
+      {
+        "start": "Mesir",
+        "target": "Pinisi",
+        "startGroup": "geografi",
+        "targetGroup": "budaya",
+        "inbound": 135
+      },
+      {
+        "start": "Borobudur",
+        "target": "Komodo",
+        "startGroup": "sejarah",
+        "targetGroup": "alam",
+        "inbound": 97
+      },
+      {
+        "start": "Android (sistem operasi)",
+        "target": "RMS Titanic",
+        "startGroup": "teknologi",
+        "targetGroup": "sejarah",
+        "inbound": 150
+      },
+      {
+        "start": "Kecak",
+        "target": "Pinisi",
+        "startGroup": "budaya",
+        "targetGroup": "budaya",
+        "inbound": 135
+      },
+      {
+        "start": "Kota Tua Jakarta",
+        "target": "Freddie Mercury",
+        "startGroup": "geografi",
+        "targetGroup": "tokoh",
+        "inbound": 107
+      },
+      {
+        "start": "Soto",
+        "target": "Sumpah Pemuda",
+        "startGroup": "makanan",
+        "targetGroup": "sejarah",
+        "inbound": 157
+      },
+      {
+        "start": "Wolfgang Amadeus Mozart",
+        "target": "Kalkulator",
+        "startGroup": "tokoh",
+        "targetGroup": "teknologi",
+        "inbound": 67
+      },
+      {
+        "start": "Lionel Messi",
+        "target": "Teori relativitas",
+        "startGroup": "tokoh",
+        "targetGroup": "sains",
+        "inbound": 138
+      },
+      {
+        "start": "Harimau sumatra",
+        "target": "Puncak Jaya",
+        "startGroup": "alam",
+        "targetGroup": "geografi",
+        "inbound": 124
+      },
+      {
+        "start": "Keroncong",
+        "target": "Kantong semar",
+        "startGroup": "budaya",
+        "targetGroup": "alam",
+        "inbound": 169
+      },
+      {
+        "start": "Krakatau",
+        "target": "Kolintang",
+        "startGroup": "alam",
+        "targetGroup": "budaya",
+        "inbound": 71
+      },
+      {
+        "start": "Wayang kulit",
+        "target": "Susi Susanti",
+        "startGroup": "budaya",
+        "targetGroup": "tokoh",
+        "inbound": 127
+      },
+      {
+        "start": "Durian",
+        "target": "Python (bahasa pemrograman)",
+        "startGroup": "makanan",
+        "targetGroup": "teknologi",
+        "inbound": 208
+      },
+      {
+        "start": "Daerah Khusus Ibukota Jakarta",
+        "target": "Rumah Gadang",
+        "startGroup": "geografi",
+        "targetGroup": "budaya",
+        "inbound": 171
+      },
+      {
+        "start": "Bakau",
+        "target": "Pulau Komodo",
+        "startGroup": "alam",
+        "targetGroup": "geografi",
+        "inbound": 92
+      },
+      {
+        "start": "Bola voli",
+        "target": "Hutan hujan tropika",
+        "startGroup": "olahraga",
+        "targetGroup": "alam",
+        "inbound": 187
+      },
+      {
+        "start": "Gunung Everest",
+        "target": "Pelangi",
+        "startGroup": "geografi",
+        "targetGroup": "sains",
+        "inbound": 92
+      },
+      {
+        "start": "Sulawesi",
+        "target": "Stonehenge",
+        "startGroup": "geografi",
+        "targetGroup": "sejarah",
+        "inbound": 62
+      },
+      {
+        "start": "Kebaya",
+        "target": "Panjat tebing",
+        "startGroup": "budaya",
+        "targetGroup": "olahraga",
+        "inbound": 104
+      },
+      {
+        "start": "Mesir",
+        "target": "Singasari",
+        "startGroup": "geografi",
+        "targetGroup": "sejarah",
+        "inbound": 292
+      },
+      {
+        "start": "Kalkulus",
+        "target": "Teorema Pythagoras",
+        "startGroup": "sains",
+        "targetGroup": "sains",
+        "inbound": 123
+      },
+      {
+        "start": "Tokyo",
+        "target": "Anoa",
+        "startGroup": "geografi",
+        "targetGroup": "alam",
+        "inbound": 198
+      },
+      {
+        "start": "Sepak bola",
+        "target": "Raden Saleh",
+        "startGroup": "olahraga",
+        "targetGroup": "tokoh",
+        "inbound": 145
+      },
+      {
+        "start": "Ubud",
+        "target": "Penguin",
+        "startGroup": "geografi",
+        "targetGroup": "alam",
+        "inbound": 126
+      },
+      {
+        "start": "Charles Darwin",
+        "target": "Pablo Picasso",
+        "startGroup": "tokoh",
+        "targetGroup": "tokoh",
+        "inbound": 157
+      },
+      {
+        "start": "Cahaya",
+        "target": "Kalkulator",
+        "startGroup": "sains",
+        "targetGroup": "teknologi",
+        "inbound": 67
       }
     ],
     "professional": [
@@ -959,6 +4277,13 @@
         "startGroup": "teknologi",
         "targetGroup": "geografi",
         "inbound": 124
+      },
+      {
+        "start": "Jembatan Nasional Suramadu",
+        "target": "Ludwig van Beethoven",
+        "startGroup": "teknologi",
+        "targetGroup": "tokoh",
+        "inbound": 241
       },
       {
         "start": "Bola basket",
@@ -1122,11 +4447,1124 @@
         "inbound": 155
       },
       {
+        "start": "Sepak takraw",
+        "target": "Kecap",
+        "startGroup": "olahraga",
+        "targetGroup": "makanan",
+        "inbound": 155
+      },
+      {
         "start": "Lubang hitam",
         "target": "Tahu",
         "startGroup": "sains",
         "targetGroup": "makanan",
         "inbound": 248
+      },
+      {
+        "start": "Panel surya",
+        "target": "Vincent van Gogh",
+        "startGroup": "teknologi",
+        "targetGroup": "tokoh",
+        "inbound": 223
+      },
+      {
+        "start": "Raden Saleh",
+        "target": "Lampu pijar",
+        "startGroup": "tokoh",
+        "targetGroup": "teknologi",
+        "inbound": 120
+      },
+      {
+        "start": "Gudeg",
+        "target": "Leonardo da Vinci",
+        "startGroup": "makanan",
+        "targetGroup": "tokoh",
+        "inbound": 233
+      },
+      {
+        "start": "Bluetooth",
+        "target": "Panahan",
+        "startGroup": "teknologi",
+        "targetGroup": "olahraga",
+        "inbound": 273
+      },
+      {
+        "start": "Olimpiade",
+        "target": "Kota Tua Jakarta",
+        "startGroup": "olahraga",
+        "targetGroup": "geografi",
+        "inbound": 264
+      },
+      {
+        "start": "Brasil",
+        "target": "Kolintang",
+        "startGroup": "geografi",
+        "targetGroup": "budaya",
+        "inbound": 71
+      },
+      {
+        "start": "Bluetooth",
+        "target": "Penyu hijau",
+        "startGroup": "teknologi",
+        "targetGroup": "alam",
+        "inbound": 109
+      },
+      {
+        "start": "Sasando",
+        "target": "Nikola Tesla",
+        "startGroup": "budaya",
+        "targetGroup": "tokoh",
+        "inbound": 141
+      },
+      {
+        "start": "Ponsel cerdas",
+        "target": "Doraemon",
+        "startGroup": "teknologi",
+        "targetGroup": "budaya",
+        "inbound": 214
+      },
+      {
+        "start": "Komputer",
+        "target": "Orang utan",
+        "startGroup": "teknologi",
+        "targetGroup": "alam",
+        "inbound": 127
+      },
+      {
+        "start": "Angklung",
+        "target": "Puncak Jaya",
+        "startGroup": "budaya",
+        "targetGroup": "geografi",
+        "inbound": 124
+      },
+      {
+        "start": "Sulawesi",
+        "target": "Lumba-lumba",
+        "startGroup": "geografi",
+        "targetGroup": "alam",
+        "inbound": 290
+      },
+      {
+        "start": "Bulu tangkis",
+        "target": "Bakau",
+        "startGroup": "olahraga",
+        "targetGroup": "alam",
+        "inbound": 235
+      },
+      {
+        "start": "Padma raksasa",
+        "target": "Kecap",
+        "startGroup": "alam",
+        "targetGroup": "makanan",
+        "inbound": 155
+      },
+      {
+        "start": "Kota Semarang",
+        "target": "Surel",
+        "startGroup": "geografi",
+        "targetGroup": "teknologi",
+        "inbound": 167
+      },
+      {
+        "start": "Thomas Edison",
+        "target": "Pulau Komodo",
+        "startGroup": "tokoh",
+        "targetGroup": "geografi",
+        "inbound": 92
+      },
+      {
+        "start": "Dodol",
+        "target": "Leonardo da Vinci",
+        "startGroup": "makanan",
+        "targetGroup": "tokoh",
+        "inbound": 233
+      },
+      {
+        "start": "Tahu",
+        "target": "Panel surya",
+        "startGroup": "makanan",
+        "targetGroup": "teknologi",
+        "inbound": 121
+      },
+      {
+        "start": "Kue lapis",
+        "target": "Thomas Edison",
+        "startGroup": "makanan",
+        "targetGroup": "tokoh",
+        "inbound": 131
+      },
+      {
+        "start": "Panjat tebing",
+        "target": "Rumah Gadang",
+        "startGroup": "olahraga",
+        "targetGroup": "budaya",
+        "inbound": 171
+      },
+      {
+        "start": "Cokelat",
+        "target": "Kebaya",
+        "startGroup": "makanan",
+        "targetGroup": "budaya",
+        "inbound": 127
+      },
+      {
+        "start": "Hayam Wuruk",
+        "target": "Songket",
+        "startGroup": "tokoh",
+        "targetGroup": "budaya",
+        "inbound": 153
+      },
+      {
+        "start": "Gunung Kelimutu",
+        "target": "Leonardo da Vinci",
+        "startGroup": "geografi",
+        "targetGroup": "tokoh",
+        "inbound": 233
+      },
+      {
+        "start": "Dangdut",
+        "target": "Panahan",
+        "startGroup": "budaya",
+        "targetGroup": "olahraga",
+        "inbound": 273
+      },
+      {
+        "start": "Terumbu karang",
+        "target": "Wage Rudolf Soepratman",
+        "startGroup": "alam",
+        "targetGroup": "tokoh",
+        "inbound": 287
+      },
+      {
+        "start": "Cut Nyak Dhien",
+        "target": "Stonehenge",
+        "startGroup": "tokoh",
+        "targetGroup": "sejarah",
+        "inbound": 62
+      },
+      {
+        "start": "Radio",
+        "target": "Ubud",
+        "startGroup": "teknologi",
+        "targetGroup": "geografi",
+        "inbound": 90
+      },
+      {
+        "start": "Tempe",
+        "target": "Panjat tebing",
+        "startGroup": "makanan",
+        "targetGroup": "olahraga",
+        "inbound": 104
+      },
+      {
+        "start": "Doraemon",
+        "target": "Panjat tebing",
+        "startGroup": "budaya",
+        "targetGroup": "olahraga",
+        "inbound": 104
+      },
+      {
+        "start": "Internet",
+        "target": "Teori relativitas",
+        "startGroup": "teknologi",
+        "targetGroup": "sains",
+        "inbound": 138
+      },
+      {
+        "start": "Pulau Komodo",
+        "target": "Mesin uap",
+        "startGroup": "geografi",
+        "targetGroup": "teknologi",
+        "inbound": 193
+      },
+      {
+        "start": "Jaipongan",
+        "target": "Kanguru",
+        "startGroup": "budaya",
+        "targetGroup": "alam",
+        "inbound": 96
+      },
+      {
+        "start": "Marie Curie",
+        "target": "Penguin",
+        "startGroup": "tokoh",
+        "targetGroup": "alam",
+        "inbound": 126
+      },
+      {
+        "start": "Kantong semar",
+        "target": "Chairil Anwar",
+        "startGroup": "alam",
+        "targetGroup": "tokoh",
+        "inbound": 94
+      },
+      {
+        "start": "Coto makassar",
+        "target": "Komodo",
+        "startGroup": "makanan",
+        "targetGroup": "alam",
+        "inbound": 97
+      },
+      {
+        "start": "Keris",
+        "target": "Pulau Belitung",
+        "startGroup": "budaya",
+        "targetGroup": "geografi",
+        "inbound": 119
+      },
+      {
+        "start": "Rudy Hartono",
+        "target": "Sistem Pemosisi Global",
+        "startGroup": "tokoh",
+        "targetGroup": "teknologi",
+        "inbound": 157
+      },
+      {
+        "start": "Star Wars",
+        "target": "Kantong semar",
+        "startGroup": "budaya",
+        "targetGroup": "alam",
+        "inbound": 169
+      },
+      {
+        "start": "Walt Disney",
+        "target": "Berenang",
+        "startGroup": "tokoh",
+        "targetGroup": "olahraga",
+        "inbound": 167
+      },
+      {
+        "start": "Sriwijaya",
+        "target": "Susi Susanti",
+        "startGroup": "sejarah",
+        "targetGroup": "tokoh",
+        "inbound": 127
+      },
+      {
+        "start": "Gamelan",
+        "target": "Ludwig van Beethoven",
+        "startGroup": "budaya",
+        "targetGroup": "tokoh",
+        "inbound": 241
+      },
+      {
+        "start": "Tongkonan",
+        "target": "Thomas Edison",
+        "startGroup": "budaya",
+        "targetGroup": "tokoh",
+        "inbound": 131
+      },
+      {
+        "start": "Bakso",
+        "target": "Kalkulator",
+        "startGroup": "makanan",
+        "targetGroup": "teknologi",
+        "inbound": 67
+      },
+      {
+        "start": "Kupu-kupu",
+        "target": "Piramida Agung Giza",
+        "startGroup": "alam",
+        "targetGroup": "sejarah",
+        "inbound": 67
+      },
+      {
+        "start": "Mangga",
+        "target": "Gajah Mada",
+        "startGroup": "makanan",
+        "targetGroup": "tokoh",
+        "inbound": 205
+      },
+      {
+        "start": "Kepulauan Maluku",
+        "target": "Bakau",
+        "startGroup": "geografi",
+        "targetGroup": "alam",
+        "inbound": 235
+      },
+      {
+        "start": "Gunung Everest",
+        "target": "Teori relativitas",
+        "startGroup": "geografi",
+        "targetGroup": "sains",
+        "inbound": 138
+      },
+      {
+        "start": "Tata Surya",
+        "target": "Pulau Belitung",
+        "startGroup": "sains",
+        "targetGroup": "geografi",
+        "inbound": 119
+      },
+      {
+        "start": "Kota Bukittinggi",
+        "target": "Penguin",
+        "startGroup": "geografi",
+        "targetGroup": "alam",
+        "inbound": 126
+      },
+      {
+        "start": "Penyu hijau",
+        "target": "Microsoft Excel",
+        "startGroup": "alam",
+        "targetGroup": "teknologi",
+        "inbound": 107
+      },
+      {
+        "start": "Mahabharata",
+        "target": "Pablo Picasso",
+        "startGroup": "budaya",
+        "targetGroup": "tokoh",
+        "inbound": 157
+      },
+      {
+        "start": "Nikola Tesla",
+        "target": "Pinisi",
+        "startGroup": "tokoh",
+        "targetGroup": "budaya",
+        "inbound": 135
+      },
+      {
+        "start": "Keris",
+        "target": "Beringin",
+        "startGroup": "budaya",
+        "targetGroup": "alam",
+        "inbound": 145
+      },
+      {
+        "start": "Keroncong",
+        "target": "Pramoedya Ananta Toer",
+        "startGroup": "budaya",
+        "targetGroup": "tokoh",
+        "inbound": 160
+      },
+      {
+        "start": "Kota Medan",
+        "target": "Lampu pijar",
+        "startGroup": "geografi",
+        "targetGroup": "teknologi",
+        "inbound": 120
+      },
+      {
+        "start": "Keris",
+        "target": "Dodol",
+        "startGroup": "budaya",
+        "targetGroup": "makanan",
+        "inbound": 118
+      },
+      {
+        "start": "Sambal",
+        "target": "Raden Saleh",
+        "startGroup": "makanan",
+        "targetGroup": "tokoh",
+        "inbound": 145
+      },
+      {
+        "start": "Komputer",
+        "target": "Vincent van Gogh",
+        "startGroup": "teknologi",
+        "targetGroup": "tokoh",
+        "inbound": 223
+      },
+      {
+        "start": "Sumpah Pemuda",
+        "target": "Gunung Everest",
+        "startGroup": "sejarah",
+        "targetGroup": "geografi",
+        "inbound": 202
+      },
+      {
+        "start": "Papeda",
+        "target": "Penyu hijau",
+        "startGroup": "makanan",
+        "targetGroup": "alam",
+        "inbound": 109
+      },
+      {
+        "start": "Piramida Agung Giza",
+        "target": "Pablo Picasso",
+        "startGroup": "sejarah",
+        "targetGroup": "tokoh",
+        "inbound": 157
+      },
+      {
+        "start": "Opor ayam",
+        "target": "Chairil Anwar",
+        "startGroup": "makanan",
+        "targetGroup": "tokoh",
+        "inbound": 94
+      },
+      {
+        "start": "Kota Bandung",
+        "target": "Mesin cetak",
+        "startGroup": "geografi",
+        "targetGroup": "teknologi",
+        "inbound": 117
+      },
+      {
+        "start": "Teorema Pythagoras",
+        "target": "Raden Saleh",
+        "startGroup": "sains",
+        "targetGroup": "tokoh",
+        "inbound": 145
+      },
+      {
+        "start": "Panjat tebing",
+        "target": "Kecap",
+        "startGroup": "olahraga",
+        "targetGroup": "makanan",
+        "inbound": 155
+      },
+      {
+        "start": "Karbon dioksida",
+        "target": "Python (bahasa pemrograman)",
+        "startGroup": "sains",
+        "targetGroup": "teknologi",
+        "inbound": 208
+      },
+      {
+        "start": "Gunung Bromo",
+        "target": "Tahu",
+        "startGroup": "alam",
+        "targetGroup": "makanan",
+        "inbound": 248
+      },
+      {
+        "start": "Papeda",
+        "target": "Panel surya",
+        "startGroup": "makanan",
+        "targetGroup": "teknologi",
+        "inbound": 121
+      },
+      {
+        "start": "Internet",
+        "target": "Anggrek",
+        "startGroup": "teknologi",
+        "targetGroup": "alam",
+        "inbound": 298
+      },
+      {
+        "start": "Kebaya",
+        "target": "Vincent van Gogh",
+        "startGroup": "budaya",
+        "targetGroup": "tokoh",
+        "inbound": 223
+      },
+      {
+        "start": "Charles Darwin",
+        "target": "Dodol",
+        "startGroup": "tokoh",
+        "targetGroup": "makanan",
+        "inbound": 118
+      },
+      {
+        "start": "Mars",
+        "target": "Songket",
+        "startGroup": "sains",
+        "targetGroup": "budaya",
+        "inbound": 153
+      },
+      {
+        "start": "Taman Nasional Komodo",
+        "target": "Freddie Mercury",
+        "startGroup": "alam",
+        "targetGroup": "tokoh",
+        "inbound": 107
+      },
+      {
+        "start": "Cokelat",
+        "target": "Singasari",
+        "startGroup": "makanan",
+        "targetGroup": "sejarah",
+        "inbound": 292
+      },
+      {
+        "start": "Mesir Kuno",
+        "target": "Gurun Sahara",
+        "startGroup": "sejarah",
+        "targetGroup": "geografi",
+        "inbound": 190
+      },
+      {
+        "start": "MRT Jakarta",
+        "target": "Ondel-ondel",
+        "startGroup": "teknologi",
+        "targetGroup": "budaya",
+        "inbound": 291
+      },
+      {
+        "start": "Gravitasi",
+        "target": "Stonehenge",
+        "startGroup": "sains",
+        "targetGroup": "sejarah",
+        "inbound": 62
+      },
+      {
+        "start": "Televisi",
+        "target": "Leonardo da Vinci",
+        "startGroup": "teknologi",
+        "targetGroup": "tokoh",
+        "inbound": 233
+      },
+      {
+        "start": "Pi",
+        "target": "Wage Rudolf Soepratman",
+        "startGroup": "sains",
+        "targetGroup": "tokoh",
+        "inbound": 287
+      },
+      {
+        "start": "Pulau Belitung",
+        "target": "Anggrek",
+        "startGroup": "geografi",
+        "targetGroup": "alam",
+        "inbound": 298
+      },
+      {
+        "start": "Keris",
+        "target": "Thomas Edison",
+        "startGroup": "budaya",
+        "targetGroup": "tokoh",
+        "inbound": 131
+      },
+      {
+        "start": "Raden Saleh",
+        "target": "WhatsApp",
+        "startGroup": "tokoh",
+        "targetGroup": "teknologi",
+        "inbound": 240
+      },
+      {
+        "start": "Isaac Newton",
+        "target": "Python (bahasa pemrograman)",
+        "startGroup": "tokoh",
+        "targetGroup": "teknologi",
+        "inbound": 208
+      },
+      {
+        "start": "Mangga",
+        "target": "Hutan hujan tropika",
+        "startGroup": "makanan",
+        "targetGroup": "alam",
+        "inbound": 187
+      },
+      {
+        "start": "Singapura",
+        "target": "Apollo 11",
+        "startGroup": "geografi",
+        "targetGroup": "sejarah",
+        "inbound": 151
+      },
+      {
+        "start": "Indonesia",
+        "target": "Piza",
+        "startGroup": "geografi",
+        "targetGroup": "makanan",
+        "inbound": 87
+      },
+      {
+        "start": "Atletik",
+        "target": "Hayam Wuruk",
+        "startGroup": "olahraga",
+        "targetGroup": "tokoh",
+        "inbound": 212
+      },
+      {
+        "start": "Penyu hijau",
+        "target": "RMS Titanic",
+        "startGroup": "alam",
+        "targetGroup": "sejarah",
+        "inbound": 150
+      },
+      {
+        "start": "Kalimantan",
+        "target": "Konferensi Asia–Afrika",
+        "startGroup": "geografi",
+        "targetGroup": "sejarah",
+        "inbound": 228
+      },
+      {
+        "start": "Singapura",
+        "target": "Penguin",
+        "startGroup": "geografi",
+        "targetGroup": "alam",
+        "inbound": 126
+      },
+      {
+        "start": "Jembatan Nasional Suramadu",
+        "target": "Beringin",
+        "startGroup": "teknologi",
+        "targetGroup": "alam",
+        "inbound": 145
+      },
+      {
+        "start": "Rujak",
+        "target": "Cenderawasih",
+        "startGroup": "makanan",
+        "targetGroup": "alam",
+        "inbound": 73
+      },
+      {
+        "start": "Star Wars",
+        "target": "Cenderawasih",
+        "startGroup": "budaya",
+        "targetGroup": "alam",
+        "inbound": 73
+      },
+      {
+        "start": "Raden Saleh",
+        "target": "Rumah Gadang",
+        "startGroup": "tokoh",
+        "targetGroup": "budaya",
+        "inbound": 171
+      },
+      {
+        "start": "Martabak",
+        "target": "Paus biru",
+        "startGroup": "makanan",
+        "targetGroup": "alam",
+        "inbound": 136
+      },
+      {
+        "start": "Gudeg",
+        "target": "Selancar",
+        "startGroup": "makanan",
+        "targetGroup": "olahraga",
+        "inbound": 132
+      },
+      {
+        "start": "Viking",
+        "target": "Sasando",
+        "startGroup": "sejarah",
+        "targetGroup": "budaya",
+        "inbound": 71
+      },
+      {
+        "start": "Tinju",
+        "target": "Mesin cetak",
+        "startGroup": "olahraga",
+        "targetGroup": "teknologi",
+        "inbound": 117
+      },
+      {
+        "start": "Kota Makassar",
+        "target": "Lampu pijar",
+        "startGroup": "geografi",
+        "targetGroup": "teknologi",
+        "inbound": 120
+      },
+      {
+        "start": "Piala Dunia FIFA",
+        "target": "Anoa",
+        "startGroup": "olahraga",
+        "targetGroup": "alam",
+        "inbound": 198
+      },
+      {
+        "start": "Monumen Nasional",
+        "target": "Microsoft Excel",
+        "startGroup": "geografi",
+        "targetGroup": "teknologi",
+        "inbound": 107
+      },
+      {
+        "start": "Taman Nasional Komodo",
+        "target": "Pelangi",
+        "startGroup": "alam",
+        "targetGroup": "sains",
+        "inbound": 92
+      },
+      {
+        "start": "Kolintang",
+        "target": "Apollo 11",
+        "startGroup": "budaya",
+        "targetGroup": "sejarah",
+        "inbound": 151
+      },
+      {
+        "start": "Saturnus",
+        "target": "Penguin",
+        "startGroup": "sains",
+        "targetGroup": "alam",
+        "inbound": 126
+      },
+      {
+        "start": "Kantong semar",
+        "target": "Tari Pendet",
+        "startGroup": "alam",
+        "targetGroup": "budaya",
+        "inbound": 273
+      },
+      {
+        "start": "Android (sistem operasi)",
+        "target": "Gunung Everest",
+        "startGroup": "teknologi",
+        "targetGroup": "geografi",
+        "inbound": 202
+      },
+      {
+        "start": "Proklamasi Kemerdekaan Indonesia",
+        "target": "Gurun Sahara",
+        "startGroup": "sejarah",
+        "targetGroup": "geografi",
+        "inbound": 190
+      },
+      {
+        "start": "Komet",
+        "target": "Konferensi Asia–Afrika",
+        "startGroup": "sains",
+        "targetGroup": "sejarah",
+        "inbound": 228
+      },
+      {
+        "start": "Bola voli",
+        "target": "Vincent van Gogh",
+        "startGroup": "olahraga",
+        "targetGroup": "tokoh",
+        "inbound": 223
+      },
+      {
+        "start": "Kamera",
+        "target": "RMS Titanic",
+        "startGroup": "teknologi",
+        "targetGroup": "sejarah",
+        "inbound": 150
+      },
+      {
+        "start": "Mi instan",
+        "target": "Tari Pendet",
+        "startGroup": "makanan",
+        "targetGroup": "budaya",
+        "inbound": 273
+      },
+      {
+        "start": "Malaysia",
+        "target": "WhatsApp",
+        "startGroup": "geografi",
+        "targetGroup": "teknologi",
+        "inbound": 240
+      },
+      {
+        "start": "Mesir Kuno",
+        "target": "Sushi",
+        "startGroup": "sejarah",
+        "targetGroup": "makanan",
+        "inbound": 112
+      },
+      {
+        "start": "Sepeda motor",
+        "target": "RMS Titanic",
+        "startGroup": "teknologi",
+        "targetGroup": "sejarah",
+        "inbound": 150
+      },
+      {
+        "start": "Hiu paus",
+        "target": "Sepak takraw",
+        "startGroup": "alam",
+        "targetGroup": "olahraga",
+        "inbound": 105
+      },
+      {
+        "start": "Bambu",
+        "target": "Thomas Edison",
+        "startGroup": "alam",
+        "targetGroup": "tokoh",
+        "inbound": 131
+      },
+      {
+        "start": "Gamelan",
+        "target": "Galileo Galilei",
+        "startGroup": "budaya",
+        "targetGroup": "tokoh",
+        "inbound": 277
+      },
+      {
+        "start": "Star Wars",
+        "target": "Monumen Nasional",
+        "startGroup": "budaya",
+        "targetGroup": "geografi",
+        "inbound": 299
+      },
+      {
+        "start": "Tinju",
+        "target": "Kantong semar",
+        "startGroup": "olahraga",
+        "targetGroup": "alam",
+        "inbound": 169
+      },
+      {
+        "start": "Tabel periodik",
+        "target": "Kota Tua Jakarta",
+        "startGroup": "sains",
+        "targetGroup": "geografi",
+        "inbound": 264
+      },
+      {
+        "start": "Durian",
+        "target": "Kolintang",
+        "startGroup": "makanan",
+        "targetGroup": "budaya",
+        "inbound": 71
+      },
+      {
+        "start": "Jalak bali",
+        "target": "Surel",
+        "startGroup": "alam",
+        "targetGroup": "teknologi",
+        "inbound": 167
+      },
+      {
+        "start": "Jalur Sutra",
+        "target": "Doraemon",
+        "startGroup": "sejarah",
+        "targetGroup": "budaya",
+        "inbound": 214
+      },
+      {
+        "start": "Korea Selatan",
+        "target": "Steve Jobs",
+        "startGroup": "geografi",
+        "targetGroup": "tokoh",
+        "inbound": 230
+      },
+      {
+        "start": "Daerah Khusus Ibukota Jakarta",
+        "target": "Piza",
+        "startGroup": "geografi",
+        "targetGroup": "makanan",
+        "inbound": 87
+      },
+      {
+        "start": "Mesir",
+        "target": "Mesin cetak",
+        "startGroup": "geografi",
+        "targetGroup": "teknologi",
+        "inbound": 117
+      },
+      {
+        "start": "Mohammad Hatta",
+        "target": "Kantong semar",
+        "startGroup": "tokoh",
+        "targetGroup": "alam",
+        "inbound": 169
+      },
+      {
+        "start": "Gunung Kelimutu",
+        "target": "Pinisi",
+        "startGroup": "geografi",
+        "targetGroup": "budaya",
+        "inbound": 135
+      },
+      {
+        "start": "Coto makassar",
+        "target": "Baterai listrik",
+        "startGroup": "makanan",
+        "targetGroup": "teknologi",
+        "inbound": 79
+      },
+      {
+        "start": "Catur",
+        "target": "Gurun Sahara",
+        "startGroup": "olahraga",
+        "targetGroup": "geografi",
+        "inbound": 190
+      },
+      {
+        "start": "Ubud",
+        "target": "Pramoedya Ananta Toer",
+        "startGroup": "geografi",
+        "targetGroup": "tokoh",
+        "inbound": 160
+      },
+      {
+        "start": "Ki Hadjar Dewantara",
+        "target": "Piramida Agung Giza",
+        "startGroup": "tokoh",
+        "targetGroup": "sejarah",
+        "inbound": 67
+      },
+      {
+        "start": "KRL Commuter Line",
+        "target": "Sushi",
+        "startGroup": "teknologi",
+        "targetGroup": "makanan",
+        "inbound": 112
+      },
+      {
+        "start": "Korea Selatan",
+        "target": "Sushi",
+        "startGroup": "geografi",
+        "targetGroup": "makanan",
+        "inbound": 112
+      },
+      {
+        "start": "Opor ayam",
+        "target": "Pinisi",
+        "startGroup": "makanan",
+        "targetGroup": "budaya",
+        "inbound": 135
+      },
+      {
+        "start": "Kebaya",
+        "target": "Kanguru",
+        "startGroup": "budaya",
+        "targetGroup": "alam",
+        "inbound": 96
+      },
+      {
+        "start": "Dataran tinggi Dieng",
+        "target": "Magnet",
+        "startGroup": "geografi",
+        "targetGroup": "sains",
+        "inbound": 150
+      },
+      {
+        "start": "Formula Satu",
+        "target": "Chairil Anwar",
+        "startGroup": "olahraga",
+        "targetGroup": "tokoh",
+        "inbound": 94
+      },
+      {
+        "start": "Taman Nasional Komodo",
+        "target": "Jembatan Nasional Suramadu",
+        "startGroup": "alam",
+        "targetGroup": "teknologi",
+        "inbound": 134
+      },
+      {
+        "start": "Jalur Sutra",
+        "target": "Orang utan",
+        "startGroup": "sejarah",
+        "targetGroup": "alam",
+        "inbound": 127
+      },
+      {
+        "start": "Tarumanagara",
+        "target": "Ondel-ondel",
+        "startGroup": "sejarah",
+        "targetGroup": "budaya",
+        "inbound": 291
+      },
+      {
+        "start": "Telepon genggam",
+        "target": "Keroncong",
+        "startGroup": "teknologi",
+        "targetGroup": "budaya",
+        "inbound": 254
+      },
+      {
+        "start": "Telepon genggam",
+        "target": "Sepak takraw",
+        "startGroup": "teknologi",
+        "targetGroup": "olahraga",
+        "inbound": 105
+      },
+      {
+        "start": "Taekwondo",
+        "target": "Pulau Komodo",
+        "startGroup": "olahraga",
+        "targetGroup": "geografi",
+        "inbound": 92
+      },
+      {
+        "start": "JavaScript",
+        "target": "Taman Nasional Ujung Kulon",
+        "startGroup": "teknologi",
+        "targetGroup": "alam",
+        "inbound": 172
+      },
+      {
+        "start": "Krakatau",
+        "target": "Mi instan",
+        "startGroup": "alam",
+        "targetGroup": "makanan",
+        "inbound": 102
+      },
+      {
+        "start": "Gado-gado",
+        "target": "Affandi",
+        "startGroup": "makanan",
+        "targetGroup": "tokoh",
+        "inbound": 76
+      },
+      {
+        "start": "Wi-Fi",
+        "target": "Piza",
+        "startGroup": "teknologi",
+        "targetGroup": "makanan",
+        "inbound": 87
+      },
+      {
+        "start": "Radio",
+        "target": "Tari Pendet",
+        "startGroup": "teknologi",
+        "targetGroup": "budaya",
+        "inbound": 273
+      },
+      {
+        "start": "Songket",
+        "target": "Anoa",
+        "startGroup": "budaya",
+        "targetGroup": "alam",
+        "inbound": 198
+      },
+      {
+        "start": "Panda raksasa",
+        "target": "Singasari",
+        "startGroup": "alam",
+        "targetGroup": "sejarah",
+        "inbound": 292
+      },
+      {
+        "start": "Pulau Belitung",
+        "target": "Microsoft Excel",
+        "startGroup": "geografi",
+        "targetGroup": "teknologi",
+        "inbound": 107
+      },
+      {
+        "start": "Pulau Lombok",
+        "target": "Ondel-ondel",
+        "startGroup": "geografi",
+        "targetGroup": "budaya",
+        "inbound": 291
+      },
+      {
+        "start": "Komodo",
+        "target": "Kolintang",
+        "startGroup": "alam",
+        "targetGroup": "budaya",
+        "inbound": 71
+      },
+      {
+        "start": "Anoa",
+        "target": "Sushi",
+        "startGroup": "alam",
+        "targetGroup": "makanan",
+        "inbound": 112
+      },
+      {
+        "start": "Jalak bali",
+        "target": "Python (bahasa pemrograman)",
+        "startGroup": "alam",
+        "targetGroup": "teknologi",
+        "inbound": 208
+      },
+      {
+        "start": "Bunga matahari",
+        "target": "Tembok Besar Tiongkok",
+        "startGroup": "alam",
+        "targetGroup": "sejarah",
+        "inbound": 135
+      },
+      {
+        "start": "Siomai",
+        "target": "RMS Titanic",
+        "startGroup": "makanan",
+        "targetGroup": "sejarah",
+        "inbound": 150
       }
     ]
   }

@@ -10,7 +10,7 @@ const SEED_FILE = fileURLToPath(new URL('../data/seed-articles.json', import.met
 const CACHE_DIR = fileURLToPath(new URL('../data/.cache/', import.meta.url));
 const POOLS_FILE = fileURLToPath(new URL('../packages/server/data/pools.json', import.meta.url));
 const API_CONTACT = process.env.API_CONTACT ?? 'https://booster.id';
-const BUILD_OPTIONS = { perDifficulty: 40, maxUsePerTitle: 2, seed: 20261206 };
+const BUILD_OPTIONS = { perDifficulty: 200, maxUsePerTitle: 5, seed: 20261206 };
 const MIN_PAIRS = 30;
 
 type SeedFile = { groups: Record<string, string[]> };
