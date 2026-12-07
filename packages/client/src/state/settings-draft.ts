@@ -1,6 +1,13 @@
 import {
+  BANNED_MAX,
   ROUND_COUNT_MAX,
+  backAllowedBy,
+  defaultRoundConfig,
   defaultTimerSec,
+  effectiveBans,
+  isArticleTitle,
+  isEndpoint,
+  normalizeTitle,
   TIMER_MAX_SEC,
   TIMER_MIN_SEC,
   TIMER_STEP_SEC,
@@ -21,8 +28,6 @@ import type { Article } from '../article/api';
 export type PairRejection = 'same' | 'start-missing' | 'target-missing' | 'unreachable';
 export type PairCheck = { ok: true; pair: ArticlePair } | { ok: false; reason: PairRejection };
 
-const newRound = (): RoundConfig => ({ difficulty: 'medium', timerSec: null, pair: null });
-
 export function toSettings(view: SettingsView): SessionSettings {
   return {
     mode: view.mode,
@@ -36,6 +41,8 @@ export function toSettings(view: SettingsView): SessionSettings {
       difficulty: round.difficulty,
       timerSec: round.timerSec,
       pair: round.pair,
+      back: round.back,
+      banned: round.banned,
     })),
   };
 }
@@ -63,6 +70,10 @@ export function previewView(
       effectiveTimerSec: round.timerSec ?? defaultTimerSec(s.mode, round.difficulty, s.teamPlay),
       pairKind: round.pair === null ? 'random' : 'custom',
       pair: round.pair,
+      back: round.back,
+      backAllowed: backAllowedBy(round),
+      bannedCount: round.banned.length,
+      banned: round.banned,
     })),
   };
 }
@@ -83,7 +94,10 @@ export function sameSettings(a: SessionSettings, b: SessionSettings): boolean {
         round.difficulty === other.difficulty &&
         round.timerSec === other.timerSec &&
         round.pair?.start === other.pair?.start &&
-        round.pair?.target === other.pair?.target
+        round.pair?.target === other.pair?.target &&
+        round.back === other.back &&
+        round.banned.length === other.banned.length &&
+        round.banned.every((title, at) => title === other.banned[at])
       );
     })
   );
@@ -97,7 +111,7 @@ export function withMode(s: SessionSettings, mode: Mode): SessionSettings {
 export function withRoundCount(s: SessionSettings, n: number): SessionSettings {
   const count = Math.min(Math.max(Math.trunc(n), 1), ROUND_COUNT_MAX);
   const rounds = s.rounds.slice(0, count);
-  while (rounds.length < count) rounds.push(newRound());
+  while (rounds.length < count) rounds.push(defaultRoundConfig());
   return { ...s, roundCount: count, rounds };
 }
 
@@ -120,6 +134,7 @@ export function withRound(
 /**
  * Switching to per-round starts every unplayed round from the shared configuration; switching
  * back makes the next round's configuration the shared one. Played rounds are left alone.
+ * A round that keeps a hand-picked pair never takes a ban on that pair's start or target.
  */
 export function withPerRound(
   s: SessionSettings,
@@ -128,12 +143,16 @@ export function withPerRound(
 ): SessionSettings {
   const source = s.rounds[perRound ? 0 : firstEditable];
   if (source === undefined) return { ...s, perRound };
-  const shared = { difficulty: source.difficulty, timerSec: source.timerSec };
+  const shared = { difficulty: source.difficulty, timerSec: source.timerSec, back: source.back };
+  const bansFor = (round: RoundConfig): string[] =>
+    perRound && round.pair !== null ? effectiveBans(source.banned, round.pair) : source.banned;
   return {
     ...s,
     perRound,
     rounds: s.rounds.map((round, i) =>
-      i >= firstEditable || (!perRound && i === 0) ? { ...round, ...shared } : round,
+      i >= firstEditable || (!perRound && i === 0)
+        ? { ...round, ...shared, banned: bansFor(round) }
+        : round,
     ),
   };
 }
@@ -188,4 +207,37 @@ export async function validatePair(
   if (second.status === 'rejected') return { ok: false, reason: 'target-missing' };
   if (sameTitle(first.value.title, second.value.title)) return { ok: false, reason: 'same' };
   return { ok: true, pair: { start: first.value.title, target: second.value.title } };
+}
+
+export type BanRejection =
+  'full' | 'duplicate' | 'endpoint' | 'missing' | 'not-article' | 'unreachable';
+export type BanCheck = { ok: true; title: string } | { ok: false; reason: BanRejection };
+
+/**
+ * Loads the article to prove it exists and to learn its canonical title (after redirects),
+ * which is the title a player's move onto it carries. Refused: a fourth title, one that is not
+ * an article of the main namespace, one already forbidden, and the start or target of the pair
+ * the host picked for the round.
+ */
+export async function validateBan(
+  typed: string,
+  round: { banned: readonly string[]; pair: ArticlePair | null },
+  namespaces: readonly string[],
+  load: (title: string) => Promise<Article>,
+): Promise<BanCheck> {
+  if (round.banned.length >= BANNED_MAX) return { ok: false, reason: 'full' };
+  if (!isArticleTitle(typed, namespaces)) return { ok: false, reason: 'not-article' };
+  let title: string;
+  try {
+    title = normalizeTitle((await load(typed)).title);
+  } catch (error) {
+    const missing = error instanceof ArticleError && error.kind === 'missing';
+    return { ok: false, reason: missing ? 'missing' : 'unreachable' };
+  }
+  if (!isArticleTitle(title, namespaces)) return { ok: false, reason: 'not-article' };
+  if (round.banned.some((banned) => sameTitle(banned, title)))
+    return { ok: false, reason: 'duplicate' };
+  if (round.pair !== null && isEndpoint(round.pair, title))
+    return { ok: false, reason: 'endpoint' };
+  return { ok: true, title };
 }

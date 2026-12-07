@@ -1,7 +1,9 @@
+import { useMemo } from 'react';
 import type { Ref } from 'react';
 import type { ClientView } from '@wiki-sprint/shared';
 import { ArticleView } from '../article/ArticleView';
 import type { LinkMark } from '../article/ArticleView';
+import type { BannedLinks } from '../article/prepare';
 import { fetchArticle, linkingTo } from '../article/api';
 import { createArticleCache } from '../article/cache';
 import { createHintFinder } from '../article/hint';
@@ -64,6 +66,16 @@ export function EndRoundButton({
   );
 }
 
+/** The articles the round forbids, on one line near the target; nothing when there are none. */
+export function BannedLine({ banned, className }: { banned: string[]; className: string }) {
+  if (banned.length === 0) return null;
+  return (
+    <p className={className} data-testid="banned">
+      {t.play.banned(banned)}
+    </p>
+  );
+}
+
 function Attribution() {
   return <p className="attribution">{t.attribution}</p>;
 }
@@ -98,9 +110,32 @@ export function NavProblem({ nav, navigator, text }: Navigation & { text?: strin
   );
 }
 
+const NO_TITLES: readonly string[] = [];
+
+/**
+ * The articles the round on screen forbids: the round in play, or, on the result screen, the
+ * round just played, so a replay of it reads like the round did.
+ */
+function useBannedLinks(): BannedLinks {
+  const titles = useSession((s) => {
+    const view = s.view;
+    if (view === null) return NO_TITLES;
+    if (view.round !== null) return view.round.banned;
+    return view.phase === 'round-result' ? (view.outcomes.at(-1)?.banned ?? NO_TITLES) : NO_TITLES;
+  });
+  const key = titles.join('\n');
+  // A new view brings a new list with the same titles; the article is only prepared again when
+  // the titles change.
+  return useMemo(
+    () => ({ titles: key === '' ? [] : key.split('\n'), label: t.play.bannedLink }),
+    [key],
+  );
+}
+
 /**
  * The open article in the reading column, with the attribution below it. `ref` is the column;
- * `ownsPage` false keeps the page where it is when the article changes.
+ * `ownsPage` false keeps the page where it is when the article changes. Every pane that shows
+ * an article shows it through here, so the round's forbidden links look the same in all of them.
  */
 export function ArticleColumn({
   nav,
@@ -117,6 +152,7 @@ export function ArticleColumn({
   ownsPage?: boolean;
   ref?: Ref<HTMLDivElement>;
 }) {
+  const banned = useBannedLinks();
   return (
     <div className="read-column" ref={ref}>
       {nav.article === null ? (
@@ -130,6 +166,7 @@ export function ArticleColumn({
           onFollow={onFollow}
           mark={mark}
           highlight={highlight}
+          banned={banned}
           ownsPage={ownsPage}
         />
       )}

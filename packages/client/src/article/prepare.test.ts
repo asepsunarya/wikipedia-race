@@ -314,4 +314,46 @@ describe('prepareArticle', () => {
       vi.restoreAllMocks();
     });
   });
+
+  describe('links to an article the round forbids', () => {
+    const LABEL = 'Artikel terlarang di ronde ini';
+    const banned = (titles: string[], body: string) =>
+      new DOMParser().parseFromString(
+        prepareArticle(body, 'Alfa', namespaces, { titles, label: LABEL }),
+        'text/html',
+      );
+    const BODY =
+      '<p><a href="/wiki/Jawa_Barat#Sejarah" title="Jawa Barat">provinsi itu</a> <a href="/wiki/Beta" title="Beta">Beta</a> <a href="/wiki/Gama" title="Gama">Gama</a></p>';
+
+    it('stay as text that says why, with no title to follow and no place in the tab order', () => {
+      const doc = banned(['jawa_Barat', 'Gama'], BODY);
+      const links = [...doc.querySelectorAll('a')];
+      expect(links.map((a) => a.dataset['wikiTitle'] ?? null)).toEqual([null, 'Beta', null]);
+      for (const link of [links[0]!, links[2]!]) {
+        expect(link.hasAttribute('data-wiki-banned')).toBe(true);
+        expect(link.getAttribute('aria-disabled')).toBe('true');
+        expect(link.getAttribute('role')).toBe('link');
+        expect(link.getAttribute('title')).toBe(LABEL);
+        expect(link.hasAttribute('tabindex')).toBe(false);
+        expect(link.hasAttribute('href')).toBe(false);
+      }
+      expect(links[0]!.textContent).toBe('provinsi itu');
+      expect(links[1]!.hasAttribute('data-wiki-banned')).toBe(false);
+      expect(links[1]!.hasAttribute('aria-disabled')).toBe(false);
+    });
+
+    it('are ordinary links in a round that forbids nothing, or something else', () => {
+      for (const titles of [[], ['Delta']]) {
+        const doc = banned(titles, BODY);
+        expect(doc.querySelectorAll('[data-wiki-title]')).toHaveLength(3);
+        expect(doc.querySelectorAll('[data-wiki-banned]')).toHaveLength(0);
+      }
+    });
+
+    it('cannot be forged by the article itself', () => {
+      const doc = banned([], '<p><a href="/wiki/Beta" data-wiki-banned="">Beta</a></p>');
+      expect(doc.querySelectorAll('[data-wiki-banned]')).toHaveLength(0);
+      expect(doc.querySelector('a')!.dataset['wikiTitle']).toBe('Beta');
+    });
+  });
 });

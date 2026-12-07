@@ -4,6 +4,7 @@ import { sameTitle } from '@wiki-sprint/shared';
 import type { Article } from './api';
 import namespaces from './namespaces.json';
 import { prepareArticle } from './prepare';
+import type { BannedLinks } from './prepare';
 
 const ARTICLE_LINK = '[data-wiki-title], [data-wiki-anchor]';
 /** The frame drawn around an image; it goes with the image when the image cannot load. */
@@ -22,7 +23,8 @@ export type LinkMark = { title: string; label: string };
  * section scroll to it inside this article only, never through the document,
  * because the ids come from Wikipedia. Without `onFollow` article links do
  * nothing. Links to `mark`'s title carry its label. Links to `highlight` stand
- * out, and the first of them is scrolled into view. A new article opens at the
+ * out, and the first of them is scrolled into view. Links to a `banned` article are text that
+ * cannot be followed. A new article opens at the
  * top of the page, unless the article sits in a pane of its own (`ownsPage` false).
  */
 export function ArticleView({
@@ -31,6 +33,7 @@ export function ArticleView({
   disabled,
   mark = null,
   highlight = null,
+  banned,
   ownsPage = true,
 }: {
   article: Article;
@@ -38,12 +41,13 @@ export function ArticleView({
   disabled: boolean;
   mark?: LinkMark | null;
   highlight?: string | null;
+  banned?: BannedLinks;
   ownsPage?: boolean;
 }) {
   const body = useRef<HTMLDivElement>(null);
   const html = useMemo(
-    () => prepareArticle(article.html, article.title, namespaces),
-    [article.html, article.title],
+    () => prepareArticle(article.html, article.title, namespaces, banned),
+    [article.html, article.title, banned],
   );
 
   useEffect(() => {

@@ -17,7 +17,7 @@ describe('defaults', () => {
   );
 
   it('defaultSettings matches the spec table', () => {
-    const round = { difficulty: 'medium', timerSec: null, pair: null };
+    const round = { difficulty: 'medium', timerSec: null, pair: null, back: 'ikut', banned: [] };
     expect(defaultSettings()).toEqual({
       mode: 'balapan',
       roundCount: 3,
@@ -35,21 +35,31 @@ describe('defaults', () => {
     const s = {
       ...defaultSettings(),
       rounds: [
-        { difficulty: 'easy', timerSec: 90, pair },
-        { difficulty: 'hard', timerSec: null, pair: null },
-        { difficulty: 'hard', timerSec: null, pair: null },
+        { difficulty: 'easy', timerSec: 90, pair, back: 'ikut', banned: [] },
+        { difficulty: 'hard', timerSec: null, pair: null, back: 'ikut', banned: [] },
+        { difficulty: 'hard', timerSec: null, pair: null, back: 'ikut', banned: [] },
       ],
     } as SessionSettings;
-    expect(effectiveRoundConfig(s, 1)).toEqual({ difficulty: 'easy', timerSec: 90, pair: null });
+    expect(effectiveRoundConfig(s, 1)).toEqual({
+      difficulty: 'easy',
+      timerSec: 90,
+      pair: null,
+      backAllowed: true,
+      banned: [],
+    });
     expect(effectiveRoundConfig({ ...s, perRound: true }, 0)).toEqual({
       difficulty: 'easy',
       timerSec: 90,
       pair,
+      backAllowed: true,
+      banned: [],
     });
     expect(effectiveRoundConfig({ ...s, perRound: true }, 1)).toEqual({
       difficulty: 'hard',
       timerSec: 240,
       pair: null,
+      backAllowed: true,
+      banned: [],
     });
     expect(effectiveRoundConfig({ ...s, perRound: true, mode: 'estafet' }, 1).timerSec).toBe(360);
   });

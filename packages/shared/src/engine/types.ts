@@ -8,15 +8,21 @@ export type TurnSec = 10 | 15 | 20 | 30;
 /** How the two teams of Tim Lawan Tim play: each player alone, or each team as one relay. */
 export type TeamPlay = 'serentak' | 'estafet';
 export type ArticlePair = { start: string; target: string };
+/** Whether Back may be used in a round: as the difficulty says, or the host's own choice. */
+export type BackRule = 'ikut' | 'boleh' | 'tidak';
 export type RoundConfig = {
   difficulty: Difficulty;
   timerSec: number | null;
   pair: ArticlePair | null;
+  back: BackRule;
+  banned: string[]; // judul yang tidak boleh dibuka di ronde ini, paling banyak BANNED_MAX
 };
 export type ResolvedRoundConfig = {
   difficulty: Difficulty;
   timerSec: number;
   pair: ArticlePair | null;
+  backAllowed: boolean;
+  banned: string[];
 };
 export type SessionSettings = {
   mode: Mode;
@@ -51,6 +57,7 @@ export type RoundState = {
   timerSec: number;
   pair: ArticlePair;
   backAllowed: boolean;
+  banned: string[]; // larangan yang berlaku: tanpa artikel awal dan tujuan ronde ini
   introEndsAt: number;
   startedAt: number | null;
   endsAt: number | null;
@@ -80,6 +87,8 @@ export type RoundOutcome = {
   mode: Mode;
   difficulty: Difficulty;
   pair: ArticlePair;
+  backAllowed: boolean;
+  banned: string[];
   endedBy: 'complete' | 'timeout' | 'host';
   timeLeftMs: number;
   participants: PlayerId[];
@@ -114,6 +123,7 @@ export type RejectReason =
   | 'unknown-player'
   | 'room-full'
   | 'invalid-settings'
+  | 'banned-endpoint'
   | 'no-players'
   | 'team-empty'
   | 'not-playing'
@@ -124,6 +134,7 @@ export type RejectReason =
   | 'back-disabled'
   | 'nothing-to-go-back'
   | 'step-limit'
+  | 'banned-article'
   | 'hint-disabled'
   | 'hint-used';
 export type EngineResult = { ok: true; state: SessionState } | { ok: false; reason: RejectReason };

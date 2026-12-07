@@ -1,10 +1,11 @@
-import { defaultTimerSec } from './defaults.js';
+import { backAllowedBy, defaultTimerSec } from './defaults.js';
 import { hintsAllowed, startBlockedReason } from './round.js';
 import { sessionResult } from './scoring.js';
 import { canSeeArticleOf, sharesArticleWith } from './visibility.js';
 import type { SessionResult } from './scoring.js';
 import type {
   ArticlePair,
+  BackRule,
   Difficulty,
   Mode,
   Phase,
@@ -36,6 +37,12 @@ export type RoundConfigView = {
   effectiveTimerSec: number;
   pairKind: 'random' | 'custom';
   pair: ArticlePair | null;
+  back: BackRule;
+  /** What `back` comes to at this difficulty. */
+  backAllowed: boolean;
+  /** How many articles the round forbids; which ones is the host's to see until the round starts. */
+  bannedCount: number;
+  banned: string[];
 };
 export type SettingsView = {
   mode: Mode;
@@ -93,6 +100,8 @@ export type RoundView = {
   timerSec: number;
   pair: ArticlePair;
   backAllowed: boolean;
+  /** The articles nobody may open this round, the same list for every viewer. */
+  banned: string[];
   /** Whether this round offers the hint: Balapan, with the host's setting on. */
   hints: boolean;
   introEndsAt: number;
@@ -198,6 +207,10 @@ function settingsView(state: SessionState, isHost: boolean): SettingsView {
     effectiveTimerSec: config.timerSec ?? defaultTimerSec(mode, config.difficulty, teamPlay),
     pairKind: config.pair === null ? 'random' : 'custom',
     pair: isHost ? config.pair : null,
+    back: config.back,
+    backAllowed: backAllowedBy(config),
+    bannedCount: config.banned.length,
+    banned: isHost ? config.banned : [],
   });
   return {
     mode,
@@ -221,6 +234,7 @@ function roundView(state: SessionState, round: RoundState, viewerId: PlayerId): 
     timerSec: round.timerSec,
     pair: round.pair,
     backAllowed: round.backAllowed,
+    banned: round.banned,
     hints: hintsAllowed(state),
     introEndsAt: round.introEndsAt,
     endsAt: round.endsAt,

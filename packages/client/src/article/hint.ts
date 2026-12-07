@@ -24,10 +24,14 @@ export type LinkingTo = (
 
 /**
  * The titles a reader of this article can follow, in the order they appear, each once. They are
- * read from the article as it is rendered, so a link the reader does not show is never here.
+ * read from the article as it is rendered, so a link the reader does not show is never here,
+ * and neither is a link to one of the `banned` articles.
  */
-export function followableTitles(article: Article): string[] {
-  const html = prepareArticle(article.html, article.title, namespaces);
+export function followableTitles(article: Article, banned: readonly string[] = []): string[] {
+  const html = prepareArticle(article.html, article.title, namespaces, {
+    titles: banned,
+    label: '',
+  });
   const body = new DOMParser().parseFromString(html, 'text/html').body;
   const seen = new Set<string>();
   const titles: string[] = [];
@@ -50,6 +54,10 @@ export function followableTitles(article: Article): string[] {
  * it names is opened with `load`, the way the reader would open it, and only given when the
  * target is among the links the player could follow there; at most `HINT_MAX_LOADS` are opened.
  *
+ * A link to an article the round forbids is never given, and neither is a link that leads to
+ * the target only through one: a link that turns out to redirect to a forbidden article is
+ * passed over.
+ *
  * The first two links that qualify are remembered per article and target, so asking again from
  * the same article costs no request. A lookup that fails or runs out of time rejects, and is
  * not remembered.
@@ -59,13 +67,22 @@ export function createHintFinder(deps: {
   load: (title: string) => Promise<Article>;
   timeoutMs?: number;
 }): {
-  find(article: Article, target: string, previous: string | undefined): Promise<Hint>;
+  find(
+    article: Article,
+    target: string,
+    previous: string | undefined,
+    banned?: readonly string[],
+  ): Promise<Hint>;
 } {
   const timeoutMs = deps.timeoutMs ?? HINT_TIMEOUT_MS;
   const cache = new Map<string, string[]>();
 
   /** Up to two links that lead on, earliest first: with two, one is not where the player came from. */
-  async function candidates(links: string[], target: string): Promise<string[]> {
+  async function candidates(
+    links: string[],
+    target: string,
+    banned: readonly string[],
+  ): Promise<string[]> {
     const direct = links.find((title) => sameTitle(title, target));
     if (direct !== undefined) return [direct];
     const found: string[] = [];
@@ -85,7 +102,9 @@ export function createHintFinder(deps: {
           if (!wanted()) break;
           loads += 1;
           const page = await Promise.race([deps.load(title), expired]);
-          if (followableTitles(page).some((onward) => sameTitle(onward, target))) found.push(title);
+          if (banned.some((title) => sameTitle(title, page.title))) continue;
+          if (followableTitles(page, banned).some((onward) => sameTitle(onward, target)))
+            found.push(title);
         }
       }
     } finally {
@@ -95,11 +114,11 @@ export function createHintFinder(deps: {
   }
 
   return {
-    async find(article, target, previous) {
-      const key = `${normalizeTitle(article.title)}\n${normalizeTitle(target)}`;
+    async find(article, target, previous, banned = []) {
+      const key = [article.title, target, ...banned].map(normalizeTitle).join('\n');
       let found = cache.get(key);
       if (found === undefined) {
-        found = await candidates(followableTitles(article), target);
+        found = await candidates(followableTitles(article, banned), target, banned);
         if (cache.size >= CACHE_ENTRIES) cache.delete(cache.keys().next().value!);
         cache.set(key, found);
       }

@@ -1,6 +1,7 @@
-import { normalizeTitle } from '../titles/titles.js';
+import { normalizeTitle, sameTitle } from '../titles/titles.js';
 import type {
   ArticlePair,
+  BackRule,
   Difficulty,
   Mode,
   ResolvedRoundConfig,
@@ -21,6 +22,8 @@ export const TIMER_MAX_SEC = 600;
 export const TIMER_STEP_SEC = 30;
 export const TURN_SEC_OPTIONS = [10, 15, 20, 30] as const;
 export const ROUND_COUNT_MAX = 10;
+/** Articles the host may forbid in one round. */
+export const BANNED_MAX = 3;
 /** Far above honest play, where every step loads an article; it keeps routes, and views, bounded. */
 export const MAX_STEPS_PER_ROUND = 300;
 
@@ -51,8 +54,31 @@ export function defaultTimerSec(
   return playsByTurns({ mode, teamPlay }) ? base + RELAY_EXTRA_SEC : base;
 }
 
+/** A round as it is before the host touches it. */
+export function defaultRoundConfig(): RoundConfig {
+  return { difficulty: 'medium', timerSec: null, pair: null, back: 'ikut', banned: [] };
+}
+
+/**
+ * Whether Back may be used: the host's choice for the round, or, left to follow the difficulty,
+ * allowed everywhere but in Professional.
+ */
+export function backAllowedBy(config: { difficulty: Difficulty; back: BackRule }): boolean {
+  return config.back === 'ikut' ? config.difficulty !== 'professional' : config.back === 'boleh';
+}
+
+/** Whether `title` is the start or the target of the pair; neither can ever be forbidden. */
+export function isEndpoint(pair: ArticlePair, title: string): boolean {
+  return sameTitle(pair.start, title) || sameTitle(pair.target, title);
+}
+
+/** The forbidden titles that hold for a round with this pair: all but its start and target. */
+export function effectiveBans(banned: readonly string[], pair: ArticlePair): string[] {
+  return banned.filter((title) => !isEndpoint(pair, title));
+}
+
 export function defaultSettings(): SessionSettings {
-  const round = (): RoundConfig => ({ difficulty: 'medium', timerSec: null, pair: null });
+  const round = defaultRoundConfig;
   return {
     mode: 'balapan',
     roundCount: 3,
@@ -76,6 +102,8 @@ export function effectiveRoundConfig(
     timerSec:
       config.timerSec ?? defaultTimerSec(settings.mode, config.difficulty, settings.teamPlay),
     pair: settings.perRound ? config.pair : null,
+    backAllowed: backAllowedBy(config),
+    banned: config.banned,
   };
 }
 

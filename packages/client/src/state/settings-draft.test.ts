@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultSettings, settingsSchema } from '@wiki-sprint/shared';
+import { defaultRoundConfig, defaultSettings, settingsSchema } from '@wiki-sprint/shared';
 import type { SessionSettings, SettingsView, ThemeInfo } from '@wiki-sprint/shared';
 import { ArticleError } from '../article/api';
 import type { Article } from '../article/api';
@@ -10,6 +10,7 @@ import {
   themeFallbacks,
   timerOptions,
   toSettings,
+  validateBan,
   validatePair,
   withMode,
   withPerRound,
@@ -35,7 +36,13 @@ describe('settings draft', () => {
   it('withRoundCount pads with defaults and truncates', () => {
     const five = withRoundCount(defaultSettings(), 5);
     expect([five.roundCount, five.rounds.length]).toEqual([5, 5]);
-    expect(five.rounds[4]).toEqual({ difficulty: 'medium', timerSec: null, pair: null });
+    expect(five.rounds[4]).toEqual({
+      difficulty: 'medium',
+      timerSec: null,
+      pair: null,
+      back: 'ikut',
+      banned: [],
+    });
     expect(withRoundCount(five, 1).rounds).toHaveLength(1);
     expect(settingsSchema.safeParse(five).success).toBe(true);
   });
@@ -63,7 +70,7 @@ describe('settings draft', () => {
     const planned = {
       ...defaultSettings(),
       perRound: true,
-      rounds: rounds.map((difficulty) => ({ difficulty, timerSec: null, pair: null })),
+      rounds: rounds.map((difficulty) => ({ ...defaultRoundConfig(), difficulty })),
     };
     const shared = withPerRound(planned, false, 1);
     expect(shared.perRound).toBe(false);
@@ -105,6 +112,10 @@ describe('settings draft', () => {
           effectiveTimerSec: 240,
           pairKind: 'random',
           pair: null,
+          back: 'ikut',
+          backAllowed: true,
+          bannedCount: 0,
+          banned: [],
         },
         {
           difficulty: 'hard',
@@ -112,6 +123,10 @@ describe('settings draft', () => {
           effectiveTimerSec: 90,
           pairKind: 'custom',
           pair: { start: 'Alfa', target: 'Zeta' },
+          back: 'tidak',
+          backAllowed: false,
+          bannedCount: 1,
+          banned: ['Beta'],
         },
       ],
     };
@@ -124,8 +139,14 @@ describe('settings draft', () => {
       theme: 'bawaan:makanan',
       hints: false,
       rounds: [
-        { difficulty: 'easy', timerSec: null, pair: null },
-        { difficulty: 'hard', timerSec: 90, pair: { start: 'Alfa', target: 'Zeta' } },
+        { difficulty: 'easy', timerSec: null, pair: null, back: 'ikut', banned: [] },
+        {
+          difficulty: 'hard',
+          timerSec: 90,
+          pair: { start: 'Alfa', target: 'Zeta' },
+          back: 'tidak',
+          banned: ['Beta'],
+        },
       ],
     } satisfies SessionSettings);
   });
@@ -139,6 +160,10 @@ describe('settings draft', () => {
       effectiveTimerSec: 90,
       pairKind: 'custom',
       pair: { start: 'Alfa', target: 'Zeta' },
+      back: 'ikut',
+      backAllowed: true,
+      bannedCount: 0,
+      banned: [],
     });
     expect(previewView(base).rounds[0]?.effectiveTimerSec).toBe(180);
     expect(sameSettings(toSettings(previewView(custom)), custom)).toBe(true);
@@ -243,5 +268,103 @@ describe('settings draft', () => {
       const picked = withRound(each, 1, { pair: { start: 'Alfa', target: 'Zeta' } });
       expect(themeFallbacks(view(picked), MAKANAN, 1)).toEqual([]);
     });
+  });
+});
+
+describe('the Back rule and the banned articles in a draft', () => {
+  const NAMESPACES = ['Kategori', 'Berkas'];
+
+  it('previews what the Back rule comes to at the difficulty of the round', () => {
+    const pro = withRound(defaultSettings(), 0, { difficulty: 'professional' });
+    expect(previewView(pro).rounds[0]).toMatchObject({ back: 'ikut', backAllowed: false });
+    const open = withRound(pro, 0, { back: 'boleh', banned: ['Beta'] });
+    expect(previewView(open).rounds[0]).toMatchObject({
+      back: 'boleh',
+      backAllowed: true,
+      bannedCount: 1,
+      banned: ['Beta'],
+    });
+    expect(toSettings(previewView(open)).rounds[0]).toMatchObject({
+      back: 'boleh',
+      banned: ['Beta'],
+    });
+  });
+
+  it('tells settings apart by the Back rule and by the banned articles', () => {
+    const base = defaultSettings();
+    expect(sameSettings(withRound(base, 0, { back: 'tidak' }), base)).toBe(false);
+    expect(sameSettings(withRound(base, 0, { banned: ['Beta'] }), base)).toBe(false);
+    const banned = withRound(base, 0, { banned: ['Beta', 'Gama'] });
+    expect(sameSettings(banned, withRound(base, 0, { banned: ['Beta', 'Delta'] }))).toBe(false);
+    expect(sameSettings(banned, withRound(base, 0, { banned: ['Beta', 'Gama'] }))).toBe(true);
+  });
+
+  it('carries both to every round when the rounds are split, and back from the next round', () => {
+    const shared = withRound(defaultSettings(), 0, { back: 'tidak', banned: ['Beta'] });
+    const each = withPerRound(shared, true);
+    expect(each.rounds.map((r) => [r.back, r.banned])).toEqual([
+      ['tidak', ['Beta']],
+      ['tidak', ['Beta']],
+      ['tidak', ['Beta']],
+    ]);
+    const edited = withRound(each, 1, { back: 'boleh', banned: [] }, 1);
+    expect(withPerRound(edited, false, 1).rounds.map((r) => [r.back, r.banned])).toEqual([
+      ['boleh', []],
+      ['boleh', []],
+      ['boleh', []],
+    ]);
+  });
+
+  it('never carries a ban onto the start or target of a pair a round keeps', () => {
+    const pair = { start: 'Alfa', target: 'Zeta' };
+    const each = withRound(withPerRound(defaultSettings(), true), 1, { pair });
+    const shared = withRound(withPerRound(each, false), 0, { banned: ['Zeta', 'Beta'] });
+    expect(withPerRound(shared, true).rounds.map((r) => r.banned)).toEqual([
+      ['Zeta', 'Beta'],
+      ['Beta'],
+      ['Zeta', 'Beta'],
+    ]);
+  });
+
+  it('validateBan takes the canonical title of an article', async () => {
+    const load = loaderFor({ 'jawa barat': 'Jawa Barat', Jabar: 'Jawa Barat' });
+    const round = { banned: ['Beta'], pair: null };
+    expect(await validateBan('jawa barat', round, NAMESPACES, load)).toEqual({
+      ok: true,
+      title: 'Jawa Barat',
+    });
+    expect(await validateBan('Jabar', round, NAMESPACES, load)).toEqual({
+      ok: true,
+      title: 'Jawa Barat',
+    });
+  });
+
+  it('validateBan explains each refusal', async () => {
+    const load = loaderFor({
+      Beta: 'Beta',
+      'Beta lama': 'Beta',
+      Gama: 'Gama',
+      Awal: 'Alfa',
+      Zeta: 'Zeta',
+      Pintas: 'Kategori:Huruf',
+    });
+    const pair = { start: 'Alfa', target: 'Zeta' };
+    const check = (typed: string, banned: string[], picked: typeof pair | null = null) =>
+      validateBan(typed, { banned, pair: picked }, NAMESPACES, load);
+    const refused = (reason: string) => ({ ok: false, reason });
+    expect(await check('Gama', ['A', 'B', 'C'])).toEqual(refused('full'));
+    expect(await check('Beta', ['Beta'])).toEqual(refused('duplicate'));
+    expect(await check('Beta lama', ['Beta'])).toEqual(refused('duplicate'));
+    expect(await check('Xyzzy', [])).toEqual(refused('missing'));
+    expect(await check('Kategori:Huruf', [])).toEqual(refused('not-article'));
+    expect(await check('Pintas', [])).toEqual(refused('not-article'));
+    expect(await check('Zeta', [], pair)).toEqual(refused('endpoint'));
+    expect(await check('Awal', [], pair)).toEqual(refused('endpoint'));
+    expect(await check('Zeta', [])).toEqual({ ok: true, title: 'Zeta' });
+    expect(
+      await validateBan('Gama', { banned: [], pair: null }, NAMESPACES, async () => {
+        throw new ArticleError('network');
+      }),
+    ).toEqual(refused('unreachable'));
   });
 });

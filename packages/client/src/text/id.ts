@@ -1,5 +1,6 @@
 import { NAME_HIDDEN_CHARACTER } from '@wiki-sprint/shared';
 import type {
+  BackRule,
   Difficulty,
   Mode,
   RejectReason,
@@ -224,6 +225,31 @@ export const t = {
     rejected: 'Pengaturan tidak diterima server. Yang tampil adalah pengaturan yang berlaku.',
     wrongPhase:
       'Pengaturan tidak bisa diubah sekarang. Yang tampil adalah pengaturan yang berlaku.',
+    back: 'Tombol Kembali',
+    backOptions: {
+      ikut: 'Ikut kesulitan',
+      boleh: 'Boleh',
+      tidak: 'Tidak',
+    } satisfies Record<BackRule, string>,
+    backHint: (difficulty: string, allowed: boolean) =>
+      allowed
+        ? `Di ronde ${difficulty} ini pemain boleh memakai tombol Kembali.`
+        : `Di ronde ${difficulty} ini tidak ada tombol Kembali.`,
+    backTag: (allowed: boolean) => (allowed ? 'Kembali: boleh' : 'Kembali: tidak'),
+    banned: 'Artikel terlarang',
+    bannedNone: 'Belum ada.',
+    bannedHint: 'Ronde bisa jadi jauh lebih sulit.',
+    bannedTag: (count: number) => `${count} terlarang`,
+    bannedAdd: 'Tambah artikel',
+    bannedTitle: 'Judul artikel',
+    bannedUse: 'Larang',
+    bannedRemove: (title: string) => `Hapus ${title} dari artikel terlarang`,
+    bannedFull: 'Paling banyak 3 artikel terlarang per ronde.',
+    bannedDuplicate: 'Artikel itu sudah dilarang.',
+    bannedEndpoint: 'Artikel awal atau tujuan tidak boleh dilarang.',
+    bannedNotArticle: 'Hanya artikel biasa yang bisa dilarang.',
+    bannedSearchFailed: 'Pencarian gagal. Ketik judul lengkap, lalu tekan Larang.',
+    roundRules: (line: string, rules: string[]) => [line, ...rules].join(' · '),
   },
   presenter: {
     joinHint: 'Pindai kode QR atau buka tautan, lalu isi nama.',
@@ -263,6 +289,7 @@ export const t = {
     to: 'Ke',
     startsIn: 'Mulai dalam',
     doublePoints: 'Ronde terakhir: poin dihitung dua kali.',
+    banned: 'Dilarang',
   },
   play: {
     target: 'Tujuan',
@@ -273,6 +300,9 @@ export const t = {
     loading: 'Memuat artikel…',
     endRound: 'Akhiri ronde',
     stepLimit: 'Batas langkah ronde ini sudah tercapai, jadi langkah itu tidak dihitung.',
+    banned: (titles: string[]) => `Dilarang: ${titles.join(', ')}`,
+    bannedLink: 'Artikel terlarang di ronde ini',
+    bannedMove: 'Artikel itu dilarang di ronde ini.',
     arrivedTitle: 'Kamu sampai',
     arrivedBody: (steps: number) => `${steps} langkah. Tunggu pemain lain atau sampai waktu habis.`,
     watchOthersHint: 'Sekarang kamu bisa melihat posisi pemain lain di papan.',
@@ -491,6 +521,8 @@ export function settingsNoticeText(reason: FailureReason): string {
   switch (reason) {
     case 'invalid-settings':
       return t.settings.rejected;
+    case 'banned-endpoint':
+      return t.settings.bannedEndpoint;
     case 'theme-unavailable':
       return t.settings.themeGone;
     case 'wrong-phase':
@@ -540,6 +572,8 @@ export function noticeText(reason: FailureReason): string {
       return t.notice.seatGone;
     case 'step-limit':
       return t.play.stepLimit;
+    case 'banned-article':
+      return t.play.bannedMove;
     case 'server-busy':
       return t.notice.serverBusy;
     case 'theme-unavailable':

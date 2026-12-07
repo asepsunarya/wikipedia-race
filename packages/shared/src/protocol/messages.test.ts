@@ -282,3 +282,44 @@ describe('journeySchema', () => {
     ).toBe(false);
   });
 });
+
+describe('the Back rule and the banned articles of a round', () => {
+  const withRound = (round: object) => {
+    const base = defaultSettings();
+    return { ...base, rounds: [{ ...base.rounds[0]!, ...round }, ...base.rounds.slice(1)] };
+  };
+  const banned = (titles: unknown) => settingsSchema.safeParse(withRound({ banned: titles }));
+
+  it('takes the three Back rules and nothing else', () => {
+    for (const back of ['ikut', 'boleh', 'tidak'])
+      expect(settingsSchema.safeParse(withRound({ back })).success, back).toBe(true);
+    for (const back of ['', 'ya', true, null])
+      expect(settingsSchema.safeParse(withRound({ back })).success, String(back)).toBe(false);
+  });
+
+  it('takes at most three banned titles', () => {
+    expect(banned([]).success).toBe(true);
+    expect(banned(['Alfa', 'Beta', 'Gama']).success).toBe(true);
+    expect(banned(['Alfa', 'Beta', 'Gama', 'Delta']).success).toBe(false);
+    expect(banned('Alfa').success).toBe(false);
+  });
+
+  it('keeps banned titles in the normalised form', () => {
+    const parsed = banned([' jawa_barat ', 'Gama#Sejarah']);
+    expect(parsed.success && parsed.data.rounds[0]!.banned).toEqual(['Jawa barat', 'Gama']);
+  });
+
+  it('refuses a banned title that is not a title, and one banned twice', () => {
+    for (const bad of [[''], ['#x'], ['A\uD800'], ['x'.repeat(256)], [7], [null]])
+      expect(banned(bad).success, JSON.stringify(bad)).toBe(false);
+    expect(banned(['Beta', 'Beta']).success).toBe(false);
+    expect(banned(['Beta', 'beta_']).success).toBe(false);
+  });
+
+  it('reads a round without either field as the defaults', () => {
+    const { difficulty, timerSec, pair } = defaultSettings().rounds[0]!;
+    const old = { difficulty, timerSec, pair };
+    const parsed = settingsSchema.parse({ ...defaultSettings(), rounds: [old, old, old] });
+    expect(parsed.rounds[0]).toMatchObject({ back: 'ikut', banned: [] });
+  });
+});

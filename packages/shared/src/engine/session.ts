@@ -1,4 +1,4 @@
-import { MAX_PLAYERS, defaultSettings } from './defaults.js';
+import { MAX_PLAYERS, defaultSettings, isEndpoint } from './defaults.js';
 import { assignTeams, smallerTeam } from './teams.js';
 import type { ThemeLookup } from './themes.js';
 import type {
@@ -137,8 +137,24 @@ export function updateSettings(
   if (!SETTINGS_PHASES.includes(state.phase)) return { ok: false, reason: 'wrong-phase' };
   const theme = requested.theme === null ? null : findTheme(requested.theme);
   if (theme === undefined) return { ok: false, reason: 'invalid-settings' };
+  if (bansAnEndpoint(requested, state.history.length))
+    return { ok: false, reason: 'banned-endpoint' };
   const themed = { ...state, themeName: theme?.name ?? null };
   return applySettings(themed, withTeamPlay(requested), rng);
+}
+
+/**
+ * Whether a round forbids the start or the target of the pair the host picked for it. Rounds
+ * that share one configuration draw their pairs, so only per-round settings can do that. Rounds
+ * already played keep whatever they held and are not checked.
+ */
+function bansAnEndpoint(settings: SessionSettings, played: number): boolean {
+  return (
+    settings.perRound &&
+    settings.rounds
+      .slice(played)
+      .some(({ pair, banned }) => pair !== null && banned.some((title) => isEndpoint(pair, title)))
+  );
 }
 
 function applySettings(state: SessionState, settings: SessionSettings, rng: Rng): EngineResult {

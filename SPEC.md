@@ -134,7 +134,13 @@ disampaikan ke pemilik produk dan tidak dikoreksi.
 3. Tautan ke bagian lain di artikel yang sama hanya menggulir halaman dan
    tidak dihitung sebagai langkah.
 4. Tombol **Kembali** membuka artikel sebelumnya di rute dan dihitung satu
-   langkah. Di kesulitan Professional tombol ini tidak ada.
+   langkah. Ada atau tidaknya tombol ini mengikuti pengaturan "Tombol Kembali"
+   ronde itu; bawaannya mengikuti kesulitan, yaitu tidak ada di Professional
+   (lihat Pengaturan ronde).
+4a. **Artikel terlarang.** Host boleh melarang sampai 3 artikel per ronde.
+   Tautan ke artikel terlarang tampil dicoret dan tidak bisa diklik; langkah
+   ke artikel terlarang ditolak server dan tidak dihitung. Artikel awal dan
+   tujuan ronde tidak pernah terlarang.
 5. Pemain sampai ketika judul artikel yang terbuka sama dengan judul artikel
    tujuan. Pengalihan (redirect) dihitung sebagai artikel yang dituju.
 6. Halaman disambiguasi boleh dilewati.
@@ -347,8 +353,9 @@ diganti setelah ronde pertama dimulai.
   untuk tim lain sampai tim itu sampai, timer habis, atau semua pemain ronde
   terputus (ronde berakhir seperti timer habis).
 - Hasil sesi sama dengan Serentak. Tidak ada poin perorangan.
-- Tombol Kembali mengikuti Estafet: hanya pemegang giliran, dan tidak ada di
-  Professional.
+- Tombol Kembali mengikuti Estafet: hanya pemegang giliran, dan ada atau
+  tidaknya mengikuti pengaturan "Tombol Kembali" ronde itu (bawaannya: tidak
+  ada di Professional).
 
 ### Apa yang terlihat selama ronde berjalan
 
@@ -536,6 +543,8 @@ ronde yang belum dimainkan).
 | Kesulitan (per ronde) | Easy, Medium, Hard, Professional | Medium |
 | Timer ronde (per ronde) | 1:00 sampai 10:00, kelipatan 0:30 | Mengikuti kesulitan |
 | Artikel (per ronde) | Acak dari daftar kesulitan (atau dari tema, bila tema dipilih), atau pilihan host | Acak |
+| Tombol Kembali (per ronde) | Ikut kesulitan, Boleh, Tidak | Ikut kesulitan |
+| Artikel terlarang (per ronde) | 0 sampai 3 judul artikel | Tidak ada |
 | Cara main tim (Tim Lawan Tim) | Serentak, Estafet | Serentak |
 | Waktu per giliran (Estafet, dan Tim Lawan Tim dengan cara main Estafet) | 10, 15, 20, atau 30 detik | 20 detik |
 | Petunjuk (Balapan) | Boleh, Tidak | Boleh |
@@ -548,6 +557,51 @@ Timer bawaan:
 | Medium | 3:00 | 5:00 |
 | Hard | 4:00 | 6:00 |
 | Professional | 5:00 | 7:00 |
+
+**Tombol Kembali** dan **Artikel terlarang** adalah bagian pengaturan per
+ronde: dengan "Sama untuk semua ronde" keduanya berlaku di semua ronde yang
+belum dimainkan, dengan "Atur per ronde" tiap ronde punya nilainya sendiri,
+persis seperti kesulitan dan timer. Keduanya berlaku di keempat mode, termasuk
+kedua cara main estafet, dan bisa diubah di antara ronde untuk ronde yang
+belum dimainkan. Pengaturan yang dikirim tanpa kedua nilai ini dianggap "Ikut
+kesulitan" dan tanpa artikel terlarang.
+
+- **Tombol Kembali.** "Ikut kesulitan" berarti aturan kesulitan ronde itu
+  (Professional tanpa Kembali, yang lain dengan Kembali); "Boleh" dan "Tidak"
+  menggantikannya ke arah mana pun. Aturan Kembali yang bukan soal kesulitan
+  tidak berubah: di estafet hanya pemegang giliran yang bisa Kembali. Server
+  yang memutuskan (langkah Kembali yang tidak boleh ditolak); layar hanya
+  menyembunyikan tombolnya. Di bawah pilihan ada satu baris yang menyebut
+  aturan yang berlaku untuk kesulitan ronde itu.
+- **Artikel terlarang.** Host menambah judul lewat pencarian yang sama dengan
+  pemilih pasangan. Judul diperiksa di browser host: harus artikel yang ada di
+  ruang nama utama, disimpan dengan judul bakunya (setelah pengalihan), tidak
+  boleh ganda, paling banyak 3. Di bawahnya tertulis "Ronde bisa jadi jauh
+  lebih sulit." Tidak ada pemeriksaan apakah tujuan masih bisa dicapai: itu
+  pilihan host.
+- **Awal dan tujuan tidak bisa dilarang.** Untuk pasangan pilihan host,
+  pengaturan yang melarang artikel awal atau tujuan ronde itu ditolak server
+  dan host membaca "Artikel awal atau tujuan tidak boleh dilarang." Untuk
+  pasangan acak (dari daftar atau tema), server mengundi ulang beberapa kali
+  untuk mencari pasangan yang awal dan tujuannya tidak terlarang; bila tidak
+  dapat, larangan atas artikel awal atau tujuan itu gugur untuk ronde itu
+  saja. Daftar larangan yang berlaku selalu ikut di data ronde.
+- **Yang terlihat.** Daftar larangan yang berlaku terlihat semua orang di
+  ruang (pemain, penonton, layar presenter) sejak pembukaan ronde: di layar
+  pembukaan, dan selama bermain di satu baris dekat tujuan ("Dilarang:
+  Indonesia, Jakarta"). Sebelum ronde dimulai, tamu hanya melihat jumlahnya
+  ("2 terlarang"), bukan judulnya. Di tabel "Atur per ronde", ronde yang punya
+  larangan atau aturan Kembali sendiri diberi tanda ringkas.
+- **Di artikel.** Tautan ke artikel terlarang tampil sebagai teks dicoret
+  berwarna redup, tidak bisa diikuti, dengan keterangan "Artikel terlarang di
+  ronde ini". Ini berlaku di semua tempat artikel tampil: layar pemain,
+  menonton langsung, estafet, dan tayangan ulang perjalanan. Petunjuk tidak
+  pernah menunjuk tautan terlarang dan tidak menghitung jalan lewat artikel
+  terlarang.
+- **Pengalihan.** Browser memuat artikel dulu dan mengirim judul bakunya,
+  jadi tautan yang mengalihkan ke artikel terlarang tetap dihentikan server
+  walau teks tautannya berbeda. Pemain membaca "Artikel itu dilarang di ronde
+  ini.", tetap di artikel semula, dan langkahnya tidak dihitung.
 
 Mode dan cara main tim hanya bisa diganti di lobi sebelum ronde pertama atau
 setelah sesi selesai. Cara main tim hanya berlaku di Tim Lawan Tim; di mode
@@ -674,7 +728,7 @@ Einstein ±890, Nasi goreng ±660, Teorema Pythagoras ±120.
 | Easy | 2.000 atau lebih | |
 | Medium | 300 sampai 1.999 | |
 | Hard | 50 sampai 299 | |
-| Professional | 50 sampai 299 | Awal dan tujuan dari kelompok topik berbeda; tanpa tombol Kembali |
+| Professional | 50 sampai 299 | Awal dan tujuan dari kelompok topik berbeda; tombol Kembali mengikuti pengaturan "Tombol Kembali" ronde, yang bawaannya (Ikut kesulitan) berarti tanpa tombol Kembali |
 
 Ambang ini titik awal dan boleh disetel setelah uji main.
 
@@ -703,8 +757,11 @@ waktu yang diberikan; timer yang mengakhiri ronde.
   atau jika awal dan tujuan sama. Keberadaan artikel diperiksa di browser
   host; server hanya memeriksa bentuk datanya.
 - Pemain lain tidak melihat pasangan buatan host sampai pembukaan ronde.
-- Kesulitan ronde tetap berlaku untuk aturannya (tombol Kembali) dan timer
-  bawaannya, walaupun pasangannya tidak diambil dari daftar.
+- Kesulitan ronde tetap berlaku untuk aturannya (tombol Kembali, selama
+  pengaturan "Tombol Kembali" ronde itu Ikut kesulitan) dan timer bawaannya,
+  walaupun pasangannya tidak diambil dari daftar.
+- Artikel awal dan tujuan pasangan buatan host tidak boleh ada di daftar
+  artikel terlarang ronde itu; pengaturan seperti itu ditolak dengan pesan.
 
 ### Alur sesi
 
@@ -1104,7 +1161,20 @@ pemain 2–8, `durationMinutes` 10, tag `wikipedia`, `multiplayer`, `online`,
    saja, dan tidak pernah ikut di `view` (uji lewat soket).
 8. **Kesulitan:** `pools.json` berisi minimal 30 pasangan per kesulitan yang
    memenuhi ambang dan aturan "tidak bertaut langsung"; di Professional server
-   menolak langkah Kembali dan pasangannya berasal dari kelompok berbeda.
+   menolak langkah Kembali selama pengaturan "Tombol Kembali" ronde itu Ikut
+   kesulitan, dan pasangannya berasal dari kelompok berbeda.
+8a. **Tombol Kembali:** dengan "Tidak", server menolak langkah Kembali di
+   kesulitan apa pun dan tombolnya tidak tampil; dengan "Boleh", Kembali
+   diterima juga di Professional; di estafet tetap hanya pemegang giliran
+   (uji mesin di tiap kesulitan dan di kedua estafet).
+8b. **Artikel terlarang:** paling banyak 3 judul per ronde; langkah ke judul
+   terlarang ditolak dengan alasan `banned-article` di keempat mode dan tidak
+   menambah langkah, juga bila dicapai lewat pengalihan; artikel awal dan
+   tujuan tidak pernah terlarang (pasangan pilihan host: pengaturan ditolak
+   dengan pesan; pasangan acak: diundi ulang atau larangannya gugur untuk
+   ronde itu); daftar yang berlaku terlihat semua peran sejak pembukaan;
+   tautannya tampil dicoret dan tidak bisa diklik; petunjuk tidak pernah
+   menunjuknya (uji mesin, soket, komponen, dan satu uji alur Balapan).
 9. **Timer:** host bisa menyetel 1:00 sampai 10:00 per ronde; server
    mengakhiri ronde dalam selisih paling banyak 1 detik dari waktu yang
    disetel.

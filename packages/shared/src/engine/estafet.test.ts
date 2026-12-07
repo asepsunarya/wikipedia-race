@@ -33,6 +33,8 @@ function estafetSession(rounds: { steps: number; success: boolean }[]): SessionS
     mode: 'estafet',
     difficulty: 'medium',
     pair: PAIR,
+    backAllowed: true,
+    banned: [],
     endedBy: success ? 'complete' : 'timeout',
     timeLeftMs: 0,
     participants: ['a'],
@@ -275,7 +277,9 @@ describe('Estafet', () => {
       settings: {
         mode: 'estafet',
         roundCount: 1,
-        rounds: [{ difficulty: 'professional', timerSec: null, pair: null }],
+        rounds: [
+          { difficulty: 'professional', timerSec: null, pair: null, back: 'ikut', banned: [] },
+        ],
       },
     });
     pro = ok(applyMove(pro, 'a', { via: 'link', toTitle: 'Beta' }, NOW)).state;

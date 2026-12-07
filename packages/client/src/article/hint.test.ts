@@ -211,3 +211,49 @@ describe('createHintFinder', () => {
     await failed;
   });
 });
+
+describe('the hint in a round with banned articles', () => {
+  it('does not list a banned link as followable', () => {
+    const page = article('Alfa', `<p>${wiki('Beta')} ${wiki('Gama')} ${wiki('Delta')}</p>`);
+    expect(followableTitles(page, ['gama'])).toEqual(['Beta', 'Delta']);
+  });
+
+  it('never gives a banned link, even when it is the only one that leads to the target', async () => {
+    const { finder, linkingTo } = finderOver({ Beta: ['Zeta'], Gama: [] });
+    const page = article('Alfa', `<p>${wiki('Beta')} ${wiki('Gama')}</p>`);
+    expect(await finder.find(page, 'Zeta', undefined, ['Beta'])).toEqual({ kind: 'none' });
+    expect(linkingTo.mock.calls[0]![0]).toEqual(['Gama']);
+  });
+
+  it('passes over the banned link for the next one that leads on', async () => {
+    const { finder } = finderOver({ Beta: ['Zeta'], Gama: ['Zeta'] });
+    const page = article('Alfa', `<p>${wiki('Beta')} ${wiki('Gama')}</p>`);
+    expect(await finder.find(page, 'Zeta', undefined, ['Beta'])).toEqual({
+      kind: 'found',
+      title: 'Gama',
+    });
+  });
+
+  it('does not count a link that redirects to a banned article as a way to the target', async () => {
+    const linkingTo = graph({ Pintas: ['Zeta'], Gama: ['Zeta'] });
+    const load = vi.fn(async (title: string) =>
+      article(title === 'Pintas' ? 'Beta' : title, `<p>${wiki('Zeta')}</p>`),
+    );
+    const finder = createHintFinder({ linkingTo, load });
+    const page = article('Alfa', `<p>${wiki('Pintas')} ${wiki('Gama')}</p>`);
+    expect(await finder.find(page, 'Zeta', undefined, ['Beta'])).toEqual({
+      kind: 'found',
+      title: 'Gama',
+    });
+  });
+
+  it('remembers a lookup per set of bans, so another round does not reuse it', async () => {
+    const { finder } = finderOver({ Beta: ['Zeta'], Gama: ['Zeta'] });
+    const page = article('Alfa', `<p>${wiki('Beta')} ${wiki('Gama')}</p>`);
+    expect(await finder.find(page, 'Zeta', undefined)).toEqual({ kind: 'found', title: 'Beta' });
+    expect(await finder.find(page, 'Zeta', undefined, ['Beta'])).toEqual({
+      kind: 'found',
+      title: 'Gama',
+    });
+  });
+});

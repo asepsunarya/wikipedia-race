@@ -32,6 +32,14 @@ export function Intro({ view, round }: { view: ClientView; round: RoundView }) {
             </dd>
           </div>
         </dl>
+        {round.banned.length > 0 && (
+          <p className="intro-banned">
+            <span className="label">{t.intro.banned}</span>
+            <span className="banned-titles" data-testid="intro-banned">
+              {round.banned.join(', ')}
+            </span>
+          </p>
+        )}
         <p className="intro-countdown" role="timer">
           <span className="label">{t.intro.startsIn}</span>
           <span className="num count-badge" data-testid="intro-countdown">

@@ -196,7 +196,7 @@ export function moveRelay(
     return { ok: false, reason: 'inactive' };
   const relay = slot.relay;
   if (relay.turnOrder[relay.turnIndex] !== playerId) return { ok: false, reason: 'not-your-turn' };
-  const stepped = travel(relay.traveler, move, round.backAllowed);
+  const stepped = travel(relay.traveler, move, round);
   if ('reason' in stepped) return { ok: false, reason: stepped.reason };
   const current = stepped.traveler.route[stepped.traveler.route.length - 1] ?? '';
   const arrived = sameTitle(current, round.pair.target);
@@ -228,6 +228,8 @@ export function suggest(state: SessionState, playerId: PlayerId, title: string):
     return { ok: false, reason: 'inactive' };
   if (slot.relay.turnOrder[slot.relay.turnIndex] === playerId)
     return { ok: false, reason: 'own-turn' };
+  if (round.banned.some((banned) => sameTitle(banned, title)))
+    return { ok: false, reason: 'banned-article' };
   const relay = {
     ...slot.relay,
     suggestions: { ...slot.relay.suggestions, [playerId]: normalizeTitle(title) },

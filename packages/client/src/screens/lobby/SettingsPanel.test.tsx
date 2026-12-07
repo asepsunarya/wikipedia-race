@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { selectView } from '@wiki-sprint/shared';
+import { defaultRoundConfig, selectView } from '@wiki-sprint/shared';
 import type { ClientView, SessionSettings, ThemeInfo } from '@wiki-sprint/shared';
 import { T0, lobby } from '@wiki-sprint/shared/testkit';
 import type { ClientAck } from '../../state/connection';
@@ -291,7 +291,7 @@ describe('SettingsPanel', () => {
     it('says which difficulty of the rounds the theme has no pairs for', () => {
       fakeServer();
       offerThemes();
-      const easy = { difficulty: 'easy' as const, timerSec: null, pair: null };
+      const easy = { ...defaultRoundConfig(), difficulty: 'easy' as const };
       const panel = mount(themedView('rani'));
       expect(hint(panel.container)).toBe(
         t.settings.themeHint('Masakan Nusantara dan minuman sehari-hari.', 44),
@@ -364,6 +364,184 @@ describe('SettingsPanel', () => {
       expect(summary({})?.textContent).toBe(t.settings.hintsOn);
       expect(summary({ hints: false })?.textContent).toBe(t.settings.hintsOff);
       expect(summary({ mode: 'tim-lawan-waktu' })).toBeNull();
+    });
+  });
+
+  describe('the Back rule and the banned articles of a round', () => {
+    /** A wiki that knows these articles; `Pintas` redirects to Beta, `Templat:Kotak` exists too. */
+    function wikiWith(titles: string[]) {
+      vi.stubGlobal('fetch', async (url: string) => {
+        const params = new URL(url).searchParams;
+        const asked = params.get('page');
+        if (asked === null) return new Response(JSON.stringify({ query: { prefixsearch: [] } }));
+        const title = asked === 'Pintas' ? 'Beta' : asked;
+        if (!titles.includes(title))
+          return new Response(JSON.stringify({ error: { code: 'missingtitle' } }));
+        return new Response(
+          JSON.stringify({ parse: { title, displaytitle: title, text: '<p></p>' } }),
+        );
+      });
+      cleanups.push(() => vi.unstubAllGlobals());
+    }
+
+    const row = (container: HTMLElement, position = 1) =>
+      container.querySelector<HTMLElement>(`[data-testid="round-${position}"]`)!;
+    const chips = (container: HTMLElement, position = 1) =>
+      [...row(container, position).querySelectorAll('[data-testid="ban-chip"]')].map((chip) =>
+        chip.textContent?.replace('×', ''),
+      );
+    const marks = (container: HTMLElement, position: number) =>
+      [...row(container, position).querySelectorAll('[data-testid="round-mark"]')].map(
+        (mark) => mark.textContent,
+      );
+    const rounds = (edit: (index: number) => Partial<SessionSettings['rounds'][number]>) =>
+      [0, 1, 2].map((index) => ({ ...defaultRoundConfig(), ...edit(index) }));
+    const alert = (container: HTMLElement) =>
+      container.querySelector('[data-testid="ban-adder"] [role="alert"]')?.textContent;
+
+    async function ban(panel: ReturnType<typeof mount>, title: string): Promise<void> {
+      await panel.click(panel.button(t.settings.bannedAdd));
+      panel.type(t.settings.bannedTitle, title);
+      await panel.click(panel.button(t.settings.bannedUse));
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    }
+
+    it('offers Tombol Kembali with three choices, and says what the choice comes to', async () => {
+      const server = fakeServer();
+      const panel = mount(viewWith());
+      const hint = () => panel.container.querySelector('[data-testid="back-hint"]')?.textContent;
+      const options = [...row(panel.container).querySelectorAll('select')]
+        .at(-1)!
+        .querySelectorAll('option');
+      expect([...options].map((option) => option.textContent)).toEqual([
+        'Ikut kesulitan',
+        'Boleh',
+        'Tidak',
+      ]);
+      expect(hint()).toBe(t.settings.backHint(t.difficulties.medium, true));
+      panel.select(t.settings.back, 'tidak');
+      expect(server.sent.at(-1)!.rounds.map((round) => round.back)).toEqual([
+        'tidak',
+        'tidak',
+        'tidak',
+      ]);
+      expect(hint()).toBe(t.settings.backHint(t.difficulties.medium, false));
+      await server.answer({ ok: true });
+      panel.show(viewWith({ rounds: rounds(() => ({ difficulty: 'professional' })) }));
+      expect(hint()).toBe(t.settings.backHint(t.difficulties.professional, false));
+      panel.show(
+        viewWith({ rounds: rounds(() => ({ difficulty: 'professional', back: 'boleh' })) }),
+      );
+      expect(hint()).toBe(t.settings.backHint(t.difficulties.professional, true));
+    });
+
+    it('adds a banned article by its canonical title and removes it again', async () => {
+      wikiWith(['Beta', 'Gama']);
+      const server = fakeServer();
+      const panel = mount(viewWith());
+      const setting = panel.container.querySelector('[data-testid="banned-setting"]')!;
+      expect(setting.textContent).toContain(t.settings.banned);
+      expect(setting.textContent).toContain('Ronde bisa jadi jauh lebih sulit.');
+      await ban(panel, 'Pintas');
+      expect(server.sent.at(-1)!.rounds[0]!.banned).toEqual(['Beta']);
+      expect(chips(panel.container)).toEqual(['Beta']);
+      expect(panel.container.querySelector('[data-testid="ban-adder"]')).toBeNull();
+      await ban(panel, 'Gama');
+      expect(server.sent.at(-1)!.rounds[0]!.banned).toEqual(['Beta', 'Gama']);
+      await panel.click(
+        panel.container.querySelector<HTMLElement>(
+          `[aria-label="${t.settings.bannedRemove('Beta')}"]`,
+        )!,
+      );
+      expect(server.sent.at(-1)!.rounds[0]!.banned).toEqual(['Gama']);
+      expect(chips(panel.container)).toEqual(['Gama']);
+    });
+
+    it('refuses a duplicate, an article that does not exist and a page that is not an article', async () => {
+      wikiWith(['Beta', 'Templat:Kotak']);
+      const server = fakeServer();
+      const panel = mount(viewWith({ rounds: rounds(() => ({ banned: ['Beta'] })) }));
+      await ban(panel, 'Pintas');
+      expect(alert(panel.container)).toBe(t.settings.bannedDuplicate);
+      panel.type(t.settings.bannedTitle, 'Xyzzy');
+      expect(alert(panel.container)).toBeUndefined();
+      await panel.click(panel.button(t.settings.bannedUse));
+      expect(alert(panel.container)).toBe(t.settings.pairMissing);
+      panel.type(t.settings.bannedTitle, 'Templat:Kotak');
+      await panel.click(panel.button(t.settings.bannedUse));
+      expect(alert(panel.container)).toBe(t.settings.bannedNotArticle);
+      expect(server.sent).toEqual([]);
+      expect(chips(panel.container)).toEqual(['Beta']);
+    });
+
+    it('takes no fourth banned article', () => {
+      fakeServer();
+      const panel = mount(viewWith({ rounds: rounds(() => ({ banned: ['Beta', 'Gama'] })) }));
+      expect(panel.button(t.settings.bannedAdd)).toBeDefined();
+      panel.show(viewWith({ rounds: rounds(() => ({ banned: ['Beta', 'Gama', 'Delta'] })) }));
+      expect(panel.button(t.settings.bannedAdd)).toBeUndefined();
+      expect(
+        panel.container.querySelector('[data-testid="banned-setting"]')!.textContent,
+      ).toContain(t.settings.bannedFull);
+    });
+
+    it('refuses the start or target of the pair picked for that round, and says so', async () => {
+      wikiWith(['Alfa', 'Zeta']);
+      const server = fakeServer();
+      const pair = { start: 'Alfa', target: 'Zeta' };
+      const panel = mount(
+        viewWith({ perRound: true, rounds: rounds((i) => (i === 0 ? { pair } : {})) }),
+      );
+      await panel.click(
+        [...row(panel.container).querySelectorAll('button')].find(
+          (b) => b.textContent === t.settings.bannedAdd,
+        )!,
+      );
+      panel.type(t.settings.bannedTitle, 'Zeta');
+      await panel.click(panel.button(t.settings.bannedUse));
+      expect(alert(panel.container)).toBe('Artikel awal atau tujuan tidak boleh dilarang.');
+      expect(server.sent).toEqual([]);
+    });
+
+    it('shows the reason when the server refuses a ban on a start or target', async () => {
+      const server = fakeServer();
+      const panel = mount(viewWith());
+      panel.select(t.settings.back, 'tidak');
+      await server.answer({ ok: false, reason: 'banned-endpoint' });
+      expect(panel.container.querySelector('[role="alert"]')?.textContent).toBe(
+        'Artikel awal atau tujuan tidak boleh dilarang.',
+      );
+    });
+
+    it('marks the rounds with bans or a Back rule of their own when rounds are set one by one', () => {
+      fakeServer();
+      const each = rounds((i) =>
+        i === 1
+          ? { back: 'tidak', banned: ['Beta', 'Gama'] }
+          : i === 2
+            ? { difficulty: 'professional', back: 'boleh' }
+            : {},
+      );
+      const panel = mount(viewWith({ perRound: true, rounds: each }));
+      expect(marks(panel.container, 1)).toEqual([]);
+      expect(marks(panel.container, 2)).toEqual(['Kembali: tidak', '2 terlarang']);
+      expect(marks(panel.container, 3)).toEqual(['Kembali: boleh']);
+      expect(chips(panel.container, 2)).toEqual(['Beta', 'Gama']);
+    });
+
+    it('a guest reads both in the summary, without the banned titles', () => {
+      const each = rounds((i) => (i === 1 ? { back: 'tidak', banned: ['Beta', 'Gama'] } : {}));
+      const view = selectView(
+        lobby(['Rani', 'Bimo'], { perRound: true, rounds: each }),
+        'bimo',
+        T0,
+      );
+      const panel = mount(view);
+      expect(row(panel.container, 1).textContent).not.toContain('terlarang');
+      expect(row(panel.container, 2).textContent).toContain('Kembali: tidak · 2 terlarang');
+      expect(panel.container.textContent).not.toContain('Beta');
     });
   });
 });

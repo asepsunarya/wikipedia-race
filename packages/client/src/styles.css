@@ -1091,6 +1091,29 @@
     margin-left: auto;
   }
 
+  /* The articles the round forbids, on one line under the target. */
+  .banned-line {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 20px;
+    overflow-wrap: anywhere;
+  }
+
+  .play-bar .banned-line {
+    padding-bottom: 8px;
+  }
+
+  .intro-banned {
+    display: grid;
+    gap: 4px;
+    margin-top: 18px;
+  }
+
+  .banned-titles {
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
+
   .play-trail-row {
     display: flex;
     align-items: center;
@@ -1727,6 +1750,14 @@
     color: var(--color-reading);
   }
 
+  /* A link the round forbids: struck through and greyed, and nothing to click. */
+  .wiki-body [data-wiki-banned] {
+    color: var(--color-reading-muted);
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+    cursor: not-allowed;
+  }
+
   .wiki[aria-busy='true'] [data-wiki-title] {
     cursor: progress;
   }
@@ -1959,6 +1990,60 @@
 
   .round-title {
     font-weight: 800;
+  }
+
+  /* What a round changes about Back and which articles it forbids, beside its title. */
+  .round-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+  }
+
+  .round-mark {
+    padding: 1px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--color-mint);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 20px;
+  }
+
+  .ban-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ban-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 2px 4px 2px 14px;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .ban-remove {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-pill);
+    color: var(--color-stop);
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .ban-remove:hover {
+    background: var(--color-stop-soft);
   }
 
   .round-controls {
@@ -3027,6 +3112,17 @@
     font-size: var(--p-name);
     font-weight: 800;
     line-height: 1.2;
+  }
+
+  /* The forbidden articles under the ribbon, large enough to read from across the room. */
+  .p-banned-line,
+  .p-banned .banned-titles {
+    font-size: var(--p-name);
+    line-height: 1.3;
+  }
+
+  .p-banned {
+    border-top: 3px dotted var(--color-line);
   }
 
   .p-list-head,

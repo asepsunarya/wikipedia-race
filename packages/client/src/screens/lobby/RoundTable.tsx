@@ -1,13 +1,29 @@
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
-import { defaultTimerSec } from '@wiki-sprint/shared';
-import type { Difficulty, RoundConfig, RoundConfigView, SettingsView } from '@wiki-sprint/shared';
+import { BANNED_MAX, defaultTimerSec } from '@wiki-sprint/shared';
+import type {
+  BackRule,
+  Difficulty,
+  RoundConfig,
+  RoundConfigView,
+  SettingsView,
+} from '@wiki-sprint/shared';
 import { formatTimer, timerOptions } from '../../state/settings-draft';
 import { t } from '../../text/id';
+import { BanAdder } from './BanAdder';
 import { PairPicker } from './PairPicker';
 
 const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard', 'professional'];
+const BACK_RULES: BackRule[] = ['ikut', 'boleh', 'tidak'];
 const TIMERS = timerOptions();
+
+/** What a round changes from the usual, in a few words: a Back rule of its own, and its bans. */
+export function roundMarks(round: RoundConfigView): string[] {
+  return [
+    ...(round.back === 'ikut' ? [] : [t.settings.backTag(round.backAllowed)]),
+    ...(round.bannedCount === 0 ? [] : [t.settings.bannedTag(round.bannedCount)]),
+  ];
+}
 
 export function articleText(round: RoundConfigView, shared: boolean): string {
   if (round.pairKind === 'random') return t.settings.randomPair;
@@ -19,11 +35,12 @@ type SelectProps = {
   rowHeadingId: string;
   label: string;
   value: string;
+  describedBy?: string;
   onChange: (value: string) => void;
   children: ReactNode;
 };
 
-function RowSelect({ rowHeadingId, label, value, onChange, children }: SelectProps) {
+function RowSelect({ rowHeadingId, label, value, describedBy, onChange, children }: SelectProps) {
   const id = useId();
   return (
     <div>
@@ -34,6 +51,7 @@ function RowSelect({ rowHeadingId, label, value, onChange, children }: SelectPro
         id={id}
         className="field mt-1"
         aria-labelledby={`${rowHeadingId} ${id}-label`}
+        aria-describedby={describedBy}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
@@ -56,11 +74,22 @@ type RowProps = {
 function RoundRow({ position, title, round, defaultTimer, choosable, shared, onChange }: RowProps) {
   const headingId = useId();
   const [picking, setPicking] = useState(false);
+  const [banning, setBanning] = useState(false);
+  const backHintId = useId();
+  const full = round.banned.length >= BANNED_MAX;
   return (
     <li className="round-row" data-testid={`round-${position}`}>
-      <h3 id={headingId} className="round-title">
-        {title}
-      </h3>
+      <div className="round-head">
+        <h3 id={headingId} className="round-title">
+          {title}
+        </h3>
+        {choosable &&
+          roundMarks(round).map((mark) => (
+            <span key={mark} className="round-mark" data-testid="round-mark">
+              {mark}
+            </span>
+          ))}
+      </div>
       <div className="round-controls">
         <RowSelect
           rowHeadingId={headingId}
@@ -87,7 +116,23 @@ function RoundRow({ position, title, round, defaultTimer, choosable, shared, onC
             </option>
           ))}
         </RowSelect>
+        <RowSelect
+          rowHeadingId={headingId}
+          label={t.settings.back}
+          value={round.back}
+          describedBy={backHintId}
+          onChange={(value) => onChange({ back: value as BackRule })}
+        >
+          {BACK_RULES.map((rule) => (
+            <option key={rule} value={rule}>
+              {t.settings.backOptions[rule]}
+            </option>
+          ))}
+        </RowSelect>
       </div>
+      <p id={backHintId} className="hint" data-testid="back-hint">
+        {t.settings.backHint(t.difficulties[round.difficulty], round.backAllowed)}
+      </p>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <p className="min-w-0 break-words">
           <span className="label mr-2">{t.settings.article}</span>
@@ -113,6 +158,51 @@ function RoundRow({ position, title, round, defaultTimer, choosable, shared, onC
               </button>
             )}
           </div>
+        )}
+      </div>
+      <div data-testid="banned-setting">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="ban-list">
+            <span className="label">{t.settings.banned}</span>
+            {round.banned.length === 0 && <span className="hint">{t.settings.bannedNone}</span>}
+            {round.banned.map((banned) => (
+              <span key={banned} className="ban-chip" data-testid="ban-chip">
+                {banned}
+                <button
+                  type="button"
+                  className="ban-remove"
+                  aria-label={t.settings.bannedRemove(banned)}
+                  onClick={() =>
+                    onChange({ banned: round.banned.filter((other) => other !== banned) })
+                  }
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+              </span>
+            ))}
+          </div>
+          {!full && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-small"
+              aria-expanded={banning}
+              onClick={() => setBanning(true)}
+            >
+              {t.settings.bannedAdd}
+            </button>
+          )}
+        </div>
+        <p className="hint mt-1">{full ? t.settings.bannedFull : t.settings.bannedHint}</p>
+        {banning && !full && (
+          <BanAdder
+            banned={round.banned}
+            pair={choosable ? round.pair : null}
+            onCancel={() => setBanning(false)}
+            onAdd={(banned) => {
+              setBanning(false);
+              onChange({ banned: [...round.banned, banned] });
+            }}
+          />
         )}
       </div>
       {picking && (

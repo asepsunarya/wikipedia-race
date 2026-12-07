@@ -83,7 +83,7 @@ describe('session', () => {
     const next = {
       ...defaultSettings(),
       roundCount: 1,
-      rounds: [{ difficulty: 'easy', timerSec: 60, pair: null }],
+      rounds: [{ difficulty: 'easy', timerSec: 60, pair: null, back: 'ikut', banned: [] }],
     } as SessionSettings;
     expect(ok(updateSettings(s, 'a', next, seqRng())).state.settings).toEqual(next);
     expect(updateSettings(s, 'b', next, seqRng())).toEqual({ ok: false, reason: 'not-host' });
@@ -111,7 +111,13 @@ describe('session', () => {
 
   it('updateSettings in round-result keeps the configuration of rounds already played', () => {
     const base = lobby(['A', 'B']);
-    const round = (difficulty: 'easy' | 'hard') => ({ difficulty, timerSec: null, pair: null });
+    const round = (difficulty: 'easy' | 'hard') => ({
+      difficulty,
+      timerSec: null,
+      pair: null,
+      back: 'ikut' as const,
+      banned: [],
+    });
     const before = {
       ...base.settings,
       perRound: true,

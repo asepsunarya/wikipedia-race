@@ -1,5 +1,12 @@
 import { normalizeTitle, sameTitle } from '../titles/titles.js';
-import { GRACE_MS, INTRO_MS, effectiveRoundConfig, isTeamRelay, pairKey } from './defaults.js';
+import {
+  GRACE_MS,
+  INTRO_MS,
+  effectiveBans,
+  effectiveRoundConfig,
+  isTeamRelay,
+  pairKey,
+} from './defaults.js';
 import { balapanScores } from './scoring.js';
 import type { ArrivalFacts } from './scoring.js';
 import { moveRelay, passTurn, planRelay, planTeamRelays, relayTraveler } from './relay.js';
@@ -90,7 +97,8 @@ export function startRound(
         difficulty: config.difficulty,
         timerSec: config.timerSec,
         pair,
-        backAllowed: config.difficulty !== 'professional',
+        backAllowed: config.backAllowed,
+        banned: effectiveBans(config.banned, pair),
         introEndsAt: now + INTRO_MS,
         startedAt: null,
         endsAt: null,
@@ -130,7 +138,7 @@ export function applyMove(
     return { ok: false, reason: 'inactive' };
   if (traveler.arrivedAt !== null) return { ok: false, reason: 'already-arrived' };
 
-  const stepped = travel(traveler, move, round.backAllowed);
+  const stepped = travel(traveler, move, round);
   if ('reason' in stepped) return { ok: false, reason: stepped.reason };
   let moved = stepped.traveler;
 
@@ -265,6 +273,8 @@ function finishRound(
     mode: state.settings.mode,
     difficulty: round.difficulty,
     pair: round.pair,
+    backAllowed: round.backAllowed,
+    banned: round.banned,
     endedBy,
     timeLeftMs: endedBy === 'complete' ? Math.max(0, (round.endsAt ?? now) - now) : 0,
     participants: round.participants,

@@ -6,6 +6,7 @@ import {
   noticeText,
   presenterNoticeText,
   relayNoticeText,
+  settingsNoticeText,
   t,
   teamNoticeText,
 } from './id';
@@ -28,6 +29,16 @@ describe('notices', () => {
 
   it('explains a move refused at the step limit', () => {
     expect(noticeText('step-limit')).toBe(t.play.stepLimit);
+  });
+
+  it('explains a move refused because the article is banned this round', () => {
+    expect(noticeText('banned-article')).toBe('Artikel itu dilarang di ronde ini.');
+  });
+
+  it('tells the host that the start and target of a round cannot be banned', () => {
+    expect(settingsNoticeText('banned-endpoint')).toBe(
+      'Artikel awal atau tujuan tidak boleh dilarang.',
+    );
   });
 
   it('explains a request that could not reach the server', () => {

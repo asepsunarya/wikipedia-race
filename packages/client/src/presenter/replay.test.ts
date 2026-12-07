@@ -39,6 +39,8 @@ function outcome(
     mode: 'balapan',
     difficulty: 'easy',
     pair: PAIR,
+    backAllowed: true,
+    banned: [],
     endedBy: 'timeout',
     timeLeftMs: 0,
     participants: ids,

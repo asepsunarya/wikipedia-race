@@ -34,6 +34,8 @@ type HintPlace = {
   /** The open article, once it is the one the server has the player on. */
   article: Article | null;
   previous: string | undefined;
+  /** The articles the round forbids: no hint points at one, or through one. */
+  banned: readonly string[];
   /** The server has the player's hint for this round as taken. */
   used: boolean;
 };
@@ -65,7 +67,7 @@ export function useHint(at: HintPlace): HintControl {
   useEffect(() => {
     latest.current = at;
   });
-  const { round, step, target, article, previous, used } = at;
+  const { round, step, target, article, previous, banned, used } = at;
 
   async function taken(from: Article): Promise<HintState> {
     const stillThere = (): boolean => {
@@ -79,7 +81,7 @@ export function useHint(at: HintPlace): HintControl {
     };
     let title: string;
     try {
-      const hint = await hints.find(from, target, previous);
+      const hint = await hints.find(from, target, previous, banned);
       if (hint.kind === 'none') return { kind: 'none', step };
       title = hint.title;
     } catch {

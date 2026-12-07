@@ -3,7 +3,7 @@ import { playsByTurns } from '@wiki-sprint/shared';
 import type { SettingsView } from '@wiki-sprint/shared';
 import { formatTimer } from '../../state/settings-draft';
 import { t } from '../../text/id';
-import { articleText } from './RoundTable';
+import { articleText, roundMarks } from './RoundTable';
 
 /** What the host set, as a few lines to read: the guest's view of the settings. */
 export function SettingsSummary({ settings }: { settings: SettingsView }) {
@@ -60,10 +60,13 @@ export function SettingsSummary({ settings }: { settings: SettingsView }) {
                 {settings.perRound ? t.settings.round(index + 1) : t.settings.allRounds}
               </span>
               <span className="text-muted">
-                {t.settings.roundLine(
-                  t.difficulties[round.difficulty],
-                  formatTimer(round.effectiveTimerSec),
-                  articleText(round, false),
+                {t.settings.roundRules(
+                  t.settings.roundLine(
+                    t.difficulties[round.difficulty],
+                    formatTimer(round.effectiveTimerSec),
+                    articleText(round, false),
+                  ),
+                  roundMarks(round),
                 )}
               </span>
             </li>

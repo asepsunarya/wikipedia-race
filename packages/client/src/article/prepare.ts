@@ -1,4 +1,5 @@
 import DOMPurify from 'dompurify';
+import { sameTitle } from '@wiki-sprint/shared';
 import { classifyLink } from './links';
 
 const FORBIDDEN_TAGS = [
@@ -172,7 +173,17 @@ function prepareImage(img: HTMLImageElement): void {
   img.setAttribute('loading', 'lazy');
 }
 
-function prepareLink(link: HTMLAnchorElement, currentTitle: string, namespaces: readonly string[]) {
+/** The articles a round forbids, and the words a link to one of them carries. */
+export type BannedLinks = { titles: readonly string[]; label: string };
+
+const NO_BANS: BannedLinks = { titles: [], label: '' };
+
+function prepareLink(
+  link: HTMLAnchorElement,
+  currentTitle: string,
+  namespaces: readonly string[],
+  banned: BannedLinks,
+) {
   const kind = classifyLink(
     { href: link.getAttribute('href'), className: link.getAttribute('class') ?? '' },
     currentTitle,
@@ -184,6 +195,14 @@ function prepareLink(link: HTMLAnchorElement, currentTitle: string, namespaces: 
   }
   for (const name of link.getAttributeNames()) {
     if (name !== 'title') link.removeAttribute(name);
+  }
+  if (kind.kind === 'article' && banned.titles.some((title) => sameTitle(title, kind.title))) {
+    // Plain text that says why: it carries no title to follow, and cannot be focused.
+    link.dataset['wikiBanned'] = '';
+    link.setAttribute('role', 'link');
+    link.setAttribute('aria-disabled', 'true');
+    link.setAttribute('title', banned.label);
+    return;
   }
   if (kind.kind === 'article') link.dataset['wikiTitle'] = kind.title;
   else link.dataset['wikiAnchor'] = kind.fragment;
@@ -198,10 +217,15 @@ function wrapTable(table: HTMLTableElement): void {
   wrapper.append(table);
 }
 
+/**
+ * The article as the reader shows it. A link to one of the `banned` articles stays as text,
+ * marked as forbidden; nothing that reads the followable links finds it.
+ */
 export function prepareArticle(
   rawHtml: string,
   currentTitle: string,
   namespaces: readonly string[],
+  banned: BannedLinks = NO_BANS,
 ): string {
   const clean = DOMPurify.sanitize(withoutHidden(rawHtml), {
     USE_PROFILES: { html: true },
@@ -216,7 +240,8 @@ export function prepareArticle(
     }
   }
   for (const el of root.querySelectorAll(HIDDEN_SELECTOR)) el.remove();
-  for (const link of root.querySelectorAll('a')) prepareLink(link, currentTitle, namespaces);
+  for (const link of root.querySelectorAll('a'))
+    prepareLink(link, currentTitle, namespaces, banned);
   for (const img of root.querySelectorAll('img')) prepareImage(img);
   removeEmptyBlocks(root);
   // After every step that reads Wikipedia's classes, and before the app adds its own.

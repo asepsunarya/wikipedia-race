@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  BANNED_MAX,
   MAX_STEPS_PER_ROUND,
   ROUND_COUNT_MAX,
   TIMER_MAX_SEC,
@@ -65,10 +66,20 @@ const timerSchema = z
   .max(TIMER_MAX_SEC)
   .refine((sec) => sec % TIMER_STEP_SEC === 0, 'Timer must be a multiple of 30 seconds');
 
+/** The forbidden articles of a round, kept in the normalised form titles are compared in. */
+const bannedSchema = z
+  .array(titleSchema.transform(normalizeTitle))
+  .max(BANNED_MAX)
+  .refine((titles) => new Set(titles).size === titles.length, 'A title is banned twice');
+
 const roundConfigSchema = z.object({
   difficulty: z.enum(['easy', 'medium', 'hard', 'professional']),
   timerSec: timerSchema.nullable(),
   pair: pairSchema.nullable(),
+  // Settings written before these two existed have neither: Back follows the difficulty and
+  // nothing is forbidden.
+  back: z.enum(['ikut', 'boleh', 'tidak']).default('ikut'),
+  banned: bannedSchema.default([]),
 });
 
 export const settingsSchema = z

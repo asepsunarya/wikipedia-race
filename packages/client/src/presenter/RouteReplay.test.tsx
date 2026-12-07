@@ -23,6 +23,8 @@ const OUTCOME: RoundOutcome = {
   mode: 'balapan',
   difficulty: 'easy',
   pair: { start: 'Alfa', target: 'Zeta' },
+  backAllowed: true,
+  banned: [],
   endedBy: 'timeout',
   timeLeftMs: 0,
   participants: ['rani', 'bimo', 'sari'],

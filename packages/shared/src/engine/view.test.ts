@@ -192,7 +192,10 @@ describe('selectView', () => {
     const settings = {
       ...defaultSettings(),
       perRound: true,
-      rounds: [{ difficulty: 'hard', timerSec: null, pair }, ...defaultSettings().rounds.slice(1)],
+      rounds: [
+        { ...defaultSettings().rounds[0]!, difficulty: 'hard', pair },
+        ...defaultSettings().rounds.slice(1),
+      ],
     } as SessionSettings;
     const s = ok(updateSettings(lobby(['A', 'B']), 'a', settings, seqRng())).state;
     expect(selectView(s, 'a', T0).settings.rounds[0]).toMatchObject({

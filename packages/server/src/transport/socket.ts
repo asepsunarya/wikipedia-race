@@ -9,6 +9,7 @@ import {
   effectiveRoundConfig,
   endRoundNow,
   finishSession,
+  isEndpoint,
   isRacing,
   moveIsCurrent,
   playAgain,
@@ -61,6 +62,13 @@ export const SCROLL_RATE_LIMIT = 8;
  * larger than any other answer, and a host asks for one with a button.
  */
 export const JOURNEY_RATE_LIMIT = 2;
+
+/** Draws made for one round to find a pair whose start and target are not forbidden. */
+export const PAIR_DRAWS = 5;
+
+function bansEndpoint(banned: readonly string[], pair: ArticlePair): boolean {
+  return banned.some((title) => isEndpoint(pair, title));
+}
 
 type ClientEvents = Record<
   ClientMessageName | typeof WATCH_SCROLL,
@@ -308,7 +316,7 @@ export function attachTransport(
     const blocked = startBlockedReason(state);
     if (blocked !== null) return { ok: false, reason: blocked };
     const cfg = effectiveRoundConfig(state.settings, state.history.length);
-    const pair = cfg.pair ?? randomPair(state, cfg.difficulty);
+    const pair = cfg.pair ?? drawnPair(state, cfg.difficulty, cfg.banned);
     // A theme that can no longer be drawn from stops the round; another theme never stands in.
     if (pair === null)
       return {
@@ -316,6 +324,21 @@ export function attachTransport(
         reason: state.settings.theme === null ? 'invalid-settings' : 'theme-unavailable',
       };
     return startRound(state, actorId, pair, now(), rng);
+  }
+
+  /**
+   * A random pair that neither starts nor ends at a forbidden article, when a few draws find
+   * one. Otherwise the last draw stands, and the round drops the ban on its start or target.
+   */
+  function drawnPair(
+    state: SessionState,
+    difficulty: Difficulty,
+    banned: readonly string[],
+  ): ArticlePair | null {
+    let pair = randomPair(state, difficulty);
+    for (let draw = 1; draw < PAIR_DRAWS && pair !== null && bansEndpoint(banned, pair); draw += 1)
+      pair = randomPair(state, difficulty);
+    return pair;
   }
 
   /** The pair of a round the host left to chance: from the session's theme, or the general pools. */

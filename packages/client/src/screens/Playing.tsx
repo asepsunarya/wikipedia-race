@@ -12,6 +12,7 @@ import { useScrollClearance } from '../components/scroll-clearance';
 import { ArrowLeftIcon, CheckIcon } from '../components/icons';
 import {
   ArticleColumn,
+  BannedLine,
   EndRoundButton,
   NavProblem,
   Notice,
@@ -30,9 +31,11 @@ export { ArticleColumn, EndRoundButton, NavProblem } from '../components/reader'
 
 async function sendMove(move: MoveMessage): Promise<ClientAck> {
   // The navigator re-syncs after a failed move, so the store shows no notice for it; only the
-  // step limit, which no retry can get past, is explained.
+  // step limit and a forbidden article, which no retry can get past, are explained.
+  // The notice about a forbidden article is about the click before this one.
+  if (useSession.getState().notice === t.play.bannedMove) useSession.setState({ notice: null });
   const ack = await useSession.getState().send('move', move, { quiet: true });
-  if (!ack.ok && ack.reason === 'step-limit')
+  if (!ack.ok && (ack.reason === 'step-limit' || ack.reason === 'banned-article'))
     useSession.setState({ notice: noticeText(ack.reason) });
   return ack;
 }
@@ -80,6 +83,7 @@ function PlayBar({ round, steps }: { round: RoundView; steps: number }) {
           </span>
         </p>
       </div>
+      <BannedLine banned={round.banned} className="shell banned-line" />
     </div>
   );
 }
@@ -241,6 +245,7 @@ function Reader({
     target: round.pair.target,
     article: settled ? nav.article : null,
     previous: me.route.at(-2),
+    banned: round.banned,
     used: hintUsed,
   });
   return (

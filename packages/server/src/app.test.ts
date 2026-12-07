@@ -78,6 +78,8 @@ function settingsWith(timerSec: number | null, roundCount = 3): SessionSettings 
       difficulty: 'medium' as const,
       timerSec,
       pair: null,
+      back: 'ikut' as const,
+      banned: [],
     })),
     turnSec: 20,
     teamPlay: 'serentak',
@@ -729,6 +731,100 @@ describe('app', () => {
       },
     });
     expect(result.session).toMatchObject({ wins: { a: 0, b: 1 }, winner: 'b' });
+  });
+
+  describe('the Back rule and the banned articles of a round', () => {
+    function ruled(round: Partial<SessionSettings['rounds'][number]>): SessionSettings {
+      const settings = settingsWith(null);
+      return { ...settings, rounds: settings.rounds.map((r) => ({ ...r, ...round })) };
+    }
+
+    it('keeps both settings, in the normalised form, and shows the titles to the host only', async () => {
+      const settings = ruled({ back: 'tidak', banned: [' zeta_', 'Gama#Sejarah'] });
+      expect(await host.emit('host:settings', { settings })).toEqual({ ok: true });
+      const kept = { back: 'tidak', backAllowed: false, bannedCount: 2 };
+      const seen = (v: ClientView): boolean => v.settings.rounds[0]!.bannedCount === 2;
+      expect((await host.viewWhere(seen)).settings.rounds[0]).toMatchObject({
+        ...kept,
+        banned: ['Zeta', 'Gama'],
+      });
+      expect((await guest.viewWhere(seen)).settings.rounds[0]).toMatchObject({
+        ...kept,
+        banned: [],
+      });
+      expect(app.rooms.get(code)!.settings.rounds[0]).toMatchObject({
+        back: 'tidak',
+        banned: ['Zeta', 'Gama'],
+      });
+    });
+
+    it('refuses a fourth banned title, a title banned twice and an unknown Back rule', async () => {
+      const refused = { ok: false, reason: 'invalid-message' };
+      for (const round of [
+        { banned: ['Alfa', 'Beta', 'Gama', 'Delta'] },
+        { banned: ['Beta', 'beta'] },
+        { banned: [''] },
+        { back: 'kadang' },
+      ])
+        expect(await host.emit('host:settings', { settings: ruled(round as never) })).toEqual(
+          refused,
+        );
+      expect(app.rooms.get(code)!.settings.rounds[0]).toMatchObject({ back: 'ikut', banned: [] });
+    });
+
+    it('tells the host why a ban on the start or target of a hand-picked pair is refused', async () => {
+      const picked = { ...ruled({ banned: ['Delta'] }), perRound: true };
+      picked.rounds[0] = { ...picked.rounds[0]!, pair: { start: 'Alfa', target: 'Delta' } };
+      expect(await host.emit('host:settings', { settings: picked })).toEqual({
+        ok: false,
+        reason: 'banned-endpoint',
+      });
+      picked.rounds[0] = { ...picked.rounds[0]!, banned: ['Beta'] };
+      expect(await host.emit('host:settings', { settings: picked })).toEqual({ ok: true });
+    });
+
+    it('refuses a move onto a banned article with the reason, and changes nothing', async () => {
+      await host.emit('host:settings', { settings: ruled({ banned: ['Zeta'], back: 'tidak' }) });
+      await host.emit('host:start', {});
+      const intro = await guest.viewWhere((v) => v.phase === 'intro');
+      expect(intro.round!.banned).toEqual(['Zeta']);
+      clock.now += 5_000;
+      app.tick();
+      const playing = await host.viewWhere((v) => v.phase === 'playing');
+      expect(playing.round).toMatchObject({ banned: ['Zeta'], backAllowed: false });
+      const before = app.rooms.get(code);
+      for (const toTitle of ['Zeta', 'zeta_#Isi'])
+        expect(await guest.emit('move', { via: 'link', toTitle, round: 0, step: 0 })).toEqual({
+          ok: false,
+          reason: 'banned-article',
+        });
+      expect(app.rooms.get(code)).toBe(before);
+      expect(guestRoute()).toHaveLength(1);
+      expect(await guest.emit('move', { via: 'link', toTitle: 'Beta', round: 0, step: 0 })).toEqual(
+        { ok: true },
+      );
+      expect(await guest.emit('move', { via: 'back', round: 0, step: 1 })).toEqual({
+        ok: false,
+        reason: 'back-disabled',
+      });
+    });
+
+    it('draws a pair that neither starts nor ends at a banned article when it can', async () => {
+      await host.emit('host:settings', { settings: ruled({ banned: ['Zeta', 'Epsilon'] }) });
+      await host.emit('host:start', {});
+      const round = (await host.viewWhere((v) => v.phase === 'intro')).round!;
+      expect(round.pair).toEqual({ start: 'Alfa', target: 'Delta' });
+      expect(round.banned).toEqual(['Zeta', 'Epsilon']);
+    });
+
+    it('drops a ban no draw can avoid for that round, and says which bans are in force', async () => {
+      await host.emit('host:settings', { settings: ruled({ banned: ['Alfa', 'Beta'] }) });
+      await host.emit('host:start', {});
+      const round = (await guest.viewWhere((v) => v.phase === 'intro')).round!;
+      expect(round.pair.start).toBe('Alfa');
+      expect(round.banned).toEqual(['Beta']);
+      expect(app.rooms.get(code)!.settings.rounds[0]!.banned).toEqual(['Alfa', 'Beta']);
+    });
   });
 
   it('host:next starts the next round with an unused pair, then finishes after the last', async () => {
@@ -1896,9 +1992,9 @@ describe('app', () => {
 
     it('keeps each route, score and arrival of a Balapan round, and no reading position', async () => {
       await restartWithStorage();
-      expect(await host.emit('host:settings', { settings: settingsWith(60, 1) })).toEqual({
-        ok: true,
-      });
+      const settings = settingsWith(60, 1);
+      settings.rounds[0] = { ...settings.rounds[0]!, back: 'tidak', banned: ['Omega'] };
+      expect(await host.emit('host:settings', { settings })).toEqual({ ok: true });
       await host.emit('host:start', {});
       const intro = await guest.viewWhere((v) => v.phase === 'intro');
       const { target } = intro.round!.pair;
@@ -1914,6 +2010,8 @@ describe('app', () => {
       await host.viewWhere((v) => v.phase === 'round-result');
       const outcome = JSON.parse(rounds()[0]!.outcome as string);
       expect(outcome).toMatchObject({
+        backAllowed: false,
+        banned: ['Omega'],
         endedBy: 'timeout',
         arrivals: [guestId],
         routes: {
