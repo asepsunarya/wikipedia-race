@@ -218,10 +218,9 @@ export function applyMove(
   move: Move,
   now: number,
 ): MoveResult {
-  if (state.phase !== 'playing' || !state.round) return { ok: false, reason: 'not-playing' };
-  if (move.via === 'back' && !state.round.backAllowed) {
-    return { ok: false, reason: 'back-disabled' };
-  }
+  const round = state.round;
+  if (state.phase !== 'playing' || round === null) return { ok: false, reason: 'not-playing' };
+  if (round.endsAt !== null && now >= round.endsAt) return { ok: false, reason: 'not-playing' };
   // …
 }
 ```

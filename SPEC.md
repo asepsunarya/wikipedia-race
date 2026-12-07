@@ -1,7 +1,6 @@
 # Spec: Wiki Sprint
 
-Status: disetujui pemilik produk, sedang dibangun. Rencana kerja:
-`tasks/plan.md`.
+Status: dibangun; lihat tasks/plan.md.
 
 Nama game: **Wiki Sprint**. Slug: `sprint-wiki`. Repo: `wikipedia-race`.
 

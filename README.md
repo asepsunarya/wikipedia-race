@@ -1,16 +1,192 @@
 # Wiki Sprint
 
-Game web multipemain balapan artikel Wikipedia bahasa Indonesia. Pemain
-berangkat dari satu artikel dan harus sampai ke artikel tujuan hanya dengan
-mengikuti tautan, dalam empat mode: Balapan, Tim Lawan Waktu, Estafet, dan
-Tim Lawan Tim. Host mengatur jumlah ronde, kesulitan, dan timer, dan bisa
-memakai layar presenter.
+Game web multipemain untuk dimainkan tim sebagai pembuka sprint retrospective.
+Pemain berangkat dari satu artikel Wikipedia bahasa Indonesia dan harus sampai
+ke artikel tujuan hanya dengan mengeklik tautan di dalam artikel. Ada empat
+mode: Balapan, Tim Lawan Waktu, Estafet, dan Tim Lawan Tim. Host mengatur
+jumlah ronde, kesulitan, timer, dan artikel, dan bisa menjadikan perangkatnya
+layar presenter di proyektor atau TV. Pemain masuk lewat tautan, kode QR, atau
+kode ruang tanpa akun.
 
-## Menjalankan
+Spesifikasi lengkap ada di [SPEC.md](SPEC.md). Keputusan arsitektur ada di
+[docs/adr](docs/adr).
+
+## Cara kerja singkat
+
+- Browser tiap pemain mengambil artikel langsung dari API Wikipedia bahasa
+  Indonesia.
+- Satu proses Node (Fastify dan Socket.IO) menyimpan ruang, giliran, waktu, dan
+  skor. Ruang disimpan di memori: memulai ulang proses menghapus semua ruang,
+  dan ruang yang tidak dipakai 30 menit dihapus sendiri.
+- Aturan permainan ada di `packages/shared/src/engine` sebagai fungsi murni.
+- Proses yang sama menyajikan klien yang sudah dibangun.
+
+## Menjalankan untuk pengembangan
+
+Butuh Node.js 22 atau lebih baru.
 
 ```bash
 npm install
+```
+
+```bash
 npm run dev
 ```
 
-Spesifikasi lengkap ada di [SPEC.md](SPEC.md).
+Perintah kedua menjalankan server di `http://localhost:3001` dan klien lewat
+Vite; buka alamat yang dicetak Vite. Dalam mode ini jalur dasarnya `/`.
+
+## Perintah
+
+| Perintah              | Fungsi                                                             |
+| --------------------- | ------------------------------------------------------------------ |
+| `npm run dev`         | Server dan klien dengan muat ulang otomatis                        |
+| `npm run build`       | Membangun `shared`, `server`, dan klien (hasil di `dist`)          |
+| `npm start`           | Menjalankan hasil build                                            |
+| `npm test`            | Uji unit dan integrasi (Vitest)                                    |
+| `npm run test:e2e`    | Uji alur lengkap di browser (Playwright, memakai Wikipedia tiruan) |
+| `npm run lint`        | ESLint dan pemeriksaan format Prettier                             |
+| `npm run format`      | Merapikan format dengan Prettier                                   |
+| `npm run typecheck`   | Pemeriksaan tipe seluruh paket, skrip, dan e2e                     |
+| `npm run pools:build` | Menyusun ulang daftar pasangan artikel (lihat di bawah)            |
+
+Uji e2e membangun dan menjalankan servernya sendiri di port 4173. Bila Chromium
+bawaan Playwright tidak terpasang, tunjuk browser yang ada lewat
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE`.
+
+Uji otomatis tidak pernah memanggil Wikipedia asli.
+
+## Memasang
+
+Pemasangan di host dilakukan pemilik produk. Yang dibutuhkan hanya Node.js 22
+atau lebih baru dan satu proses.
+
+```bash
+npm ci
+```
+
+```bash
+npm run build
+```
+
+```bash
+PORT=3001 BASE_PATH=/play/sprint-wiki/ API_CONTACT=https://booster.id npm start
+```
+
+`npm start` membaca klien dari `packages/client/dist`, jadi build harus sudah
+ada sebelum proses dimulai. Server mendengarkan di semua antarmuka (`0.0.0.0`).
+
+### Variabel lingkungan
+
+| Variabel      | Bawaan                            | Arti                                                                                    |
+| ------------- | --------------------------------- | --------------------------------------------------------------------------------------- |
+| `PORT`        | `3001`                            | Port server. Harus bilangan bulat 1 sampai 65535, kalau tidak server tidak mau mulai.   |
+| `BASE_PATH`   | `/`                               | Jalur dasar. Garis miring di awal dan akhir ditambahkan bila belum ada.                 |
+| `API_CONTACT` | `https://booster.id`              | Kontak pengelola pada header `Api-User-Agent` yang dikirim browser pemain ke Wikipedia. |
+| `POOLS_FILE`  | `packages/server/data/pools.json` | Opsional. Letak daftar pasangan artikel; dipakai uji.                                   |
+
+Tidak ada rahasia di konfigurasi ini.
+
+### Yang harus diteruskan proxy
+
+Nilai yang dituju untuk `BASE_PATH` adalah `/play/sprint-wiki/`. Proxy di
+depan server harus meneruskan semua permintaan di bawah jalur itu ke proses
+Node tanpa mengubah jalurnya, termasuk:
+
+- `/play/sprint-wiki/` untuk klien dan berkas statisnya. Alamat tanpa garis
+  miring penutup (`/play/sprint-wiki`) dijawab 404 oleh server, jadi tautkan
+  selalu dengan garis miring penutup.
+- `/play/sprint-wiki/socket.io/` untuk koneksi realtime, termasuk peningkatan
+  WebSocket (header `Upgrade` dan `Connection`). Tanpa peningkatan itu Socket.IO
+  jatuh ke long-polling dan tetap jalan, tetapi lebih lambat.
+- `/play/sprint-wiki/health` untuk pemeriksaan hidup.
+
+Jalur `/socket.io` di akar host dipakai game lain; jangan arahkan ke proses ini.
+
+Contoh untuk nginx. Ini contoh yang harus disesuaikan dengan konfigurasi
+host, bukan konfigurasi yang diharuskan:
+
+```nginx
+location /play/sprint-wiki/ {
+    proxy_pass http://127.0.0.1:3001;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+}
+```
+
+### Memeriksa pemasangan
+
+```bash
+curl -i https://games.booster.id/play/sprint-wiki/health
+```
+
+Balasan yang benar adalah `200` dengan isi `{"ok":true}`. Lalu buka
+`https://games.booster.id/play/sprint-wiki/` di browser, buat ruang, dan
+pastikan tautan undangannya berbentuk
+`https://games.booster.id/play/sprint-wiki/?room=XXXX`.
+
+Log server mencatat ruang dibuat dan ditutup, ronde dimulai dan selesai, serta
+galat. Nama pemain tidak dicatat.
+
+### Entri arsip games.booster.id
+
+Usulan dari spek: slug `sprint-wiki`, judul "Wiki Sprint", pemain 2–8,
+`durationMinutes` 10, tag `wikipedia`, `multiplayer`, `online`, `co-op`.
+
+## Daftar pasangan artikel
+
+Pasangan awal–tujuan untuk pilihan "acak" tidak diacak saat bermain. Pasangan
+disiapkan lebih dulu dan disimpan di `packages/server/data/pools.json`, yang
+ikut di-commit.
+
+Sumbernya `data/seed-articles.json`: judul artikel yang dikurasi tangan,
+dikelompokkan per topik. Untuk memperbaruinya, ubah berkas itu lalu jalankan:
+
+```bash
+npm run pools:build
+```
+
+Skrip ini memanggil API Wikipedia asli. Ia memeriksa tiap judul (ada, bukan
+halaman disambiguasi, sudah berbentuk baku), menghitung tautan masuk ke tiap
+tujuan, menolak pasangan yang artikel awalnya menautkan langsung ke tujuan,
+lalu menulis `pools.json`. Skrip gagal bila ada kesulitan yang kurang dari 30
+pasangan. Wikipedia membatasi permintaan (HTTP 429) dari sebagian mesin, jadi
+skrip berjeda, mundur bertahap, dan menyimpan tembolok di `data/.cache/`
+sehingga bisa dijalankan ulang untuk melanjutkan. Kontak pada header
+permintaan diambil dari `API_CONTACT`.
+
+## Uji coba sebelum retro
+
+Uji otomatis memakai Wikipedia tiruan, jadi satu pemeriksaan hanya bisa
+dilakukan manual: bermain melawan Wikipedia asli dengan perangkat sungguhan.
+
+1. Pasang atau jalankan versi build (`npm run build`, lalu `npm start` dengan
+   `BASE_PATH` yang akan dipakai).
+2. Buka game di laptop, buat ruang, dan pilih Layar presenter.
+3. Masuk dari dua ponsel dengan memindai kode QR di layar presenter.
+4. Mainkan satu ronde di tiap mode, dan satu ronde Professional.
+5. Catat yang canggung: artikel yang tampil rusak atau terpotong, gambar yang
+   tidak muncul, pasangan yang terlalu mudah atau mustahil dalam waktunya, dan
+   artikel awal atau tujuan yang kurang pantas untuk suasana kantor.
+
+Ambang kesulitan di spek adalah titik awal dan boleh disetel setelah uji main
+ini (`INBOUND_BANDS` di `packages/shared/src/engine/defaults.ts`, lalu jalankan
+ulang `npm run pools:build`).
+
+## Yang masih perlu diputuskan atau ditinjau pemilik produk
+
+- `data/seed-articles.json` belum ditinjau pemilik produk. Daftar ini
+  menentukan semua pasangan artikel yang muncul di game.
+- Nama "Wiki Sprint" belum diperiksa terhadap produk lain.
+- Perangkat host dalam mode presenter tidak ikut bermain. Itu keputusan di
+  spek; host yang ingin ikut main masuk dari perangkat kedua.
+
+## Atribusi
+
+Isi artikel berasal dari Wikipedia bahasa Indonesia dan berlisensi
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Browser
+pemain mengambilnya langsung dari API Wikipedia dengan header `Api-User-Agent`
+yang memuat kontak dari `API_CONTACT` (bawaan `https://booster.id`). Atribusi
+tampil di tampilan artikel dan di layar hasil ronde.

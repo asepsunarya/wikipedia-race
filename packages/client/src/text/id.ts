@@ -8,7 +8,7 @@ export const t = {
     nameLabel: 'Nama panggilan',
     nameHint: '1–16 karakter. Diingat di perangkat ini.',
     createHeading: 'Jadi host',
-    createHint: 'Kamu jadi host: atur ronde, lalu bagikan tautan ke tim.',
+    createHint: 'Atur ronde, lalu bagikan tautan ke tim.',
     create: 'Buat ruang',
     joinHeading: 'Gabung ke ruang',
     codeLabel: 'Kode ruang',
