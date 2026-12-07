@@ -22,11 +22,21 @@ type TitleBoxProps = {
   invalid: boolean;
   describedBy: string | undefined;
   disabled: boolean;
+  /** What to say when the search itself failed; the pair picker's own words when left out. */
+  searchFailedText?: string;
   onChange: (value: string) => void;
 };
 
 /** A text box that suggests article titles as you type, usable with arrow keys, Enter and Escape. */
-function TitleBox({ label, value, invalid, describedBy, disabled, onChange }: TitleBoxProps) {
+export function TitleBox({
+  label,
+  value,
+  invalid,
+  describedBy,
+  disabled,
+  searchFailedText = t.settings.searchFailed,
+  onChange,
+}: TitleBoxProps) {
   const id = useId();
   const listId = `${id}-list`;
   const [options, setOptions] = useState<string[]>([]);
@@ -176,7 +186,7 @@ function TitleBox({ label, value, invalid, describedBy, disabled, onChange }: Ti
       </ul>
       {showEmpty && (
         <p className="hint mt-1" role="status">
-          {failed ? t.settings.searchFailed : t.settings.noResults}
+          {failed ? searchFailedText : t.settings.noResults}
         </p>
       )}
     </div>

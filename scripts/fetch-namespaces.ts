@@ -3,6 +3,14 @@ import { writeFile } from 'node:fs/promises';
 const API_URL = 'https://id.wikipedia.org/w/api.php';
 const CONTACT = process.env['API_CONTACT'] ?? 'https://booster.id';
 const OUTPUT = new URL('../packages/client/src/article/namespaces.json', import.meta.url);
+/** The same list for the server, which checks the titles of themes people make. */
+const SHARED_OUTPUT = new URL('../packages/shared/src/titles/namespaces.ts', import.meta.url);
+const SHARED_HEADER = `/**
+ * The namespace names and aliases of the Indonesian Wikipedia, the main namespace left out.
+ * Written by \`scripts/fetch-namespaces.ts\` together with the client's \`namespaces.json\`, which
+ * holds the same list; do not edit either by hand.
+ */
+export const NON_ARTICLE_NAMESPACES: readonly string[] = `;
 
 type Namespace = { id: number; name: string; canonical?: string };
 type SiteInfo = {
@@ -37,4 +45,5 @@ for (const alias of query.namespacealiases)
 
 const sorted = [...names].sort((a, b) => a.localeCompare(b, 'id'));
 await writeFile(OUTPUT, `${JSON.stringify(sorted, null, 2)}\n`);
+await writeFile(SHARED_OUTPUT, `${SHARED_HEADER}${JSON.stringify(sorted, null, 2)};\n`);
 console.log(`Wrote ${sorted.length} namespace names`);

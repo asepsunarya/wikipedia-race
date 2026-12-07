@@ -10,7 +10,7 @@ import { Home } from './Home';
 const BASE = '/play/sprint-wiki/';
 const RANI = { id: 'u1', name: 'Rani Wijaya', givenName: 'Rani', picture: 'https://lh3.test/a' };
 
-type Me = { user: typeof RANI | null; signInAvailable: boolean };
+type Me = { user: typeof RANI | null; signInAvailable: boolean; themesAvailable?: boolean };
 
 const mounted: (() => void)[] = [];
 let requests: { url: string; init: RequestInit | undefined }[] = [];
@@ -25,6 +25,8 @@ async function open(me: Me | 'unreachable', search = ''): Promise<HTMLElement> {
     requests.push({ url: String(input), init });
     if (me === 'unreachable') throw new TypeError('Failed to fetch');
     if (String(input).endsWith('api/me')) return Response.json(me);
+    if (String(input).includes('api/themes'))
+      return Response.json({ themes: [], nextCursor: null });
     return new Response(null, { status: 204 });
   });
   const container = document.createElement('div');
@@ -51,7 +53,7 @@ describe('Home', () => {
   beforeEach(() => {
     requests = [];
     localStorage.clear();
-    useAccount.setState({ user: null, signInAvailable: false });
+    useAccount.setState({ user: null, signInAvailable: false, themesAvailable: false });
     useSession.setState({ invite: null, notice: null, online: true });
   });
 
@@ -130,6 +132,32 @@ describe('Home', () => {
     expect(post.init).toMatchObject({ method: 'POST', headers: { 'X-Wiki-Sprint': '1' } });
     expect(reload).toHaveBeenCalledOnce();
     expect(useAccount.getState().user).toBeNull();
+  });
+
+  it('offers the signed-in user their themes only when the server keeps themes', async () => {
+    const without = await open({ user: RANI, signInAvailable: true });
+    expect(account(without)!.textContent).not.toContain('Tema saya');
+    const signedOut = await open({ user: null, signInAvailable: true, themesAvailable: true });
+    expect(account(signedOut)!.textContent).not.toContain('Tema saya');
+    const page = await open({ user: RANI, signInAvailable: true, themesAvailable: true });
+    const [themes, signOut] = [...account(page)!.querySelectorAll('button')];
+    expect([themes!.textContent, signOut!.textContent]).toEqual(['Tema saya', 'Keluar']);
+  });
+
+  it('opens the list of own themes in place of the home screen, and comes back with the name kept', async () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    saveName('Ran');
+    const page = await open({ user: RANI, signInAvailable: true, themesAvailable: true });
+    await act(async () => account(page)!.querySelector('button')!.click());
+    expect(page.querySelector('[data-testid="my-themes"]')).not.toBeNull();
+    expect(page.querySelector('#player-name')).toBeNull();
+    expect(requests.at(-1)!.url).toBe(`https://games.test${BASE}api/themes?mine=1`);
+    const back = [...page.querySelectorAll('button')].find(
+      (button) => button.textContent === t.themes.back,
+    )!;
+    await act(async () => back.click());
+    expect(page.querySelector('[data-testid="my-themes"]')).toBeNull();
+    expect(nameField(page).value).toBe('Ran');
   });
 
   it('says so when a sign-in failed, clears the mark from the address and still offers the game', async () => {

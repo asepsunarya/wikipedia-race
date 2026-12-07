@@ -9,7 +9,11 @@ test('without the Google client there is no sign-in anywhere, and the game plays
   const [host, guest] = await twoPlayers(browser);
   const me = host.waitForResponse((response) => response.url().endsWith('/api/me'));
   await host.goto('./');
-  expect(await (await me).json()).toEqual({ user: null, signInAvailable: false });
+  expect(await (await me).json()).toEqual({
+    user: null,
+    signInAvailable: false,
+    themesAvailable: true,
+  });
   await expect(host.getByRole('button', { name: t.home.create })).toBeVisible();
   await expect(host.getByTestId('account')).toHaveCount(0);
   await expect(host.getByText(t.account.signIn)).toHaveCount(0);

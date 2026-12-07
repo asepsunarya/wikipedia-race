@@ -191,7 +191,9 @@ export type AckReason =
   | 'rate-limited'
   | 'stale-move'
   | 'server-busy'
-  | 'server-error';
+  | 'server-error'
+  /** The session's theme was deleted, or no longer has enough articles to draw from. */
+  | 'theme-unavailable';
 export type Ack = { ok: true } | { ok: false; reason: AckReason };
 export type JoinAck =
   { ok: true; code: string; playerId: PlayerId; secret: string } | { ok: false; reason: AckReason };

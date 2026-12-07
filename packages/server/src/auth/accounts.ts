@@ -102,6 +102,12 @@ export class Accounts {
     };
   }
 
+  /** The verified email of a user, for the server's own checks; it is never sent to anyone. */
+  emailOf(userId: string): string | null {
+    const row = this.db.prepare('SELECT email FROM users WHERE id = ?').get(userId);
+    return row === undefined ? null : String(row.email);
+  }
+
   deleteSession(token: string): void {
     this.db.prepare('DELETE FROM auth_sessions WHERE id_hash = ?').run(hashOf(token));
   }

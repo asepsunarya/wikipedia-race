@@ -44,7 +44,10 @@ export function toSettings(view: SettingsView): SessionSettings {
  * What the panel shows for settings the host has chosen and the server has not confirmed yet.
  * The settings hold a theme by its id; `themes` is where its name comes from.
  */
-export function previewView(s: SessionSettings, themes: readonly ThemeInfo[] = []): SettingsView {
+export function previewView(
+  s: SessionSettings,
+  themes: readonly Pick<ThemeInfo, 'id' | 'name'>[] = [],
+): SettingsView {
   const theme = themes.find((candidate) => candidate.id === s.theme);
   return {
     mode: s.mode,

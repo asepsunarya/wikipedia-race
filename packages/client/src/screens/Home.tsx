@@ -13,6 +13,7 @@ import { loadName } from '../state/identity';
 import { normaliseCode } from '../state/invite';
 import { useSession } from '../state/store';
 import { nameNoticeText, t } from '../text/id';
+import { MyThemes } from './themes/MyThemes';
 
 function NameField({
   value,
@@ -67,9 +68,16 @@ function Rules() {
  * Signing in is an extra, never a gate: the row is absent when the server cannot sign anyone
  * in, and the forms above work the same whoever is signed in.
  */
-function AccountRow({ onProblem }: { onProblem(message: string): void }) {
+function AccountRow({
+  onProblem,
+  onThemes,
+}: {
+  onProblem(message: string): void;
+  onThemes(): void;
+}) {
   const user = useAccount((s) => s.user);
   const signInAvailable = useAccount((s) => s.signInAvailable);
+  const themesAvailable = useAccount((s) => s.themesAvailable);
   const signOut = useAccount((s) => s.signOut);
 
   async function leave(): Promise<void> {
@@ -88,9 +96,20 @@ function AccountRow({ onProblem }: { onProblem(message: string): void }) {
             <span className="account-name">{user.name}</span>
           </span>
         </p>
-        <button type="button" className="btn btn-secondary btn-small" onClick={() => void leave()}>
-          {t.account.signOut}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {themesAvailable && (
+            <button type="button" className="btn btn-secondary btn-small" onClick={onThemes}>
+              {t.account.myThemes}
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn-secondary btn-small"
+            onClick={() => void leave()}
+          >
+            {t.account.signOut}
+          </button>
+        </div>
       </div>
     );
   if (!signInAvailable) return null;
@@ -117,6 +136,8 @@ export function Home() {
   );
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
+  // The signed-in user's own themes take the place of the home screen while they are open.
+  const [showThemes, setShowThemes] = useState(false);
   const loadAccount = useAccount((s) => s.load);
   const user = useAccount((s) => s.user);
 
@@ -166,6 +187,15 @@ export function Home() {
     }
     void run((validName) => joinRoom(room, validName));
   }
+
+  // Every screen opens at its top; this one is switched to without the session changing.
+  const shownThemes = useRef(false);
+  useEffect(() => {
+    if (shownThemes.current !== showThemes) window.scrollTo({ top: 0 });
+    shownThemes.current = showThemes;
+  }, [showThemes]);
+
+  if (showThemes && user !== null) return <MyThemes onBack={() => setShowThemes(false)} />;
 
   const message = problem ?? notice;
   const nameField = (
@@ -241,7 +271,7 @@ export function Home() {
             </section>
           </>
         )}
-        <AccountRow onProblem={setProblem} />
+        <AccountRow onProblem={setProblem} onThemes={() => setShowThemes(true)} />
       </div>
       <div className="home-side">
         <section

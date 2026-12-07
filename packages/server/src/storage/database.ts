@@ -65,6 +65,20 @@ export const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (session_id, player_id)
   ) STRICT;
   `,
+  `
+  CREATE TABLE themes (
+    id TEXT PRIMARY KEY,
+    owner_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL,
+    articles TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    deleted_at INTEGER
+  ) STRICT;
+  CREATE INDEX themes_by_owner ON themes(owner_user_id, created_at);
+  CREATE INDEX themes_by_age ON themes(created_at, id);
+  `,
 ];
 
 /** Runs `work` in one transaction: all of it is kept, or none. */

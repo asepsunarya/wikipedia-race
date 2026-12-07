@@ -35,6 +35,13 @@ export type AccountRoutesDeps = {
 
 export type AccountRoutes = {
   signInAvailable: boolean;
+  /**
+   * The signed-in user a request comes from, or null. Given the reply, a session due for it
+   * gets its cookie pushed out again. Never throws.
+   */
+  userOf(request: FastifyRequest, reply?: FastifyReply): User | null;
+  /** Whether a user's verified email is one of the given addresses, compared in lower case. */
+  hasEmailIn(userId: string, emails: readonly string[]): boolean;
   /** The signed-in user a `Cookie` header stands for, or null. Never throws. */
   userIdOf(cookieHeader: string | undefined): string | null;
 };
@@ -118,6 +125,7 @@ export function registerAccountRoutes(
           ? null
           : { id: user.id, name: user.name, givenName: user.givenName, picture: user.picture },
       signInAvailable,
+      themesAvailable: db !== null,
     };
   });
 
@@ -251,6 +259,17 @@ export function registerAccountRoutes(
 
   return {
     signInAvailable,
+    userOf: sessionUser,
+    hasEmailIn(userId, emails) {
+      if (accounts === null || emails.length === 0) return false;
+      try {
+        const email = accounts.emailOf(userId)?.toLowerCase();
+        return email !== undefined && emails.includes(email);
+      } catch (error) {
+        fastify.log.error({ err: error }, 'auth.lookup-failed');
+        return false;
+      }
+    },
     userIdOf(cookieHeader) {
       const token = readCookie(cookieHeader, SESSION_COOKIE);
       if (accounts === null || token === null) return null;

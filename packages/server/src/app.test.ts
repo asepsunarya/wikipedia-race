@@ -115,6 +115,7 @@ describe('app', () => {
       clientDir,
       databasePath: null,
       auth: NO_AUTH,
+      adminEmails: [],
       ...overrides,
     };
   }
@@ -846,6 +847,155 @@ describe('app', () => {
       delete older.theme;
       expect(await host.emit('host:settings', { settings: older })).toEqual({ ok: true });
       expect((await guest.viewWhere((v) => v.settings.theme === null)).settings.theme).toBeNull();
+    });
+  });
+
+  describe('themes made by people', () => {
+    const ARTICLES = ['Alfa', 'Beta', 'Gama', 'Delta', 'Epsilon', 'Zeta', 'Eta', 'Teta'];
+    const WRITE = { 'x-wiki-sprint': '1' };
+    let owner: string;
+    let themeId: string;
+
+    /** The room of `beforeEach` again, on a server with a database and one theme made by a user. */
+    beforeEach(async () => {
+      for (const socket of sockets) socket.disconnect();
+      await app.close();
+      await start(null, { databasePath: ':memory:' });
+      const accounts = new Accounts(app.storage!, randomUUID);
+      const userId = accounts.upsertUser(
+        { sub: 's1', email: 'sari@example.com', name: 'Sari', givenName: null, pictureUrl: null },
+        clock.now,
+      );
+      owner = `${SESSION_COOKIE}=${accounts.createSession(userId, clock.now)}`;
+      const made = await app.fastify.inject({
+        method: 'POST',
+        url: `${BASE}api/themes`,
+        headers: { cookie: owner, ...WRITE },
+        payload: { name: 'Huruf Yunani', description: 'Delapan huruf.', articles: ARTICLES },
+      });
+      themeId = (made.json() as { id: string }).id;
+      [host, guest] = [await connect(), await connect()];
+      code = ((await host.emit('room:create', { name: 'Rani' })) as JoinAck & { ok: true }).code;
+      await guest.emit('room:join', { code, name: 'Bimo' });
+      await host.viewWhere((v) => v.players.length === 2);
+    });
+
+    const themed = (roundCount = 3): SessionSettings => ({
+      ...settingsWith(null, roundCount),
+      theme: themeId,
+    });
+    const deleteTheme = async (): Promise<number> =>
+      (
+        await app.fastify.inject({
+          method: 'DELETE',
+          url: `${BASE}api/themes/${themeId}`,
+          headers: { cookie: owner, ...WRITE },
+        })
+      ).statusCode;
+
+    async function toPlaying(round: number): Promise<{ start: string; target: string }> {
+      const intro = await host.viewWhere((v) => v.phase === 'intro' && v.round?.index === round);
+      clock.now += 5_000;
+      app.tick();
+      await host.viewWhere((v) => v.phase === 'playing');
+      return intro.round!.pair;
+    }
+
+    async function toResult(): Promise<void> {
+      expect(await host.emit('host:endRound', {})).toEqual({ ok: true });
+      await host.viewWhere((v) => v.phase === 'round-result');
+    }
+
+    it('lets a host who is not signed in choose it, shows its name, and leaves it out of the offers', async () => {
+      const hello = (await (await connect()).next('hello')) as { themes: { id: string }[] };
+      expect(hello.themes.map((theme) => theme.id)).toEqual([THEME, 'bawaan:uji-awal']);
+      expect(await host.emit('host:settings', { settings: themed() })).toEqual({ ok: true });
+      const view = await guest.viewWhere((v) => v.settings.theme !== null);
+      expect(view.settings.theme).toEqual({ id: themeId, name: 'Huruf Yunani' });
+    });
+
+    it('draws every round of the room from the articles of the theme, with no pair twice', async () => {
+      const rounds = 5;
+      await host.emit('host:settings', { settings: themed(rounds) });
+      expect(await host.emit('host:start', {})).toEqual({ ok: true });
+      const pairs: string[] = [];
+      const targets: string[] = [];
+      for (let round = 0; round < rounds; round++) {
+        const pair = await toPlaying(round);
+        expect(ARTICLES).toContain(pair.start);
+        expect(ARTICLES).toContain(pair.target);
+        expect(pair.start).not.toBe(pair.target);
+        pairs.push(`${pair.start}>${pair.target}`);
+        targets.push(pair.target);
+        await toResult();
+        if (round < rounds - 1) expect(await host.emit('host:next', {})).toEqual({ ok: true });
+      }
+      expect(new Set(pairs).size).toBe(rounds);
+      expect(new Set(targets).size).toBe(rounds);
+    });
+
+    it('draws for a difficulty the same way: it only sets the rules and the timer', async () => {
+      const hard = themed(1);
+      hard.rounds = hard.rounds.map((round) => ({ ...round, difficulty: 'professional' as const }));
+      await host.emit('host:settings', { settings: hard });
+      await host.emit('host:start', {});
+      const intro = await host.viewWhere((v) => v.phase === 'intro');
+      expect(ARTICLES).toContain(intro.round!.pair.start);
+      expect(intro.round!.difficulty).toBe('professional');
+    });
+
+    it('refuses to start once the theme was deleted, says why, and plays on with another theme', async () => {
+      await host.emit('host:settings', { settings: themed() });
+      expect(await deleteTheme()).toBe(204);
+      expect(await host.emit('host:start', {})).toEqual({ ok: false, reason: 'theme-unavailable' });
+      expect(await host.emit('host:start', {})).toEqual({ ok: false, reason: 'theme-unavailable' });
+      const kept = { ...themed(), roundCount: 2, rounds: themed().rounds.slice(0, 2) };
+      expect(await host.emit('host:settings', { settings: kept })).toEqual({
+        ok: false,
+        reason: 'theme-unavailable',
+      });
+      expect(await host.emit('host:settings', { settings: settingsWith(null) })).toEqual({
+        ok: true,
+      });
+      expect(await host.emit('host:start', {})).toEqual({ ok: true });
+      const intro = await guest.viewWhere((v) => v.phase === 'intro');
+      expect(intro.settings.theme).toBeNull();
+    });
+
+    it('finishes the round that was running when the theme was deleted; only the next start fails', async () => {
+      await host.emit('host:settings', { settings: themed() });
+      expect(await host.emit('host:start', {})).toEqual({ ok: true });
+      const pair = await toPlaying(0);
+      expect(await deleteTheme()).toBe(204);
+      await toResult();
+      const result = await guest.viewWhere((v) => v.phase === 'round-result');
+      expect(result.outcomes).toHaveLength(1);
+      expect(ARTICLES).toContain(pair.target);
+      expect(result.settings.theme).toEqual({ id: themeId, name: 'Huruf Yunani' });
+
+      expect(await host.emit('host:next', {})).toEqual({ ok: false, reason: 'theme-unavailable' });
+      expect(
+        (await host.emit('host:settings', { settings: { ...themed(), theme: THEME } })).ok,
+      ).toBe(true);
+      expect(await host.emit('host:next', {})).toEqual({ ok: true });
+      const intro = await guest.viewWhere((v) => v.phase === 'intro' && v.round?.index === 1);
+      expect(['Beta', 'Gama', 'Zeta']).toContain(intro.round!.pair.start);
+    });
+
+    it('keeps the name the theme had when it was chosen after its owner renames it', async () => {
+      await host.emit('host:settings', { settings: themed() });
+      await guest.viewWhere((v) => v.settings.theme !== null);
+      const renamed = await app.fastify.inject({
+        method: 'PUT',
+        url: `${BASE}api/themes/${themeId}`,
+        headers: { cookie: owner, ...WRITE },
+        payload: { name: 'Nama Baru', description: '', articles: ARTICLES.slice().reverse() },
+      });
+      expect(renamed.statusCode).toBe(200);
+      expect(await host.emit('host:start', {})).toEqual({ ok: true });
+      const intro = await guest.viewWhere((v) => v.phase === 'intro');
+      expect(intro.settings.theme).toEqual({ id: themeId, name: 'Huruf Yunani' });
+      expect(ARTICLES).toContain(intro.round!.pair.start);
     });
   });
 

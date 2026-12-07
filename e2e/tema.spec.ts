@@ -31,6 +31,7 @@ test('host picks a theme; the guest sees it and every round draws its pair from 
     t.settings.themeMixed,
     THEME.name,
     'Huruf Awal',
+    t.settings.themeUser,
   ]);
   await expect(chooser).toHaveValue('');
   await expect(guest.getByTestId('summary-theme')).toHaveText(t.settings.themeMixed);

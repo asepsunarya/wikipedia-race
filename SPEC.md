@@ -564,7 +564,8 @@ pasangan diambil dari daftar umum, seperti sebelum tema ada.
   ronde yang belum dimainkan. Selama ronde berjalan tema tidak bisa diganti.
 - Pengaturan menyimpan **id tema**, bukan namanya. Pengaturan yang dikirim
   tanpa tema dianggap Campuran. Id yang tidak dikenal server ditolak
-  (`invalid-settings`); id yang bukan teks 1 sampai 64 karakter ditolak sebagai
+  (`invalid-settings`; tema ruang itu sendiri yang sudah hilang ditolak dengan
+  `theme-unavailable`); id yang bukan teks 1 sampai 64 karakter ditolak sebagai
   pesan tidak sah.
 - Tema bawaan ada sembilan, satu per kelompok topik daftar kurasi: Geografi,
   Tokoh, Makanan & Minuman, Sains, Sejarah, Olahraga, Budaya, Teknologi, Alam.
@@ -591,7 +592,75 @@ pasangan diambil dari daftar umum, seperti sebelum tema ada.
   Minuman · 3 ronde"). Daftar tema yang bisa dipilih (id, nama, keterangan,
   jumlah artikel) dikirim server saat browser tersambung; pasangannya tidak
   pernah dikirim ke browser.
-- Tema buatan pengguna belum ada di versi ini.
+- Tema buatan pengguna dijelaskan di bagian berikut.
+
+#### Tema buatan pengguna
+
+Diputuskan pemilik produk: siapa pun yang masuk dengan Google boleh membuat
+tema, dan semua tema buatan pengguna **terbuka untuk umum**: host mana pun,
+masuk atau tidak, bisa mencari dan memakainya. Alasannya ada di ADR-0010.
+
+- **Isi tema:** nama (3 sampai 40 karakter), keterangan (boleh kosong, paling
+  banyak 120 karakter), dan 8 sampai 60 judul artikel (tiap judul 1 sampai
+  255 karakter). Spasi di tepi dibuang dan spasi beruntun dijadikan satu;
+  karakter kendali ditolak; judul yang sama dua kali ditolak, dibandingkan
+  dengan normalisasi judul yang sama dengan permainan. Judul harus berupa
+  judul artikel biasa: ditolak bila memuat `|`, `#`, `<`, `>`, `[`, `]`, `{`,
+  `}`, `../`, atau karakter format yang tak terlihat, bila diawali `:` atau
+  `/`, bila diawali nama ruang nama (misalnya `Pengguna:` atau `Istimewa:`),
+  dan bila diawali kode bahasa dua atau tiga huruf yang langsung disambung
+  titik dua tanpa spasi (misalnya `en:Foo`). Judul seperti "Star Wars:
+  Episode IV" tetap diterima. Satu akun paling banyak punya 30 tema yang
+  masih ada.
+- **Id tema** berbentuk `u:<uuid>`; tema bawaan tetap `bawaan:<kelompok>`.
+- **Mencari dan memakai (lobi, host):** pilihan tema tetap berisi Campuran
+  dan tema bawaan, lalu satu pilihan terakhir "Tema buatan pengguna…" yang
+  membuka daftar di bawahnya: kotak cari (nama, tanpa membedakan huruf besar
+  dan kecil), saringan "Tema saya" bila host sedang masuk, dan tiap baris
+  berisi nama, keterangan, jumlah artikel, nama pemilik, serta tombol
+  "Pakai". Daftar diurutkan dari yang terbaru, 20 per halaman. Setelah
+  dipilih, pilihan tema menampilkan nama tema itu.
+- **Pasangan tema buatan pengguna tidak disiapkan lebih dulu.** Saat ronde
+  dimulai server mengundi artikel awal dan tujuan dari judul-judul tema itu
+  (dua artikel berbeda), dengan aturan yang sama dengan tema bawaan: pasangan
+  yang belum terpakai didahulukan, di antaranya yang tujuannya belum pernah
+  jadi tujuan; bila semua sudah terpakai, tema mulai dari awal. Kesulitan
+  hanya mengatur aturan dan timer ronde, dan panel pengaturan mengatakannya:
+  "Tema buatan pengguna: tingkat kesulitan hanya mengatur waktu dan aturan
+  ronde."
+- **Tema saya:** dari baris akun di beranda, pengguna yang masuk membuka
+  daftar temanya sendiri dengan "Ubah", "Hapus" (dengan konfirmasi), dan
+  "Buat tema". Di penyunting, artikel ditambahkan satu per satu lewat kotak
+  cari yang sama dengan pasangan pilihan host. Browser memeriksa tiap judul
+  saat ditambahkan: artikelnya ada, berada di ruang nama utama, dan disimpan
+  dengan judul resminya (setelah pengalihan). Judul yang sudah ada di daftar,
+  tidak ditemukan, atau bukan artikel ditolak dengan pesan singkat. Penghitung
+  menunjukkan "n dari 8–60".
+- **Server tidak memeriksa apakah judul ada**, karena server tidak pernah
+  menghubungi Wikipedia; ia hanya memeriksa bentuk. Permintaan yang dipalsukan
+  bisa menyimpan judul yang tidak ada. Ronde dengan artikel seperti itu
+  berjalan seperti pasangan pilihan host yang rusak: pemain melihat pesan
+  "Artikel itu tidak ditemukan" dengan tombol "Coba lagi", tidak ada langkah
+  yang dihitung, dan ronde berakhir saat waktu habis atau host menekan
+  "Akhiri ronde". Ruang tidak macet.
+- **Tema yang hilang:** bila tema yang sedang dipilih sebuah ruang dihapus
+  (atau isinya turun di bawah 8 artikel), ronde berikutnya tidak dimulai dan
+  host mendapat pesan "Tema ini sudah tidak tersedia. Pilih tema lain."
+  (`theme-unavailable`). Ruang tetap bisa dipakai: host memilih tema lain atau
+  Campuran lalu memulai lagi. Ronde yang sedang berjalan tidak terpengaruh,
+  karena pasangannya sudah diundi. Nama tema di ruang adalah nama saat tema
+  dipilih; perubahan nama baru terlihat setelah host memilih ulang.
+- **Siapa boleh apa:** membaca daftar dan isi tema boleh siapa saja. Membuat
+  butuh masuk. Mengubah hanya pemiliknya. Menghapus hanya pemiliknya atau
+  admin, yaitu akun yang emailnya tercantum di `ADMIN_EMAILS`. Tidak ada
+  moderasi lain. Tema yang dihapus hanya ditandai, dan tidak pernah tampil
+  lagi.
+- Yang terlihat orang lain dari pemilik tema hanya **nama depannya**: nama
+  depan dari akun Google, atau kata pertama nama akunnya. Bila keduanya
+  kosong atau memuat `@`, yang tampil adalah "Pengguna". Email tidak pernah
+  dikirim, juga bila Google mengisi nama akun dengan alamat email.
+- Tanpa penyimpanan, rute tema menjawab 503, pilihan "Tema buatan pengguna…"
+  dan tombol "Tema saya" tidak ada, dan game sama persis seperti sebelumnya.
 
 ### Tingkat kesulitan
 
@@ -715,6 +784,15 @@ riwayatnya ikut dicatat. Permainan yang sedang berjalan tetap di memori.
 - **Penyimpanan opsional.** Tanpa berkas basis data yang bisa ditulis, server
   tetap berjalan dan permainan tidak berubah; akun dan riwayat tidak
   tersedia. Galat penyimpanan di tengah sesi tidak pernah menghentikan ronde.
+- **Tema buatan pengguna** disimpan di tabel `themes`: pemilik, nama,
+  keterangan, daftar judul, waktu dibuat, diubah, dan dihapus. Rutenya di
+  bawah `<BASE_PATH>api/themes`: `GET` (daftar; `q`, `mine=1`, `cursor`) dan
+  `GET /:id` terbuka untuk siapa saja; `POST`, `PUT /:id`, dan `DELETE /:id`
+  butuh sesi masuk, header `X-Wiki-Sprint: 1`, dan `Origin` milik server ini.
+  Penulisan dibatasi 20 per menit per akun, semua permintaan 240 per menit
+  per alamat. `GET api/me` menambahkan `themesAvailable`, yang benar bila
+  server punya penyimpanan. Nama depan pemilik tema terlihat oleh semua orang
+  yang mencari tema; email tidak.
 - Belum ada tampilan riwayat. Server menyediakan `GET <BASE_PATH>api/history`
   untuk nanti: hanya untuk yang sudah masuk, berisi ringkasan 20 sesi terbaru
   yang ia host.
@@ -845,7 +923,8 @@ packages/
     screens/      → lobi, pembukaan, bermain, hasil ronde, hasil akhir
     presenter/    → tata letak layar presenter untuk tiap tahap
     article/      → ambil, bersihkan, golongkan tautan, tampilkan;
-                    namespaces.json (hasil skrip, ikut di-commit)
+                    namespaces.json (hasil skrip, ikut di-commit; skrip yang
+                    sama menulis salinannya di shared/src/titles/)
     state/        → store sesi dan koneksi
     text/         → semua teks antarmuka berbahasa Indonesia
 scripts/

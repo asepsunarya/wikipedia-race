@@ -103,6 +103,7 @@ Server membaca variabel ini dari lingkungan proses. Berkas `.env` tidak dibaca.
 | `GOOGLE_CLIENT_SECRET` | kosong                                                     | Opsional. **Rahasia.** Client secret pasangan client ID itu.                                                                                                                                                                                                                                 |
 | `PUBLIC_URL`           | kosong                                                     | Opsional. Alamat yang dibuka orang, termasuk jalur dasar, misalnya `https://games.booster.id/play/sprint-wiki/`. Dipakai menyusun redirect URI dan menentukan cookie `Secure`. Jalurnya harus sama dengan `BASE_PATH`, kalau tidak server tidak mau mulai.                                   |
 | `SESSION_SECRET`       | dibuat acak saat mulai                                     | Opsional. **Rahasia.** Minimal 32 karakter; menandatangani cookie sementara selama proses masuk. Tanpa nilai ini server membuat satu tiap mulai dan mencatat peringatan: proses masuk yang sedang berjalan saat server dimulai ulang harus diulang. Sesi yang sudah masuk tidak terpengaruh. |
+| `ADMIN_EMAILS`         | kosong                                                     | Opsional. Email akun Google, dipisah koma, yang boleh menghapus tema buatan pengguna mana pun. Dibandingkan dengan email akun yang sudah diverifikasi Google, tanpa membedakan huruf besar dan kecil. Kosong berarti tidak ada admin.                                                        |
 
 `GOOGLE_CLIENT_SECRET` dan `SESSION_SECRET` adalah rahasia: berikan lewat
 lingkungan proses atau penyimpan rahasia host, jangan di-commit. Variabel
@@ -150,6 +151,16 @@ mount, direktori di host harus bisa ditulis uid 1000
 layanan `wiki-sprint` (profil `game`). Cadangan cukup dengan menyalin berkas
 `.db` (dan `-wal`-nya) saat server berhenti, atau `sqlite3 … ".backup"` saat
 berjalan.
+
+**Tema buatan pengguna.** Tersedia begitu penyimpanan ada: siapa pun yang
+masuk boleh membuat tema, dan semua tema terbuka untuk dicari dan dipakai
+host mana pun. Rutenya di bawah `<BASE_PATH>api/themes`; tanpa penyimpanan
+rute itu menjawab 503 dan antarmukanya tidak tampil. Satu-satunya moderasi
+adalah penghapusan oleh admin: akun yang emailnya ada di `ADMIN_EMAILS` boleh
+memanggil `DELETE <BASE_PATH>api/themes/<id>` untuk tema siapa pun (dengan
+header `X-Wiki-Sprint: 1`, dari halaman game saat sedang masuk). Belum ada
+tombol admin di antarmuka. Rinciannya di
+[docs/adr/0010-tema-buatan-pengguna.md](docs/adr/0010-tema-buatan-pengguna.md).
 
 **Masuk dengan Google.** Aktif hanya bila `GOOGLE_CLIENT_ID`,
 `GOOGLE_CLIENT_SECRET`, dan `PUBLIC_URL` terisi dan penyimpanan tersedia.

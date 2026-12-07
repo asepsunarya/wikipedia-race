@@ -1,5 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ROUND_COUNT_MAX, TURN_SEC_OPTIONS, playsByTurns } from '@wiki-sprint/shared';
+import {
+  ROUND_COUNT_MAX,
+  TURN_SEC_OPTIONS,
+  isUserThemeId,
+  playsByTurns,
+} from '@wiki-sprint/shared';
 import type {
   ClientView,
   Mode,
@@ -8,7 +13,9 @@ import type {
   SettingsView,
   TeamPlay,
   ThemeInfo,
+  UserThemeSummary,
 } from '@wiki-sprint/shared';
+import { useAccount } from '../../state/account';
 import {
   previewView,
   sameSettings,
@@ -23,6 +30,7 @@ import { useSession } from '../../state/store';
 import { settingsNoticeText, t } from '../../text/id';
 import { RoundTable } from './RoundTable';
 import { SettingsSummary } from './SettingsSummary';
+import { UserThemePicker } from './UserThemePicker';
 
 const MODES: Mode[] = ['balapan', 'tim-lawan-waktu', 'estafet', 'tim-lawan-tim'];
 const TEAM_PLAYS: TeamPlay[] = ['serentak', 'estafet'];
@@ -68,22 +76,52 @@ export function Segmented<V extends string>({
   );
 }
 
+/** The select's entry that opens the list of themes people made; no theme has this id. */
+const USER_THEMES_OPTION = 'cari-tema-pengguna';
+
 type ThemeChooserProps = {
   id: string;
   settings: SettingsView;
   themes: ThemeInfo[];
   firstRound: number;
+  /** The server keeps themes made by people, so the chooser offers to look for one. */
+  userThemes: boolean;
+  signedIn: boolean;
   onChange: (theme: string | null) => void;
+  onUseUserTheme: (theme: UserThemeSummary) => void;
 };
+
+function themeHint(settings: SettingsView, chosen: ThemeInfo | undefined): string {
+  if (chosen !== undefined) return t.settings.themeHint(chosen.description, chosen.articleCount);
+  if (settings.theme === null) return t.settings.themeMixedHint;
+  return isUserThemeId(settings.theme.id) ? t.settings.themeUserHint : '';
+}
 
 /**
  * Where random pairs come from: every topic, or one theme. A list too long for pills, so a
- * select, with what the chosen theme holds as a hint below it.
+ * select, with what the chosen theme holds as a hint below it. Themes people made are too many
+ * to list: the last entry opens a search for them under the select.
  */
-function ThemeChooser({ id, settings, themes, firstRound, onChange }: ThemeChooserProps) {
+function ThemeChooser({
+  id,
+  settings,
+  themes,
+  firstRound,
+  userThemes,
+  signedIn,
+  onChange,
+  onUseUserTheme,
+}: ThemeChooserProps) {
+  const [picking, setPicking] = useState(false);
+  const select = useRef<HTMLSelectElement>(null);
   const chosen = themes.find((theme) => theme.id === settings.theme?.id);
   const fallbacks = chosen === undefined ? [] : themeFallbacks(settings, chosen, firstRound);
-  const mixedHint = settings.theme === null ? t.settings.themeMixedHint : '';
+
+  function closePicker(): void {
+    setPicking(false);
+    select.current?.focus();
+  }
+
   return (
     <div data-testid="theme">
       <label htmlFor={`${id}-theme`} className="label block">
@@ -91,10 +129,18 @@ function ThemeChooser({ id, settings, themes, firstRound, onChange }: ThemeChoos
       </label>
       <select
         id={`${id}-theme`}
+        ref={select}
         className="field mt-1"
         value={settings.theme?.id ?? ''}
         aria-describedby={`${id}-theme-hint`}
-        onChange={(event) => onChange(event.target.value === '' ? null : event.target.value)}
+        onChange={(event) => {
+          if (event.target.value === USER_THEMES_OPTION) {
+            setPicking(true);
+            return;
+          }
+          setPicking(false);
+          onChange(event.target.value === '' ? null : event.target.value);
+        }}
       >
         <option value="">{t.settings.themeMixed}</option>
         {settings.theme !== null && chosen === undefined && (
@@ -105,19 +151,28 @@ function ThemeChooser({ id, settings, themes, firstRound, onChange }: ThemeChoos
             {theme.name}
           </option>
         ))}
+        {userThemes && <option value={USER_THEMES_OPTION}>{t.settings.themeUser}</option>}
       </select>
       <div id={`${id}-theme-hint`} className="hint mt-1" data-testid="theme-hint">
-        <p>
-          {chosen === undefined
-            ? mixedHint
-            : t.settings.themeHint(chosen.description, chosen.articleCount)}
-        </p>
+        <p>{themeHint(settings, chosen)}</p>
         {fallbacks.map(({ wanted, used }) => (
           <p key={wanted}>
             {t.settings.themeFallback(t.difficulties[wanted], t.difficulties[used])}
           </p>
         ))}
       </div>
+      {picking && userThemes && (
+        <div className="mt-3">
+          <UserThemePicker
+            signedIn={signedIn}
+            onUse={(theme) => {
+              closePicker();
+              onUseUserTheme(theme);
+            }}
+            onClose={closePicker}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -140,6 +195,12 @@ export function SettingsPanel({ view }: { view: ClientView }) {
 function SettingsForm({ view }: { view: ClientView }) {
   const send = useSession((s) => s.send);
   const themes = useSession((s) => s.themes);
+  const userThemes = useAccount((s) => s.themesAvailable);
+  const signedIn = useAccount((s) => s.user !== null);
+  const loadAccount = useAccount((s) => s.load);
+  // Themes people made that the host chose here: their names, for the panel to show a choice
+  // the server has not confirmed yet.
+  const [picked, setPicked] = useState<UserThemeSummary[]>([]);
   const between = view.phase === 'round-result';
   const played = between ? view.outcomes.length : 0;
   const id = useId();
@@ -159,6 +220,11 @@ function SettingsForm({ view }: { view: ClientView }) {
     draftRef.current = next;
     setDraft(next);
   }
+
+  // A lobby opened by a reload has not asked yet who is signed in and what the server keeps.
+  useEffect(() => {
+    void loadAccount();
+  }, [loadAccount]);
 
   useEffect(() => {
     held.current = view.settings;
@@ -185,7 +251,7 @@ function SettingsForm({ view }: { view: ClientView }) {
     setNotice(settingsNoticeText(ack.reason));
   }
 
-  const settings = draft === null ? view.settings : previewView(draft, themes);
+  const settings = draft === null ? view.settings : previewView(draft, [...themes, ...picked]);
   const roundOptions = Array.from(
     { length: ROUND_COUNT_MAX - Math.max(played, 1) + 1 },
     (_, i) => Math.max(played, 1) + i,
@@ -236,7 +302,13 @@ function SettingsForm({ view }: { view: ClientView }) {
           settings={settings}
           themes={themes}
           firstRound={played}
+          userThemes={userThemes}
+          signedIn={signedIn}
           onChange={(theme) => void change((s) => ({ ...s, theme }))}
+          onUseUserTheme={(theme) => {
+            setPicked((before) => [...before.filter((other) => other.id !== theme.id), theme]);
+            void change((s) => ({ ...s, theme: theme.id }));
+          }}
         />
         <div className="round-controls">
           <div>

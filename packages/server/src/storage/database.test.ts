@@ -1,6 +1,7 @@
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MEMORY_DATABASE, MIGRATIONS, migrate, openDatabase, schemaVersion } from './database';
 import type { Database } from './database';
@@ -32,6 +33,7 @@ describe('database', () => {
       'game_rounds',
       'game_sessions',
       'schema_version',
+      'themes',
       'users',
     ]);
     expect(schemaVersion(db)).toBe(MIGRATIONS.length);
@@ -60,6 +62,35 @@ describe('database', () => {
     expect(migrate(db, next)).toBe(MIGRATIONS.length + 1);
     expect(tables(db)).toContain('later');
     expect(migrate(db, next)).toBe(MIGRATIONS.length + 1);
+    db.close();
+  });
+
+  it('adds the themes table to a database of the first version, keeping its data', () => {
+    const path = join(tempDir(), 'game.db');
+    const old = new DatabaseSync(path);
+    expect(migrate(old, MIGRATIONS.slice(0, 1))).toBe(1);
+    expect(tables(old)).not.toContain('themes');
+    old
+      .prepare(
+        "INSERT INTO users (id, google_sub, email, name, created_at, last_login_at) VALUES ('u1', 's1', 'a@b.id', 'Rani', 1, 1)",
+      )
+      .run();
+    old.close();
+
+    const db = openDatabase(path);
+    expect(schemaVersion(db)).toBe(MIGRATIONS.length);
+    expect(db.prepare('SELECT name FROM users').all()).toEqual([{ name: 'Rani' }]);
+    db.prepare(
+      "INSERT INTO themes (id, owner_user_id, name, description, articles, created_at, updated_at) VALUES ('t1', 'u1', 'Tema', '', '[]', 2, 2)",
+    ).run();
+    expect(db.prepare('SELECT deleted_at FROM themes').all()).toEqual([{ deleted_at: null }]);
+    expect(() =>
+      db
+        .prepare(
+          "INSERT INTO themes (id, owner_user_id, name, description, articles, created_at, updated_at) VALUES ('t2', 'nobody', 'Tema', '', '[]', 2, 2)",
+        )
+        .run(),
+    ).toThrow();
     db.close();
   });
 

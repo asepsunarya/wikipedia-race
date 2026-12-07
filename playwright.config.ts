@@ -1,8 +1,18 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
+import { E2E_DATABASE_ENV } from './e2e/helpers/database';
 
 const PORT = 4173;
 const BASE_PATH = '/play/sprint-wiki/';
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
+// One database file per run, in a directory of its own. The workers inherit the path, so a
+// test can put a user, a session or a theme where the server reads them.
+const databasePath = (process.env[E2E_DATABASE_ENV] ??= join(
+  mkdtempSync(join(tmpdir(), 'wiki-sprint-e2e-')),
+  'wiki-sprint.db',
+));
 
 export default defineConfig({
   testDir: 'e2e',
@@ -24,12 +34,13 @@ export default defineConfig({
       BASE_PATH,
       POOLS_FILE: 'e2e/fixtures/pools.e2e.json',
       THEMES_FILE: 'e2e/fixtures/themes.e2e.json',
-      // History is written like in production, but to a database that goes with the process.
-      DATABASE_PATH: ':memory:',
+      // History and themes are written like in production, to a database made for this run.
+      DATABASE_PATH: databasePath,
       // The suite runs as a deployment without the Google client: no sign-in anywhere.
       GOOGLE_CLIENT_ID: '',
       GOOGLE_CLIENT_SECRET: '',
       PUBLIC_URL: '',
+      ADMIN_EMAILS: '',
     },
   },
 });

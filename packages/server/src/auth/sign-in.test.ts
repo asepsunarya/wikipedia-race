@@ -99,6 +99,7 @@ describe('sign-in with Google', () => {
       clientDir: null,
       databasePath: ':memory:',
       auth: AUTH,
+      adminEmails: [],
       ...overrides,
     };
     app = await buildApp({
@@ -173,7 +174,11 @@ describe('sign-in with Google', () => {
       'answers 404 on the auth routes and says sign-in is unavailable: %s',
       async (_what, overrides) => {
         await start(overrides);
-        expect(await me()).toEqual({ user: null, signInAvailable: false });
+        expect(await me()).toEqual({
+          user: null,
+          signInAvailable: false,
+          themesAvailable: overrides.databasePath !== null,
+        });
         expect((await get('auth/google')).statusCode).toBe(404);
         expect((await get('auth/google/callback?code=c&state=s')).statusCode).toBe(404);
         const logout = await app.fastify.inject({
@@ -193,7 +198,7 @@ describe('sign-in with Google', () => {
       await start({ databasePath: join(dir, 'file', 'wiki-sprint.db') });
       expect(app.storage).toBeNull();
       expect(logLines.filter((line) => line.includes('storage.unavailable'))).toHaveLength(1);
-      expect(await me()).toEqual({ user: null, signInAvailable: false });
+      expect(await me()).toEqual({ user: null, signInAvailable: false, themesAvailable: false });
       expect((await get('api/history')).statusCode).toBe(503);
 
       await app.listen();
@@ -215,7 +220,11 @@ describe('sign-in with Google', () => {
       const { session } = await signIn();
       await app.close();
       await start({ auth: { ...AUTH, googleClientId: null } });
-      expect(await me(session)).toEqual({ user: null, signInAvailable: false });
+      expect(await me(session)).toEqual({
+        user: null,
+        signInAvailable: false,
+        themesAvailable: true,
+      });
     });
   });
 
@@ -281,6 +290,7 @@ describe('sign-in with Google', () => {
           picture: 'https://lh3.googleusercontent.com/a/rani',
         },
         signInAvailable: true,
+        themesAvailable: true,
       });
       expect(logLines.join('')).not.toMatch(/rani@example\.com|Rani|the-code/);
     });
@@ -340,6 +350,7 @@ describe('sign-in with Google', () => {
       expect(second).toEqual({
         user: { id: first.user.id, name: 'Rani W.', givenName: null, picture: null },
         signInAvailable: true,
+        themesAvailable: true,
       });
       expect([count('users'), count('auth_sessions')]).toEqual([1, 2]);
     });
@@ -455,7 +466,11 @@ describe('sign-in with Google', () => {
       await start();
       const { session } = await signIn();
       clock.now += SESSION_TTL_MS;
-      expect(await me(session)).toEqual({ user: null, signInAvailable: true });
+      expect(await me(session)).toEqual({
+        user: null,
+        signInAvailable: true,
+        themesAvailable: true,
+      });
       expect(count('auth_sessions')).toBe(0);
     });
 
@@ -475,7 +490,11 @@ describe('sign-in with Google', () => {
 
     it('answers a cookie that is no session as nobody', async () => {
       await start();
-      expect(await me(`${SESSION_COOKIE}=made-up`)).toEqual({ user: null, signInAvailable: true });
+      expect(await me(`${SESSION_COOKIE}=made-up`)).toEqual({
+        user: null,
+        signInAvailable: true,
+        themesAvailable: true,
+      });
       expect((await get('api/me')).headers['cache-control']).toBe('no-store');
     });
 
@@ -495,7 +514,11 @@ describe('sign-in with Google', () => {
         `${SESSION_COOKIE}=; Path=${BASE}; Max-Age=0; HttpOnly; SameSite=Lax`,
       );
       expect(count('auth_sessions')).toBe(0);
-      expect(await me(session)).toEqual({ user: null, signInAvailable: true });
+      expect(await me(session)).toEqual({
+        user: null,
+        signInAvailable: true,
+        themesAvailable: true,
+      });
     });
 
     it('refuses a sign-out without our header or from another origin, and keeps the session', async () => {

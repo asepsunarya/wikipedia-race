@@ -1,4 +1,5 @@
 export * from './titles/titles.js';
+export { NON_ARTICLE_NAMESPACES } from './titles/namespaces.js';
 export * from './engine/types.js';
 export * from './engine/defaults.js';
 export * from './engine/themes.js';
@@ -10,3 +11,4 @@ export * from './engine/scoring.js';
 export * from './engine/view.js';
 export { canSeeArticleOf, isRacing } from './engine/visibility.js';
 export * from './protocol/messages.js';
+export * from './protocol/user-themes.js';

@@ -78,6 +78,8 @@ type RoomMessage = Exclude<
   'room:create' | 'room:join' | 'room:resume' | 'replay:journey'
 >;
 type Binding = { code: string; playerId: PlayerId };
+/** What a room message came to: the engine's answer, or a refusal only the server can give. */
+type RoomResult = EngineResult | { ok: false; reason: AckReason };
 
 export type TransportDeps = {
   rooms: RoomStore;
@@ -241,7 +243,7 @@ export function attachTransport(
     name: RoomMessage,
     data: unknown,
     state: SessionState,
-  ): EngineResult {
+  ): RoomResult {
     const actor = binding.playerId;
     switch (name) {
       case 'player:watch':
@@ -261,9 +263,7 @@ export function attachTransport(
       case 'host:presenter':
         return setPresenter(state, actor, (data as Data<'host:presenter'>).on, rng);
       case 'host:settings':
-        return updateSettings(state, actor, (data as Data<'host:settings'>).settings, rng, (id) =>
-          themes.get(id),
-        );
+        return changeSettings(state, actor, (data as Data<'host:settings'>).settings);
       case 'host:start':
       case 'host:next':
         return startNextRound(state, actor);
@@ -282,7 +282,26 @@ export function attachTransport(
     }
   }
 
-  function startNextRound(state: SessionState, actorId: PlayerId): EngineResult {
+  /**
+   * Settings that keep the session's theme after that theme has gone are refused for that
+   * reason, so the host knows to choose another; any other unknown theme is just not valid.
+   */
+  function changeSettings(
+    state: SessionState,
+    actorId: PlayerId,
+    settings: Data<'host:settings'>['settings'],
+  ): RoomResult {
+    const result = updateSettings(state, actorId, settings, rng, (id) => themes.get(id));
+    const kept = settings.theme !== null && settings.theme === state.settings.theme;
+    return !result.ok &&
+      result.reason === 'invalid-settings' &&
+      kept &&
+      !themes.get(settings.theme!)
+      ? { ok: false, reason: 'theme-unavailable' }
+      : result;
+  }
+
+  function startNextRound(state: SessionState, actorId: PlayerId): RoomResult {
     if (actorId !== state.hostId) return { ok: false, reason: 'not-host' };
     if (state.phase === 'round-result' && state.history.length >= state.settings.roundCount)
       return finishSession(state, actorId);
@@ -291,7 +310,11 @@ export function attachTransport(
     const cfg = effectiveRoundConfig(state.settings, state.history.length);
     const pair = cfg.pair ?? randomPair(state, cfg.difficulty);
     // A theme that can no longer be drawn from stops the round; another theme never stands in.
-    if (pair === null) return { ok: false, reason: 'invalid-settings' };
+    if (pair === null)
+      return {
+        ok: false,
+        reason: state.settings.theme === null ? 'invalid-settings' : 'theme-unavailable',
+      };
     return startRound(state, actorId, pair, now(), rng);
   }
 

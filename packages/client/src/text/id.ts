@@ -1,5 +1,12 @@
 import { NAME_HIDDEN_CHARACTER } from '@wiki-sprint/shared';
-import type { Difficulty, Mode, RejectReason, TeamId, TeamPlay } from '@wiki-sprint/shared';
+import type {
+  Difficulty,
+  Mode,
+  RejectReason,
+  TeamId,
+  TeamPlay,
+  UserThemeProblem,
+} from '@wiki-sprint/shared';
 import type { FailureReason } from '../state/connection';
 
 export const t = {
@@ -30,6 +37,72 @@ export const t = {
     signOut: 'Keluar',
     signInFailed: 'Gagal masuk dengan Google. Coba lagi, atau main tanpa akun.',
     signOutFailed: 'Gagal keluar. Coba lagi sebentar lagi.',
+    myThemes: 'Tema saya',
+  },
+  themes: {
+    heading: 'Tema saya',
+    intro: 'Tema buatanmu bisa dicari dan dipakai semua host.',
+    back: 'Kembali ke beranda',
+    create: 'Buat tema',
+    loading: 'Memuat tema…',
+    loadFailed: 'Tema belum bisa dimuat. Coba lagi sebentar lagi.',
+    retry: 'Coba lagi',
+    more: 'Muat lagi',
+    empty: 'Kamu belum punya tema.',
+    edit: 'Ubah',
+    editLabel: (name: string) => `Ubah tema ${name}`,
+    remove: 'Hapus',
+    removeLabel: (name: string) => `Hapus tema ${name}`,
+    removeQuestion: (name: string) => `Hapus tema ${name}?`,
+    removeConfirm: 'Ya, hapus',
+    removeCancel: 'Batal',
+    removeFailed: 'Tema belum bisa dihapus. Coba lagi sebentar lagi.',
+    articleCount: (count: number) => `${count} artikel`,
+    byOwner: (count: number, owner: string) => `${count} artikel · oleh ${owner}`,
+    newHeading: 'Tema baru',
+    editHeading: 'Ubah tema',
+    name: 'Nama tema',
+    nameHint: '3–40 karakter.',
+    description: 'Keterangan',
+    descriptionHint: 'Opsional, paling banyak 120 karakter.',
+    articles: 'Artikel',
+    addLabel: 'Tambah artikel',
+    addHint: 'Ketik judul, pilih dari daftar, lalu tambahkan satu per satu.',
+    add: 'Tambah',
+    counter: (count: number) => `${count} dari 8–60`,
+    noArticles: 'Belum ada artikel.',
+    removeArticle: 'Hapus',
+    removeArticleLabel: (title: string) => `Hapus ${title} dari daftar`,
+    save: 'Simpan',
+    saving: 'Menyimpan…',
+    cancel: 'Batal',
+    searchFailed: 'Pencarian gagal. Ketik judul lengkap, lalu tambahkan.',
+    addDuplicate: 'Artikel itu sudah ada di daftar.',
+    addMissing: 'Artikel tidak ditemukan di Wikipedia. Periksa judulnya.',
+    addNotArticle: 'Hanya artikel biasa yang bisa ditambahkan, bukan kategori atau halaman lain.',
+    addFull: 'Daftar sudah berisi 60 artikel.',
+    addUnreachable: 'Wikipedia belum bisa dihubungi, jadi artikel belum bisa diperiksa. Coba lagi.',
+    problems: {
+      'name-length': 'Nama tema harus 3–40 karakter.',
+      'name-characters': 'Nama tema memuat karakter tak terlihat. Hapus karakter itu.',
+      'description-length': 'Keterangan paling banyak 120 karakter.',
+      'description-characters': 'Keterangan memuat karakter tak terlihat. Hapus karakter itu.',
+      'articles-count': 'Tema perlu 8 sampai 60 artikel.',
+      'articles-duplicate': 'Ada artikel yang sama dua kali di daftar.',
+      'title-invalid': 'Ada judul artikel yang tidak bisa dipakai. Hapus, lalu tambahkan lagi.',
+      'title-not-article':
+        'Ada judul yang bukan artikel biasa, misalnya kategori atau halaman pengguna. Hapus judul itu.',
+      shape: 'Tema belum lengkap. Periksa lagi isinya.',
+    } satisfies Record<UserThemeProblem, string>,
+    failures: {
+      unauthenticated: 'Kamu sudah keluar. Masuk dengan Google dulu, lalu coba lagi.',
+      forbidden: 'Tema ini milik orang lain, jadi tidak bisa kamu ubah.',
+      'not-found': 'Tema ini sudah tidak ada.',
+      limit: 'Kamu sudah punya 30 tema. Hapus satu dulu untuk membuat yang baru.',
+      'rate-limited': 'Terlalu banyak permintaan. Tunggu sebentar, lalu coba lagi.',
+      invalid: 'Tema tidak diterima server. Periksa lagi isinya.',
+      unavailable: 'Tema belum bisa disimpan. Coba lagi sebentar lagi.',
+    },
   },
   connecting: 'Menyambung ke ruang…',
   connection: {
@@ -90,6 +163,19 @@ export const t = {
     themeFallback: (wanted: string, used: string) =>
       `Tema ini belum punya pasangan ${wanted}, jadi ronde ${wanted} memakai pasangan ${used}.`,
     themeLine: (name: string) => `Tema ${name}`,
+    themeUser: 'Tema buatan pengguna…',
+    themeUserHint: 'Tema buatan pengguna: tingkat kesulitan hanya mengatur waktu dan aturan ronde.',
+    themePickerHeading: 'Tema buatan pengguna',
+    themeSearch: 'Cari tema',
+    themeMineOnly: 'Tema saya',
+    themeSearching: 'Mencari tema…',
+    themeNoResults: 'Belum ada tema yang cocok.',
+    themeSearchFailed: 'Daftar tema belum bisa dimuat. Coba lagi sebentar lagi.',
+    themeUse: 'Pakai',
+    themeUseLabel: (name: string) => `Pakai tema ${name}`,
+    themeMore: 'Muat lagi',
+    themePickerClose: 'Tutup',
+    themeGone: 'Tema ini sudah tidak tersedia. Pilih tema lain.',
     roundCount: 'Jumlah ronde',
     arrange: 'Cara mengatur',
     sameForAll: 'Sama untuk semua ronde',
@@ -405,6 +491,8 @@ export function settingsNoticeText(reason: FailureReason): string {
   switch (reason) {
     case 'invalid-settings':
       return t.settings.rejected;
+    case 'theme-unavailable':
+      return t.settings.themeGone;
     case 'wrong-phase':
     case 'not-host':
       return t.settings.wrongPhase;
@@ -454,6 +542,8 @@ export function noticeText(reason: FailureReason): string {
       return t.play.stepLimit;
     case 'server-busy':
       return t.notice.serverBusy;
+    case 'theme-unavailable':
+      return t.settings.themeGone;
     default:
       return t.notice.generic;
   }

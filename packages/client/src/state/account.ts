@@ -7,6 +7,8 @@ export type AccountStore = {
   user: AccountUser | null;
   /** The server can sign people in; false until it says so, so nothing is offered that fails. */
   signInAvailable: boolean;
+  /** The server keeps themes made by people; false until it says so, like sign-in. */
+  themesAvailable: boolean;
   /** Asks the server who is signed in. A failure leaves the page as for a signed-out visitor. */
   load(): Promise<void>;
   /** Signs out on the server; true once it is done. */
@@ -17,22 +19,28 @@ export type AccountStore = {
 const FAILED_PARAM = 'masuk';
 const NAME_MAX_CHARS = 16;
 
-function readAccount(body: unknown): Pick<AccountStore, 'user' | 'signInAvailable'> | null {
+function readAccount(
+  body: unknown,
+): Pick<AccountStore, 'user' | 'signInAvailable' | 'themesAvailable'> | null {
   if (typeof body !== 'object' || body === null) return null;
-  const { user, signInAvailable } = body as Record<string, unknown>;
+  const { user, signInAvailable, themesAvailable: themes } = body as Record<string, unknown>;
   if (typeof signInAvailable !== 'boolean') return null;
-  if (typeof user !== 'object' || user === null) return { user: null, signInAvailable };
+  const themesAvailable = themes === true;
+  if (typeof user !== 'object' || user === null)
+    return { user: null, signInAvailable, themesAvailable };
   const { id, name, givenName } = user as Record<string, unknown>;
   if (typeof id !== 'string' || typeof name !== 'string') return null;
   return {
     user: { id, name, givenName: typeof givenName === 'string' ? givenName : null },
     signInAvailable,
+    themesAvailable,
   };
 }
 
 export const useAccount = create<AccountStore>()((set) => ({
   user: null,
   signInAvailable: false,
+  themesAvailable: false,
   async load() {
     try {
       const response = await fetch(new URL('api/me', document.baseURI), {

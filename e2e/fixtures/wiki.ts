@@ -5,6 +5,9 @@ export const LINKS: Record<string, string[]> = {
   Delta: ['Epsilon', 'Beta'],
   Epsilon: ['Alfa'],
   Zeta: ['Epsilon'],
+  // Two articles nothing links to: no route of another test passes through them.
+  Omikron: ['Alfa'],
+  Sigma: ['Omikron'],
 };
 
 export const REDIRECTS: Record<string, string> = { 'Beta lama': 'Beta' };

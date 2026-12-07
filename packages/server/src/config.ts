@@ -12,6 +12,8 @@ export type ServerConfig = {
   /** Where the SQLite file lives; `:memory:` keeps it in the process, null runs without storage. */
   databasePath: string | null;
   auth: AuthConfig;
+  /** Verified account emails, in lower case, that may delete any theme a person made. */
+  adminEmails: readonly string[];
 };
 
 /** What sign-in with Google needs; any part left out turns sign-in off, never the game. */
@@ -96,6 +98,13 @@ function parseSessionSecret(raw: string | undefined): string | null {
   return value;
 }
 
+function parseAdminEmails(raw: string | undefined): string[] {
+  return (raw ?? '')
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter((email) => email !== '');
+}
+
 export const NO_AUTH: AuthConfig = {
   googleClientId: null,
   googleClientSecret: null,
@@ -123,5 +132,6 @@ export function loadConfig(
       publicUrl: parsePublicUrl(env.PUBLIC_URL, basePath),
       sessionSecret: parseSessionSecret(env.SESSION_SECRET),
     },
+    adminEmails: parseAdminEmails(env.ADMIN_EMAILS),
   };
 }

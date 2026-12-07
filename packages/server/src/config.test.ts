@@ -84,6 +84,14 @@ describe('loadConfig', () => {
       });
   });
 
+  it('reads ADMIN_EMAILS as a list in lower case, and has no admin without it', () => {
+    expect(loadConfig({}).adminEmails).toEqual([]);
+    expect(loadConfig({ ADMIN_EMAILS: ' , ' }).adminEmails).toEqual([]);
+    expect(
+      loadConfig({ ADMIN_EMAILS: ' Rani@Example.com,bimo@example.com ,, ' }).adminEmails,
+    ).toEqual(['rani@example.com', 'bimo@example.com']);
+  });
+
   it('reads the Google client and the public address, adding its closing slash', () => {
     const { auth } = loadConfig({
       BASE_PATH: '/play/sprint-wiki/',

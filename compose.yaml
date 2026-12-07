@@ -49,6 +49,7 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       PUBLIC_URL: ${PUBLIC_URL:-}
       SESSION_SECRET: ${SESSION_SECRET:-}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
     volumes:
       # Akun dan riwayat permainan (SQLite). Volume bernama bertahan saat image diganti.
       - wiki-sprint-data:/data

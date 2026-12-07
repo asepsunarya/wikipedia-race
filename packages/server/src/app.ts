@@ -6,7 +6,10 @@ import { Server } from 'socket.io';
 import type { Rng } from '@wiki-sprint/shared';
 import type { ServerConfig } from './config.js';
 import type { Pools } from './pools/pools.js';
+import { combinedThemes } from './themes/themes.js';
 import type { ThemeSource } from './themes/themes.js';
+import { registerThemeRoutes } from './themes/routes.js';
+import { UserThemes } from './themes/user-themes.js';
 import { registerAccountRoutes } from './auth/routes.js';
 import type { GoogleEndpoints } from './auth/google.js';
 import { HistoryRecorder } from './history/recorder.js';
@@ -18,6 +21,7 @@ import { attachTransport } from './transport/socket.js';
 export type AppDeps = {
   config: ServerConfig;
   pools: Pools;
+  /** The themes that ship with the game; themes people made join them when there is storage. */
   themes: ThemeSource;
   now?: () => number;
   rng?: Rng;
@@ -73,7 +77,7 @@ function openStorage(path: string | null, log: FastifyInstance['log']): Database
 }
 
 export async function buildApp(deps: AppDeps): Promise<App> {
-  const { config, pools, themes } = deps;
+  const { config, pools } = deps;
   const now = deps.now ?? Date.now;
   const rng = deps.rng ?? Math.random;
   const fastify = Fastify({
@@ -100,6 +104,17 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     newId: randomUUID,
     google: deps.google,
   });
+  const userThemes = storage === null ? null : new UserThemes(storage, randomUUID);
+  registerThemeRoutes(fastify, {
+    basePath: config.basePath,
+    themes: userThemes,
+    accounts,
+    publicUrl: config.auth.publicUrl,
+    adminEmails: config.adminEmails,
+    now,
+  });
+  const themes =
+    userThemes === null ? deps.themes : combinedThemes(deps.themes, userThemes.source());
   if (config.basePath !== '/') {
     // People type and paste the address without its slash; send them to the page, query and all.
     fastify.get(config.basePath.slice(0, -1), (request, reply) => {
