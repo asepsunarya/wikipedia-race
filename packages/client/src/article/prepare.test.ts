@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { isArticleTitle } from '@wiki-sprint/shared';
 import { prepareArticle } from './prepare';
 import namespaces from './namespaces.json';
@@ -77,7 +77,7 @@ describe('prepareArticle', () => {
     );
     const imgs = [...doc.querySelectorAll('img')];
     expect(imgs.map((i) => [i.getAttribute('src'), i.getAttribute('loading')])).toEqual([
-      ['//upload.wikimedia.org/a.png', 'lazy'],
+      ['https://upload.wikimedia.org/a.png', 'lazy'],
     ]);
     expect(doc.querySelector('a')).toBeNull();
   });
@@ -88,7 +88,7 @@ describe('prepareArticle', () => {
     );
     const imgs = [...doc.querySelectorAll('img')];
     expect(imgs.map((i) => i.getAttribute('srcset'))).toEqual([
-      '//upload.wikimedia.org/a2.png 2x',
+      'https://upload.wikimedia.org/a2.png 2x',
       null,
     ]);
   });
@@ -102,7 +102,7 @@ describe('prepareArticle', () => {
     const doc = html(fixture.parse.text, fixture.parse.title);
     expect(
       doc.querySelectorAll(
-        'script, style, [style], .navbox, .mw-editsection, .reflist, sup.reference, a[href]',
+        'script, style, [style], .navbox, .mw-editsection, .reflist, sup.reference, [href]',
       ).length,
     ).toBe(0);
     const titles = [...doc.querySelectorAll<HTMLElement>('a[data-wiki-title]')].map(
@@ -111,5 +111,133 @@ describe('prepareArticle', () => {
     expect(titles.length).toBeGreaterThan(20);
     expect(titles.every((t) => isArticleTitle(t, namespaces))).toBe(true);
     expect(titles).toContain('Nasi');
+  });
+
+  describe('untrusted markup', () => {
+    const NAVIGATING = ['href', 'xlink:href', 'formaction', 'action', 'ping', 'target'];
+    const navigating = (doc: Document) =>
+      [...doc.querySelectorAll('*')].flatMap((el) =>
+        el.getAttributeNames().filter((n) => NAVIGATING.includes(n)),
+      );
+    const imageUrls = (doc: Document) =>
+      [...doc.querySelectorAll('img')].map((i) => [
+        i.getAttribute('src'),
+        i.getAttribute('srcset'),
+      ]);
+
+    it('removes image maps and their areas', () => {
+      for (const raw of [
+        '<img src="//upload.wikimedia.org/a.png" usemap="#m"><map name="m"><area shape="rect" coords="0,0,999,999" href="https://evil.example/"></map>',
+        '<map><area href="/wiki/Beta"></map>',
+      ]) {
+        const doc = html(raw);
+        expect(doc.querySelectorAll('map, area, [usemap]').length).toBe(0);
+        expect(navigating(doc)).toEqual([]);
+      }
+    });
+
+    it('removes background images from tables and cells', () => {
+      const doc = html(
+        '<table background="https://evil.example/bg.png"><tr><td background="https://evil.example/bg.png">x</td></tr></table>',
+      );
+      expect(doc.querySelectorAll('[background]').length).toBe(0);
+      expect(doc.body.innerHTML).not.toContain('evil.example');
+    });
+
+    it('removes inline SVG and MathML', () => {
+      const doc = html(
+        '<p>t</p><svg><image href="https://evil.example/s.png"></image><filter><feImage href="https://evil.example/f.png"></feImage></filter><a xlink:href="https://evil.example/">x</a></svg><math href="https://evil.example/"><mi>x</mi></math>',
+      );
+      expect(doc.querySelectorAll('svg, image, feImage, math').length).toBe(0);
+      expect(doc.body.innerHTML).not.toContain('evil.example');
+      expect(navigating(doc)).toEqual([]);
+    });
+
+    it('drops a srcset with a foreign candidate after a bare comma', () => {
+      const doc = html(
+        '<img src="//upload.wikimedia.org/a.png" srcset="//upload.wikimedia.org/a.png 1x,https://evil.example/b.png 2x">',
+      );
+      expect(imageUrls(doc)).toEqual([['https://upload.wikimedia.org/a.png', null]]);
+    });
+
+    it('keeps a srcset whose URL contains a comma, rewritten to https', () => {
+      const doc = html(
+        '<img src="//upload.wikimedia.org/a.png" srcset="//upload.wikimedia.org/thumb/a,b.png 1.5x, //upload.wikimedia.org/c.png 2x">',
+      );
+      expect(imageUrls(doc)).toEqual([
+        [
+          'https://upload.wikimedia.org/a.png',
+          'https://upload.wikimedia.org/thumb/a,b.png 1.5x, https://upload.wikimedia.org/c.png 2x',
+        ],
+      ]);
+    });
+
+    it('removes an image whose src is http, foreign, or a look-alike host', () => {
+      for (const src of [
+        'http://upload.wikimedia.org/x.png',
+        'https://upload.wikimedia.org.evil.example/x.png',
+        'https://evil.example/upload.wikimedia.org/x.png',
+        '//upload.wikimedia.org.evil.example/x.png',
+        '//evil.example/upload.wikimedia.org/x.png',
+        'https://evil.example/x.png',
+      ]) {
+        expect(html(`<img src="${src}">`).querySelectorAll('img').length, src).toBe(0);
+      }
+    });
+
+    it('keeps a protocol-relative Wikimedia image, rewritten to https', () => {
+      expect(imageUrls(html('<img src="//upload.wikimedia.org/x.png">'))).toEqual([
+        ['https://upload.wikimedia.org/x.png', null],
+      ]);
+    });
+
+    it('unwraps picture and drops source', () => {
+      const doc = html(
+        '<picture><source srcset="https://evil.example/a.png"><img src="//upload.wikimedia.org/a.png"></picture>',
+      );
+      expect(doc.querySelectorAll('picture, source').length).toBe(0);
+      expect(doc.querySelectorAll('img').length).toBe(1);
+    });
+
+    it('strips every data-wiki- attribute that arrives with the HTML', () => {
+      const doc = html(
+        '<span data-wiki-titlex="X" data-wiki-target="Y" data-wiki-title="Z" data-wiki-anchor="A">t</span>',
+      );
+      const span = doc.querySelector('span');
+      expect(span?.getAttributeNames()).toEqual([]);
+    });
+
+    it('leaves no classic payload behind', () => {
+      const doc = html(
+        '<img src=x onerror="alert(1)"><a href="javascript:alert(1)">j</a><iframe src="https://evil.example"></iframe><form action="https://evil.example"><input formaction="https://evil.example"></form><base href="https://evil.example/"><meta http-equiv="refresh" content="0;url=https://evil.example"><object data="x"></object><embed src="x"><link rel="stylesheet" href="https://evil.example/s.css"><style>p{}</style><a href="/wiki/Beta" ping="https://evil.example" target="_blank">b</a><p>ok</p>',
+      );
+      expect(
+        doc.querySelectorAll('iframe, form, input, base, meta, object, embed, link, style, img')
+          .length,
+      ).toBe(0);
+      expect(navigating(doc)).toEqual([]);
+      const attrs = [...doc.querySelectorAll('*')].flatMap((el) => el.getAttributeNames());
+      expect(attrs.filter((n) => n.startsWith('on'))).toEqual([]);
+      expect(doc.body.innerHTML).not.toMatch(/javascript:|evil\.example/);
+      expect(doc.body.textContent).toContain('ok');
+    });
+
+    it('works in an inert document and never touches the live one', () => {
+      const spies = [
+        vi.spyOn(document, 'createElement'),
+        vi.spyOn(document, 'adoptNode'),
+        vi.spyOn(document, 'importNode'),
+        vi.spyOn(document, 'createDocumentFragment'),
+      ];
+      const before = document.documentElement.outerHTML;
+      prepareArticle(
+        '<img src="https://evil.example/track.png"><p>x</p><table><tr><td><a href="/wiki/Beta">b</a></td></tr></table>',
+        'Alfa',
+        namespaces,
+      );
+      for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+      expect(document.documentElement.outerHTML).toBe(before);
+      vi.restoreAllMocks();
+    });
   });
 });

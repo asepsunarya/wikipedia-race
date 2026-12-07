@@ -1,7 +1,21 @@
 import DOMPurify from 'dompurify';
 import { classifyLink } from './links';
 
-const FORBIDDEN_TAGS = ['style', 'form', 'input', 'button', 'iframe', 'object', 'embed'];
+const FORBIDDEN_TAGS = [
+  'style',
+  'form',
+  'input',
+  'button',
+  'iframe',
+  'object',
+  'embed',
+  'map',
+  'area',
+  'picture',
+  'source',
+];
+const FORBIDDEN_ATTRS = ['style', 'background', 'usemap'];
+const NAVIGATING_ATTRS = ['href', 'xlink:href', 'formaction', 'action', 'ping', 'target'];
 const HIDDEN_SELECTOR = [
   '.mw-editsection',
   'sup.reference',
@@ -17,39 +31,66 @@ const HIDDEN_SELECTOR = [
   '.authority-control',
   'video',
   'audio',
-  'source',
   'track',
 ].join(', ');
 const WIKIMEDIA_DOMAIN = '.wikimedia.org';
-const BASE_URL = 'https://id.wikipedia.org/';
+const WIKIMEDIA_ROOT_HOST = 'wikimedia.org';
+const DESCRIPTOR = /^\d+(\.\d+)?[wx]$/;
 
-function isWikimediaUrl(raw: string): boolean {
+function imageUrl(raw: string): string | null {
+  const value = raw.trim();
+  let absolute: string;
+  if (value.startsWith('//')) absolute = `https:${value}`;
+  else if (/^https:\/\//i.test(value)) absolute = value;
+  else return null;
   try {
-    const url = new URL(raw, BASE_URL);
-    return (
-      (url.protocol === 'https:' || url.protocol === 'http:') &&
-      url.hostname.endsWith(WIKIMEDIA_DOMAIN)
-    );
+    const { protocol, hostname } = new URL(absolute);
+    const allowed = hostname === WIKIMEDIA_ROOT_HOST || hostname.endsWith(WIKIMEDIA_DOMAIN);
+    return protocol === 'https:' && allowed ? absolute : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
-function srcsetIsWikimedia(srcset: string): boolean {
-  return srcset
-    .split(/\s*,\s+/)
-    .map((candidate) => candidate.trim().split(/\s+/)[0] ?? '')
-    .every((url) => url !== '' && isWikimediaUrl(url));
+function cleanSrcset(srcset: string): string | null {
+  const candidates: string[] = [];
+  let pos = 0;
+  for (;;) {
+    while (pos < srcset.length && /[\s,]/.test(srcset[pos]!)) pos++;
+    if (pos >= srcset.length) break;
+    const urlStart = pos;
+    while (pos < srcset.length && !/\s/.test(srcset[pos]!)) pos++;
+    let url = srcset.slice(urlStart, pos);
+    let descriptor = '';
+    if (url.endsWith(',')) {
+      url = url.replace(/,+$/, '');
+    } else {
+      const comma = srcset.indexOf(',', pos);
+      const end = comma === -1 ? srcset.length : comma;
+      descriptor = srcset.slice(pos, end).trim();
+      pos = end;
+    }
+    const safe = imageUrl(url);
+    if (safe === null || (descriptor !== '' && !DESCRIPTOR.test(descriptor))) return null;
+    candidates.push(descriptor === '' ? safe : `${safe} ${descriptor}`);
+  }
+  return candidates.length === 0 ? null : candidates.join(', ');
 }
 
 function prepareImage(img: HTMLImageElement): void {
   const src = img.getAttribute('src');
-  if (src === null || !isWikimediaUrl(src)) {
+  const safeSrc = src === null ? null : imageUrl(src);
+  if (safeSrc === null) {
     img.remove();
     return;
   }
+  img.setAttribute('src', safeSrc);
   const srcset = img.getAttribute('srcset');
-  if (srcset !== null && !srcsetIsWikimedia(srcset)) img.removeAttribute('srcset');
+  if (srcset !== null) {
+    const safeSrcset = cleanSrcset(srcset);
+    if (safeSrcset === null) img.removeAttribute('srcset');
+    else img.setAttribute('srcset', safeSrcset);
+  }
   img.setAttribute('loading', 'lazy');
 }
 
@@ -84,23 +125,26 @@ export function prepareArticle(
   currentTitle: string,
   namespaces: readonly string[],
 ): string {
-  const fragment = DOMPurify.sanitize(rawHtml, {
+  const clean = DOMPurify.sanitize(rawHtml, {
+    USE_PROFILES: { html: true },
     FORBID_TAGS: FORBIDDEN_TAGS,
-    FORBID_ATTR: ['style'],
-    RETURN_DOM_FRAGMENT: true,
+    FORBID_ATTR: FORBIDDEN_ATTRS,
   });
-  const root = document.createElement('div');
-  root.append(fragment ?? '');
+  const root = new DOMParser().parseFromString(clean, 'text/html').body;
 
-  for (const el of root.querySelectorAll('[data-wiki-title], [data-wiki-anchor]')) {
-    el.removeAttribute('data-wiki-title');
-    el.removeAttribute('data-wiki-anchor');
+  for (const el of root.querySelectorAll('*')) {
+    for (const name of el.getAttributeNames()) {
+      if (name.startsWith('data-wiki-')) el.removeAttribute(name);
+    }
   }
   for (const el of root.querySelectorAll(HIDDEN_SELECTOR)) el.remove();
   for (const link of root.querySelectorAll('a')) prepareLink(link, currentTitle, namespaces);
   for (const img of root.querySelectorAll('img')) prepareImage(img);
   for (const table of root.querySelectorAll('table')) {
     if (!table.parentElement?.closest('table')) wrapTable(table);
+  }
+  for (const el of root.querySelectorAll('*')) {
+    for (const name of NAVIGATING_ATTRS) el.removeAttribute(name);
   }
   return root.innerHTML;
 }
