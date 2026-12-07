@@ -3,15 +3,16 @@ name: Image
 # Builds the Wiki Sprint image (multi-stage Dockerfile, node:22-slim) and pushes it to GHCR:
 #   ghcr.io/asepsunarya/wikipedia-race:<full sha>       immutable, what the VM records as deployed
 #   ghcr.io/asepsunarya/wikipedia-race:sha-<full sha>   same image, explicit alias
-#   ghcr.io/asepsunarya/wikipedia-race:latest           moving pointer to the newest feature/wiki-sprint build
+#   ghcr.io/asepsunarya/wikipedia-race:latest           moving pointer to the newest main build
 # The tepira-prod VM polls :latest every 2 min (deploy-image-wikipedia-race timer), recreates the
 # container, health-checks /health and rolls back on failure. It never builds.
 # Pull requests build and smoke-test the image without pushing.
 
 on:
   push:
-    branches: [feature/wiki-sprint]
+    branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -52,7 +53,7 @@ jobs:
 
   image:
     needs: smoke
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/feature/wiki-sprint'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
