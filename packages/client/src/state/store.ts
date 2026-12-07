@@ -4,6 +4,7 @@ import { noticeText, t } from '../text/id';
 import { request } from './connection';
 import type { ClientAck, ClientJoinAck, FailureReason, GameSocket } from './connection';
 import { clearCredentials, loadCredentials, saveCredentials, saveName } from './identity';
+import type { Credentials } from './identity';
 import { inviteUrl, roomFromLocation } from './invite';
 
 export type SessionStatus = 'home' | 'connecting' | 'in-room' | 'replaced';
@@ -34,11 +35,25 @@ export type SessionStore = {
   resume(): Promise<void>;
   /** Says a relay move came after the turn had passed; the notice goes when that turn is over. */
   explainTurnOver(): void;
+  /** The server closed the room: home, with the notice that the room is gone. */
+  roomClosed(): void;
 };
 
 const DEFAULT_API_CONTACT = 'https://booster.id';
 
 let socket: GameSocket | null = null;
+
+/**
+ * The largest server clock offset seen on this connection. Each view is late by its trip, so
+ * the largest sample is the one with the least delay; a new connection starts over.
+ */
+let bestOffsetMs: number | null = null;
+
+function clockOffset(serverNow: number): number {
+  const sample = serverNow - Date.now();
+  bestOffsetMs = bestOffsetMs === null ? sample : Math.max(bestOffsetMs, sample);
+  return bestOffsetMs;
+}
 
 /** The relay turn a "turn over" notice speaks about, while it shows. */
 let turnOverAt: string | null = null;
@@ -48,7 +63,7 @@ function relayTurn(view: ClientView | null): string | null {
   const round = view?.phase === 'playing' ? view.round : null;
   const relay = round?.relay;
   if (!round || !relay) return null;
-  return `${round.index}:${relay.turnPlayerId ?? ''}:${relay.steps}`;
+  return `${round.index}:${relay.turnPlayerId}:${relay.steps}`;
 }
 
 /** Drops the "turn over" notice once the view is no longer in the turn it was about. */
@@ -67,6 +82,15 @@ function showUrl(url: string): void {
   history.replaceState(null, '', new URL(url, document.baseURI).href);
 }
 
+/**
+ * The seat stored for the room the page's address names. Credentials are only ever used for
+ * that room, so a plain visit to the home page never resumes one.
+ */
+function addressedSeat(): Credentials | null {
+  const code = roomFromLocation(location.search);
+  return code === null ? null : loadCredentials(code);
+}
+
 export const useSession = create<SessionStore>()((set, get) => {
   function fail(reason: FailureReason): void {
     set({ notice: noticeText(reason) });
@@ -76,10 +100,15 @@ export const useSession = create<SessionStore>()((set, get) => {
   }
 
   /** The seat is gone: drops its credentials and returns to the home screen with the reason. */
-  function leaveRoom(reason: FailureReason, invite: string | null): void {
-    clearCredentials();
+  function leaveRoom(reason: FailureReason, code: string | null, invite: string | null): void {
+    if (code !== null) clearCredentials(code);
     set({ status: 'home', view: null, invite });
     fail(reason);
+  }
+
+  /** The room this page is in: the one in its view, or else the one its address names. */
+  function currentRoom(): string | null {
+    return get().view?.code ?? roomFromLocation(location.search);
   }
 
   async function enter(ack: ClientJoinAck, name: string): Promise<void> {
@@ -116,13 +145,13 @@ export const useSession = create<SessionStore>()((set, get) => {
     async send(name, payload, opts = {}) {
       if (!opts.quiet) set({ notice: null });
       const ack = await request<Ack>(activeSocket(), name, payload);
-      if (!ack.ok && ack.reason === 'room-not-found') leaveRoom(ack.reason, null);
+      if (!ack.ok && ack.reason === 'room-not-found') leaveRoom(ack.reason, currentRoom(), null);
       else if (!ack.ok && !opts.quiet) set({ notice: (opts.explain ?? noticeText)(ack.reason) });
       return ack;
     },
 
     async resume() {
-      const credentials = loadCredentials();
+      const credentials = addressedSeat();
       if (credentials === null) {
         set({ status: 'home', view: null });
         return;
@@ -133,12 +162,16 @@ export const useSession = create<SessionStore>()((set, get) => {
         set({ invite: null });
         return;
       }
-      if (ack.reason !== 'offline') leaveRoom(ack.reason, credentials.code);
+      if (ack.reason !== 'offline') leaveRoom(ack.reason, credentials.code, credentials.code);
     },
 
     explainTurnOver() {
       turnOverAt = relayTurn(get().view);
       set({ notice: t.relay.turnOver });
+    },
+
+    roomClosed() {
+      leaveRoom('room-not-found', currentRoom(), null);
     },
   };
 });
@@ -147,23 +180,23 @@ export const useSession = create<SessionStore>()((set, get) => {
 export function startSession(gameSocket: GameSocket): void {
   socket = gameSocket;
   const invite = roomFromLocation(location.search);
-  const credentials = loadCredentials();
-  if (credentials !== null && invite !== null && invite !== credentials.code) clearCredentials();
-  useSession.setState({ invite, status: loadCredentials() === null ? 'home' : 'connecting' });
+  useSession.setState({ invite, status: addressedSeat() === null ? 'home' : 'connecting' });
 
   gameSocket.on('hello', ({ apiContact }) => useSession.setState({ apiContact }));
   gameSocket.on('view', (view) =>
     useSession.setState((state) => ({
       view,
-      clockOffsetMs: view.serverNow - Date.now(),
+      clockOffsetMs: clockOffset(view.serverNow),
       status: state.status === 'replaced' ? 'replaced' : 'in-room',
       ...settleTurnOver(view, state.notice),
     })),
   );
   gameSocket.on('replaced', () => useSession.setState({ status: 'replaced' }));
+  gameSocket.on('closed', () => useSession.getState().roomClosed());
   gameSocket.on('connect', () => {
+    bestOffsetMs = null;
     useSession.setState({ online: true, unreachable: false });
-    if (useSession.getState().status !== 'replaced' && loadCredentials() !== null)
+    if (useSession.getState().status !== 'replaced' && addressedSeat() !== null)
       void useSession.getState().resume();
   });
   gameSocket.on('disconnect', () => useSession.setState({ online: false }));

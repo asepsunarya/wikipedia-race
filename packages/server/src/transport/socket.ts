@@ -143,6 +143,7 @@ export function attachTransport(
     for (const socket of sockets.get(code)?.values() ?? []) {
       bindings.delete(socket);
       closedRoom.add(socket);
+      socket.emit('closed');
     }
     sockets.delete(code);
     observed.delete(code);
@@ -192,6 +193,7 @@ export function attachTransport(
   }
 
   function startNextRound(state: SessionState, actorId: PlayerId): EngineResult {
+    if (actorId !== state.hostId) return { ok: false, reason: 'not-host' };
     if (state.phase === 'round-result' && state.history.length >= state.settings.roundCount)
       return finishSession(state, actorId);
     const blocked = startBlockedReason(state);
@@ -224,9 +226,10 @@ export function attachTransport(
   function handleCreate(socket: GameSocket, data: { name: string }): JoinAck {
     if (seated(socket)) return { ok: false, reason: 'already-in-room' };
     const created = rooms.create(data.name);
+    if (!created.ok) return created;
     bind(socket, created.code, created.playerId);
     broadcast(created.code);
-    return { ok: true, ...created };
+    return created;
   }
 
   function handleJoin(socket: GameSocket, data: { code: string; name: string }): JoinAck {
@@ -277,6 +280,16 @@ export function attachTransport(
     }
   }
 
+  /** A fault in one message is logged and answered; it never takes the process, and every room, down. */
+  function guarded<R>(what: string, run: () => R): R | { ok: false; reason: 'server-error' } {
+    try {
+      return run();
+    } catch (error) {
+      log.error({ err: error, message: what }, 'message.failed');
+      return { ok: false, reason: 'server-error' };
+    }
+  }
+
   io.on('connection', (socket) => {
     const sent: number[] = [];
     socket.emit('hello', { apiContact: deps.apiContact });
@@ -290,10 +303,10 @@ export function attachTransport(
           return;
         }
         sent.push(at);
-        reply(handle(socket, name, payload));
+        reply(guarded(name, () => handle(socket, name, payload)));
       });
     }
-    socket.on('disconnect', () => detach(socket));
+    socket.on('disconnect', () => guarded('disconnect', () => detach(socket)));
   });
 
   return { broadcast, closeRoom };

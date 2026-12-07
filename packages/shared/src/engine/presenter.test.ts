@@ -142,4 +142,15 @@ describe('presenter', () => {
       ['b', 0],
     ]);
   });
+
+  it('a presenter who played earlier and was then removed leaves no row in the standings', () => {
+    let s = link(playing(['A', 'B']), 'a', 'Epsilon');
+    s = ok(endRoundNow(s, 'a', NOW)).state;
+    s = ok(setPresenter(s, 'a', true, seqRng())).state;
+    s = setConnected(s, 'a', false, NOW);
+    s = tick(s, NOW + GRACE_MS);
+    expect(s.players.map((p) => p.id)).toEqual(['b']);
+    const result = sessionResult(s);
+    expect(result.mode === 'balapan' && result.standings.map((r) => r.playerId)).toEqual(['b']);
+  });
 });

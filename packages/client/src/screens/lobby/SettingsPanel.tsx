@@ -12,6 +12,7 @@ import {
 import { useSession } from '../../state/store';
 import { settingsNoticeText, t } from '../../text/id';
 import { RoundTable } from './RoundTable';
+import { SettingsSummary } from './SettingsSummary';
 
 const MODES: Mode[] = ['balapan', 'tim-lawan-waktu', 'estafet', 'tim-lawan-tim'];
 
@@ -20,7 +21,7 @@ type SegmentedProps<V extends string> = {
   name: string;
   value: V;
   options: { value: V; label: string }[];
-  disabled: boolean;
+  disabled?: boolean;
   columns4?: boolean;
   onChange: (value: V) => void;
 };
@@ -57,13 +58,22 @@ export function Segmented<V extends string>({
 }
 
 /**
- * The host's settings. The panel always shows the settings the server holds; a
- * change goes out as a complete settings object and only shows once the server
- * has accepted it. Everyone else sees the same panel with the controls off.
+ * The settings: a form for the host, a short summary for everyone else.
  */
 export function SettingsPanel({ view }: { view: ClientView }) {
+  return view.you.isHost ? (
+    <SettingsForm view={view} />
+  ) : (
+    <SettingsSummary settings={view.settings} />
+  );
+}
+
+/**
+ * The host's settings. The form always shows the settings the server holds; a change goes out as
+ * a complete settings object and only shows once the server has accepted it.
+ */
+function SettingsForm({ view }: { view: ClientView }) {
   const send = useSession((s) => s.send);
-  const editable = view.you.isHost;
   const between = view.phase === 'round-result';
   const played = between ? view.outcomes.length : 0;
   const id = useId();
@@ -121,8 +131,7 @@ export function SettingsPanel({ view }: { view: ClientView }) {
           {inFlight > 0 ? t.settings.saving : ''}
         </p>
       </div>
-      {!editable && <p className="hint mt-1">{t.settings.hint}</p>}
-      {between && editable && <p className="hint mt-1">{t.settings.betweenHint}</p>}
+      {between && <p className="hint mt-1">{t.settings.betweenHint}</p>}
       {notice !== null && (
         <p role="alert" className="notice mt-3">
           {notice}
@@ -135,7 +144,6 @@ export function SettingsPanel({ view }: { view: ClientView }) {
             name={`${id}-mode`}
             value={settings.mode}
             options={MODES.map((mode) => ({ value: mode, label: t.modes[mode] }))}
-            disabled={!editable}
             columns4
             onChange={(mode) => void change((s) => ({ ...s, mode }))}
           />
@@ -149,7 +157,6 @@ export function SettingsPanel({ view }: { view: ClientView }) {
               id={`${id}-count`}
               className="field mt-1"
               value={settings.roundCount}
-              disabled={!editable}
               onChange={(event) =>
                 void change((s) => withRoundCount(s, Number(event.target.value)))
               }
@@ -170,7 +177,6 @@ export function SettingsPanel({ view }: { view: ClientView }) {
                 id={`${id}-turn`}
                 className="field mt-1"
                 value={settings.turnSec}
-                disabled={!editable}
                 onChange={(event) =>
                   void change((s) => ({
                     ...s,
@@ -195,7 +201,6 @@ export function SettingsPanel({ view }: { view: ClientView }) {
             { value: 'same', label: t.settings.sameForAll },
             { value: 'each', label: t.settings.perRound },
           ]}
-          disabled={!editable}
           onChange={(value) => void change((s) => withPerRound(s, value === 'each', played))}
         />
       </div>
@@ -203,7 +208,7 @@ export function SettingsPanel({ view }: { view: ClientView }) {
         <RoundTable
           settings={settings}
           firstRound={played}
-          editable={editable}
+          shared={view.you.role === 'presenter'}
           onRound={(index, patch: Partial<RoundConfig>) =>
             void change((s) => withRound(s, index, patch, played))
           }

@@ -28,6 +28,8 @@ describe('fetchArticle', () => {
       page: 'apa_Itu?',
       prop: 'text|displaytitle',
       redirects: '1',
+      maxage: '3600',
+      smaxage: '3600',
       format: 'json',
       formatversion: '2',
       origin: '*',

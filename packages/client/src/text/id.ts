@@ -13,8 +13,7 @@ export const t = {
     joinHeading: 'Gabung ke ruang',
     codeLabel: 'Kode ruang',
     codeHint: '4 huruf atau angka dari host.',
-    join: 'Masuk',
-    inviteHeading: 'Masuk ruang',
+    join: 'Gabung',
     otherRoomHeading: 'Bukan ruang ini?',
     rulesHeading: 'Cara main',
     rules: [
@@ -27,6 +26,11 @@ export const t = {
   connection: {
     reconnecting: 'Menyambung ulang…',
     unreachable: 'Server belum bisa dihubungi. Mencoba lagi…',
+  },
+  crash: {
+    title: 'Terjadi kesalahan',
+    body: 'Layar ini gagal ditampilkan. Muat ulang halaman untuk kembali ke ruang.',
+    reload: 'Muat ulang',
   },
   replaced: {
     title: 'Sesi ini dibuka di tab lain',
@@ -77,6 +81,8 @@ export const t = {
     seconds: (n: number) => `${n} detik`,
     round: (n: number) => `Ronde ${n}`,
     allRounds: 'Semua ronde',
+    roundLine: (difficulty: string, timer: string, article: string) =>
+      `${difficulty} · ${timer} · artikel ${article}`,
     nextRounds: 'Ronde yang belum dimainkan',
     difficulty: 'Kesulitan',
     timer: 'Timer',
@@ -89,6 +95,7 @@ export const t = {
     startArticle: 'Artikel awal',
     targetArticle: 'Artikel tujuan',
     searchHint: 'Ketik judul, lalu pilih dari daftar.',
+    sharedScreenHint: 'Layar ini dilihat semua orang. Judul yang kamu ketik ikut terlihat.',
     noResults: 'Tidak ada judul yang cocok.',
     searchFailed: 'Pencarian gagal. Ketik judul lengkap, lalu pakai pasangan.',
     usePair: 'Pakai pasangan',
@@ -141,15 +148,17 @@ export const t = {
     route: 'Rute',
     loading: 'Memuat artikel…',
     endRound: 'Akhiri ronde',
+    stepLimit: 'Batas langkah ronde ini sudah tercapai, jadi langkah itu tidak dihitung.',
     arrivedTitle: 'Kamu sampai',
     arrivedBody: (steps: number) => `${steps} langkah. Tunggu pemain lain atau sampai waktu habis.`,
     watchingTitle: 'Kamu menonton ronde ini',
     watchingBody: 'Kamu ikut lagi di ronde berikutnya.',
+    watchingByChoice:
+      'Kamu memilih menonton. Ubah pilihan itu di hasil ronde untuk ikut main lagi.',
   },
   relay: {
     turn: 'Giliran',
     yourTurn: 'Giliranmu',
-    nobody: 'Menunggu pemain tersambung',
     seconds: 'detik',
     turnOver: 'Giliranmu sudah habis, jadi langkah itu tidak dihitung.',
     ownTurn: 'Sekarang giliranmu. Klik tautannya lagi untuk pindah.',
@@ -192,6 +201,7 @@ export const t = {
       host: 'Host mengakhiri ronde.',
     },
     teamComplete: 'Satu tim sampai lengkap.',
+    nobodyLeft: 'Tidak ada lagi pemain yang bisa sampai.',
     teamWon: (team: string) => `${team} menang`,
     draw: 'Seri',
     teamScore: 'Skor tim',
@@ -208,15 +218,21 @@ export const t = {
     routesHeading: 'Rute',
     routeHint: 'Tiap judul membuka artikel aslinya di Wikipedia.',
     standingsHeading: 'Klasemen sementara',
+    nextPlayersHeading: 'Pemain ronde berikutnya',
+    nextPlayersHint: 'Yang menonton tidak ikut main di ronde berikutnya.',
     next: 'Ronde berikutnya',
     toFinal: 'Lihat hasil akhir',
     finish: 'Akhiri sesi',
+    finishQuestion: 'Akhiri sesi untuk semua pemain?',
+    finishConfirm: 'Ya, akhiri',
+    finishCancel: 'Batal',
     waitForHost: 'Menunggu host melanjutkan.',
   },
   final: {
     heading: 'Hasil akhir',
     winner: (names: string) => `Juara: ${names}`,
     rank: 'Peringkat',
+    rankShort: '#',
     player: 'Pemain',
     points: 'Poin',
     rounds: 'Selesai',
@@ -250,11 +266,12 @@ export const t = {
   notice: {
     roomNotFound: 'Ruang itu sudah tidak ada. Buat ruang baru atau minta tautan baru dari host.',
     roomFull: 'Ruang sudah penuh (8 pemain). Minta host membuat ruang lain.',
-    seatGone: 'Kamu sudah tidak tercatat di ruang itu. Masuk lagi dengan nama dan kode ruang.',
+    seatGone: 'Kamu sudah tidak tercatat di ruang itu. Gabung lagi dengan nama dan kode ruang.',
     badName: 'Isi nama panggilan, 1–16 karakter.',
     badCode: 'Kode ruang terdiri dari 4 huruf atau angka.',
     offline: 'Koneksi ke server terputus. Tunggu tersambung lagi, lalu coba sekali lagi.',
     copyFailed: 'Tautan tidak bisa disalin otomatis. Salin dari teks di atas.',
+    serverBusy: 'Server sedang penuh. Coba buat ruang lagi beberapa menit lagi.',
     generic: 'Permintaan gagal. Coba lagi sebentar lagi.',
   },
 };
@@ -301,6 +318,10 @@ export function noticeText(reason: FailureReason): string {
     case 'unknown-player':
     case 'not-in-room':
       return t.notice.seatGone;
+    case 'step-limit':
+      return t.play.stepLimit;
+    case 'server-busy':
+      return t.notice.serverBusy;
     default:
       return t.notice.generic;
   }

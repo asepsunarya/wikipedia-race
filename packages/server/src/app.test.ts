@@ -5,10 +5,11 @@ import { fileURLToPath } from 'node:url';
 import type { AddressInfo } from 'node:net';
 import { io } from 'socket.io-client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ROOM_IDLE_MS } from '@wiki-sprint/shared';
+import { MAX_STEPS_PER_ROUND, ROOM_IDLE_MS, ROOM_MAX_AGE_MS } from '@wiki-sprint/shared';
 import type { Ack, ClientView, JoinAck, SessionSettings } from '@wiki-sprint/shared';
 import { T0 } from '@wiki-sprint/shared/testkit';
 import { buildApp } from './app';
+import { MAX_ROOMS } from './rooms/room-store';
 import type { ServerConfig } from './config';
 import { loadPools } from './pools/pools';
 
@@ -64,6 +65,7 @@ describe('app', () => {
 
   function config(clientDir: string | null = null): ServerConfig {
     return {
+      host: '127.0.0.1',
       port: 0,
       basePath: BASE,
       apiContact: 'https://booster.id',
@@ -151,6 +153,14 @@ describe('app', () => {
     expect([res.statusCode, res.json()]).toEqual([200, { ok: true }]);
   });
 
+  it('writes no per-request log lines, so addresses and room codes stay out of the log', async () => {
+    await app.fastify.inject({ method: 'GET', url: `${BASE}health?room=${code}` });
+    const log = logLines.join('');
+    expect(log).not.toContain('incoming request');
+    expect(log).not.toContain('request completed');
+    expect(log).not.toContain('remoteAddress');
+  });
+
   it('greets a new connection with the API contact', async () => {
     expect(await (await connect()).next('hello')).toEqual({ apiContact: 'https://booster.id' });
   });
@@ -185,6 +195,12 @@ describe('app', () => {
     });
   });
 
+  it('tells a guest who tries to start or move on that only the host may, whatever the phase', async () => {
+    expect(await host.emit('host:start', {})).toEqual({ ok: true });
+    expect(await guest.emit('host:start', {})).toEqual({ ok: false, reason: 'not-host' });
+    expect(await guest.emit('host:next', {})).toEqual({ ok: false, reason: 'not-host' });
+  });
+
   it('plays a Balapan round over the wire without leaking positions', async () => {
     await host.emit('host:start', {});
     const intro = await guest.viewWhere((v) => v.phase === 'intro');
@@ -213,6 +229,40 @@ describe('app', () => {
 
   const guestRoute = (): string[] => app.rooms.get(code)!.round!.travelers[guestId]!.route;
 
+  it('refuses a move whose title is not well-formed Unicode', async () => {
+    await startPlaying();
+    expect(
+      await guest.emit('move', { via: 'link', toTitle: 'A\uD800', round: 0, step: 0 }),
+    ).toEqual({ ok: false, reason: 'invalid-message' });
+    expect(guestRoute()).toEqual(['Alfa']);
+  });
+
+  it('refuses a move past the step limit over the wire and keeps the route', async () => {
+    await startPlaying();
+    const route = Array.from({ length: MAX_STEPS_PER_ROUND + 1 }, (_, i) =>
+      i % 2 ? 'Beta' : 'Alfa',
+    );
+    app.rooms.update(code, (s) => ({
+      ...s,
+      round: {
+        ...s.round!,
+        travelers: {
+          ...s.round!.travelers,
+          [guestId]: { route, trail: ['Alfa'], arrivedAt: null },
+        },
+      },
+    }));
+    expect(
+      await guest.emit('move', {
+        via: 'link',
+        toTitle: 'Gama',
+        round: 0,
+        step: MAX_STEPS_PER_ROUND,
+      }),
+    ).toEqual({ ok: false, reason: 'step-limit' });
+    expect(guestRoute()).toEqual(route);
+  });
+
   it('a link move sent twice with the same step counts once', async () => {
     await startPlaying();
     const move = { via: 'link', toTitle: 'Beta', round: 0, step: 0 };
@@ -223,7 +273,7 @@ describe('app', () => {
 
   it('answers the next move with room-not-found once the room was swept mid-round', async () => {
     await startPlaying();
-    clock.now += ROOM_IDLE_MS;
+    clock.now += ROOM_MAX_AGE_MS;
     app.sweep();
     expect(app.rooms.get(code)).toBeUndefined();
     expect(await guest.emit('move', { via: 'link', toTitle: 'Beta', round: 0, step: 0 })).toEqual({
@@ -397,7 +447,7 @@ describe('app', () => {
 
   it('lets a socket start or join a room again after its room was swept', async () => {
     const other = await connect();
-    clock.now += ROOM_IDLE_MS;
+    clock.now += ROOM_MAX_AGE_MS;
     const live = (await other.emit('room:create', { name: 'Sari' })) as JoinAck & { ok: true };
     app.sweep();
     expect(app.rooms.get(code)).toBeUndefined();
@@ -422,6 +472,16 @@ describe('app', () => {
     expect(app.rooms.get(code)!.players.map((p) => p.disconnectedAt)).toEqual([null, null]);
   });
 
+  it('answers server-busy to a create beyond the ceiling of live rooms', async () => {
+    while (app.rooms.size < MAX_ROOMS) app.rooms.create('Sari');
+    expect(await stranger.emit('room:create', { name: 'Dodi' })).toEqual({
+      ok: false,
+      reason: 'server-busy',
+    });
+    expect(app.rooms.size).toBe(MAX_ROOMS);
+    expect(await stranger.emit('room:join', { code, name: 'Dodi' })).toMatchObject({ ok: true });
+  });
+
   it('resuming a room that no longer exists says so', async () => {
     expect(
       await stranger.emit('room:resume', { code: 'ZZZZ', playerId: 'x', secret: 'y' }),
@@ -431,8 +491,32 @@ describe('app', () => {
     });
   });
 
-  it('answers room-not-found to a connection whose room expired', async () => {
+  it('keeps a quiet room while someone in it is connected', async () => {
+    clock.now += ROOM_IDLE_MS + 60_000;
+    app.sweep();
+    expect(await host.emit('host:start', {})).toEqual({ ok: true });
+  });
+
+  it('tells the connected sockets of a room when it is closed', async () => {
+    clock.now += ROOM_MAX_AGE_MS;
+    app.sweep();
+    await Promise.all([host.next('closed'), guest.next('closed')]);
+    expect(stranger.received('closed')).toEqual([]);
+  });
+
+  it('closes a room 30 minutes after its last player disconnected', async () => {
+    host.disconnect();
+    guest.disconnect();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    while (app.rooms.get(code)?.players.some((p) => p.disconnectedAt === null))
+      await new Promise((resolve) => setTimeout(resolve, 10));
     clock.now += ROOM_IDLE_MS;
+    app.sweep();
+    expect(app.rooms.get(code)).toBeUndefined();
+  });
+
+  it('answers room-not-found to a connection whose room expired', async () => {
+    clock.now += ROOM_MAX_AGE_MS;
     app.sweep();
     expect(await guest.emit('player:watch', { targetId: guestId, watching: true })).toEqual({
       ok: false,
@@ -532,6 +616,27 @@ describe('app', () => {
     });
   });
 
+  it('answers a message that fails inside the server with a generic failure and keeps going', async () => {
+    app.rooms.update(code, (s) => ({ ...s, settings: { ...s.settings, rounds: [] } }));
+    expect(await host.emit('host:start', {})).toEqual({ ok: false, reason: 'server-error' });
+    expect(logLines.join('')).toContain('message.failed');
+    expect(logLines.join('')).not.toMatch(/Rani|Bimo/);
+    expect(await guest.emit('player:watch', { targetId: guestId, watching: true })).toEqual({
+      ok: true,
+    });
+  });
+
+  it('skips a room whose tick fails and still ticks the others', async () => {
+    const other = await connect();
+    const live = (await other.emit('room:create', { name: 'Sari' })) as JoinAck & { ok: true };
+    expect(await other.emit('host:start', {})).toEqual({ ok: true });
+    app.rooms.update(code, (s) => ({ ...s, players: null as unknown as typeof s.players }));
+    clock.now += 5_000;
+    app.tick();
+    expect(app.rooms.get(live.code)!.phase).toBe('playing');
+    expect(logLines.join('')).toContain('tick.failed');
+  });
+
   it('moves the host after the grace period', async () => {
     host.disconnect();
     await guest.viewWhere((v) => v.players[0]!.connected === false);
@@ -558,13 +663,60 @@ describe('app', () => {
     await host.viewWhere((v) => v.phase === 'playing');
     await host.emit('host:endRound', {});
     await host.viewWhere((v) => v.phase === 'round-result');
-    clock.now += ROOM_IDLE_MS;
+    clock.now += ROOM_MAX_AGE_MS;
     app.sweep();
     const log = logLines.join('');
     for (const event of ['room.created', 'round.started', 'round.ended', 'room.closed'])
       expect(log).toContain(event);
     expect(log).toContain(code);
     expect(log).not.toMatch(/Rani|Bimo/);
+  });
+
+  it('redirects the base path without its slash, keeping the query', async () => {
+    const page = await app.fastify.inject({ method: 'GET', url: '/play/sprint-wiki?room=ABCD' });
+    expect(page.statusCode).toBe(301);
+    expect(page.headers.location).toBe('/play/sprint-wiki/?room=ABCD');
+    const bare = await app.fastify.inject({ method: 'GET', url: '/play/sprint-wiki' });
+    expect([bare.statusCode, bare.headers.location]).toEqual([301, '/play/sprint-wiki/']);
+  });
+
+  it('adds no redirect when the base path is the root', async () => {
+    await app.close();
+    app = await buildApp({ config: { ...config(), basePath: '/' }, pools: POOLS });
+    expect((await app.fastify.inject({ method: 'GET', url: '/health' })).statusCode).toBe(200);
+    expect((await app.fastify.inject({ method: 'GET', url: '/?room=ABCD' })).statusCode).toBe(404);
+  });
+
+  it('marks every response nosniff and gives the page a content security policy', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'client-'));
+    writeFileSync(join(dir, 'index.html'), '<title>Wiki Sprint</title>');
+    writeFileSync(join(dir, 'app.js'), 'export {};');
+    await app.close();
+    try {
+      await start(dir);
+      const page = await app.fastify.inject({ method: 'GET', url: BASE });
+      expect(page.headers['x-content-type-options']).toBe('nosniff');
+      const policy = String(page.headers['content-security-policy']);
+      for (const directive of [
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self'",
+        "font-src 'self'",
+        "img-src 'self' data: https://wikimedia.org https://*.wikimedia.org",
+        "connect-src 'self' https://id.wikipedia.org",
+        "object-src 'none'",
+        "frame-ancestors 'self'",
+        "base-uri 'self'",
+      ])
+        expect(policy).toContain(directive);
+      expect(policy).not.toContain('unsafe');
+      for (const url of [`${BASE}health`, `${BASE}app.js`, `${BASE}nothing-here`]) {
+        const other = await app.fastify.inject({ method: 'GET', url });
+        expect(other.headers['x-content-type-options'], url).toBe('nosniff');
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('serves the built client under the base path when it exists', async () => {

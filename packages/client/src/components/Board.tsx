@@ -131,11 +131,23 @@ export function Board({
                     <span className="sr-only">{arrivedText(group.rows)}</span>
                   </span>
                 ))
-              : rows.map((row) => (
-                  <span key={row.playerId} className={row.arrived ? 'text-go' : undefined}>
-                    {name(row.playerId)} <span className="num">{row.steps}</span>
-                  </span>
-                ))}
+              : rows.map((row) =>
+                  row.arrived ? (
+                    <span
+                      key={row.playerId}
+                      className="inline-flex items-center gap-1 text-go"
+                      data-testid="summary-arrived"
+                    >
+                      <CheckIcon />
+                      <span className="sr-only">{t.board.arrived}</span>
+                      {name(row.playerId)} <span className="num">{row.steps}</span>
+                    </span>
+                  ) : (
+                    <span key={row.playerId}>
+                      {name(row.playerId)} <span className="num">{row.steps}</span>
+                    </span>
+                  ),
+                )}
           </span>
           <span className="text-sm font-medium underline">
             {open ? t.board.hide : t.board.show}

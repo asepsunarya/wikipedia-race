@@ -8,20 +8,29 @@ import {
 } from '../engine/defaults.js';
 import type { ClientView } from '../engine/view.js';
 import type { PlayerId, RejectReason } from '../engine/types.js';
-import { sameTitle } from '../titles/titles.js';
+import { normalizeTitle, sameTitle } from '../titles/titles.js';
 
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 const NAME_MAX_CHARS = 16;
 const TITLE_MAX_CHARS = 255;
-const CONTROL_CHARACTER = /\p{Cc}/u;
+/** Control and format characters: invisible, and some reverse or hide the text around them. */
+const CONTROL_CHARACTER = /[\p{Cc}\p{Cf}]/u;
+/** At least one character that shows: not a space, a control or format character, or a lone mark. */
+const VISIBLE_CHARACTER = /[^\p{White_Space}\p{Cc}\p{Cf}\p{M}]/u;
+/** A lone surrogate: the string is not well-formed Unicode and cannot be put in a URL. */
+const LONE_SURROGATE = /\p{Cs}/u;
+
+const wellFormed = (text: string): boolean => !LONE_SURROGATE.test(text);
 
 export const nameSchema = z
   .string()
   .trim()
   .refine((name) => [...name].length >= 1, 'Name is empty')
   .refine((name) => [...name].length <= NAME_MAX_CHARS, 'Name is too long')
-  .refine((name) => !CONTROL_CHARACTER.test(name), 'Name has control characters');
+  .refine((name) => !CONTROL_CHARACTER.test(name), 'Name has control or format characters')
+  .refine((name) => VISIBLE_CHARACTER.test(name), 'Name has no visible character')
+  .refine(wellFormed, 'Name is not well-formed Unicode');
 
 export const codeSchema = z
   .string()
@@ -29,7 +38,13 @@ export const codeSchema = z
   .toUpperCase()
   .regex(new RegExp(`^[${ROOM_CODE_ALPHABET}]{4}$`), 'Invalid room code');
 
-export const titleSchema = z.string().trim().min(1).max(TITLE_MAX_CHARS);
+export const titleSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(TITLE_MAX_CHARS)
+  .refine(wellFormed, 'Title is not well-formed Unicode')
+  .refine((title) => normalizeTitle(title) !== '', 'Title is empty once normalised');
 
 const idSchema = z.string().min(1).max(64);
 
@@ -108,7 +123,9 @@ export type AckReason =
   | 'not-in-room'
   | 'already-in-room'
   | 'rate-limited'
-  | 'stale-move';
+  | 'stale-move'
+  | 'server-busy'
+  | 'server-error';
 export type Ack = { ok: true } | { ok: false; reason: AckReason };
 export type JoinAck =
   { ok: true; code: string; playerId: PlayerId; secret: string } | { ok: false; reason: AckReason };
@@ -117,4 +134,6 @@ export type ServerEvents = {
   hello: (payload: { apiContact: string }) => void;
   view: (view: ClientView) => void;
   replaced: () => void;
+  /** The room was closed by the server; its screens go home. */
+  closed: () => void;
 };

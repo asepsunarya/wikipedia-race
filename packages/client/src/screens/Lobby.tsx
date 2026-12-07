@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { MAX_PLAYERS } from '@wiki-sprint/shared';
 import type { ClientView, PlayerView } from '@wiki-sprint/shared';
 import { CopyLink } from '../components/CopyLink';
+import { InviteAddress } from '../components/InviteAddress';
 import { PresenterChoice } from '../components/PresenterChoice';
 import { QrCode } from '../components/QrCode';
 import { QrIcon } from '../components/icons';
+import { WatchToggle, canSetWatching } from '../components/WatchToggle';
 import { inviteUrl } from '../state/invite';
 import { useSession } from '../state/store';
 import { t } from '../text/id';
@@ -24,8 +26,8 @@ function RoomPanel({ code }: { code: string }) {
       </p>
       <p className="mt-6">
         <span className="label block">{t.lobby.inviteLabel}</span>
-        <span className="num mt-1 block text-sm break-all text-muted" data-testid="invite-url">
-          {link}
+        <span className="num mt-1 block text-sm text-muted" data-testid="invite-url">
+          <InviteAddress url={link} />
         </span>
       </p>
       <div className="mt-4 flex flex-wrap items-start gap-3">
@@ -51,9 +53,7 @@ function RoomPanel({ code }: { code: string }) {
 }
 
 function PlayerRow({ player, view }: { player: PlayerView; view: ClientView }) {
-  const send = useSession((s) => s.send);
   const self = player.id === view.you.id;
-  const canToggle = self || view.you.isHost;
   return (
     <tr data-testid="player">
       <td className="w-full">
@@ -66,17 +66,7 @@ function PlayerRow({ player, view }: { player: PlayerView; view: ClientView }) {
         {!player.connected && <span className="text-stop"> {t.lobby.disconnectedTag}</span>}
       </td>
       <td className="text-right">
-        {canToggle && (
-          <button
-            type="button"
-            className="btn btn-secondary btn-small"
-            onClick={() =>
-              void send('player:watch', { targetId: player.id, watching: !player.watching })
-            }
-          >
-            {player.watching ? t.lobby.unwatch : t.lobby.watch}
-          </button>
-        )}
+        {canSetWatching(view, player) && <WatchToggle player={player} />}
       </td>
     </tr>
   );

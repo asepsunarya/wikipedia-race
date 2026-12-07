@@ -1,21 +1,29 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { ROOM_IDLE_MS, addPlayer, createSession, tick } from '@wiki-sprint/shared';
+import { ROOM_IDLE_MS, ROOM_MAX_AGE_MS, addPlayer, createSession, tick } from '@wiki-sprint/shared';
 import type { PlayerId, Rng, SessionState } from '@wiki-sprint/shared';
 import { generateCode, uniqueName } from './codes.js';
 
 type Room = {
   state: SessionState;
   secrets: Map<PlayerId, string>;
+  createdAt: number;
   lastActivityAt: number;
 };
 
 export type RoomStoreDeps = { now: () => number; rng: Rng; newId: () => string };
+
+export type CreateResult =
+  | { ok: true; code: string; playerId: PlayerId; secret: string }
+  | { ok: false; reason: 'server-busy' };
 
 export type JoinResult =
   | { ok: true; code: string; playerId: PlayerId; secret: string }
   | { ok: false; reason: 'room-not-found' | 'room-full' };
 
 const SECRET_BYTES = 16;
+
+/** Live rooms the server keeps at once; one process serves a handful of teams, not thousands. */
+export const MAX_ROOMS = 200;
 
 function newSecret(): string {
   return randomBytes(SECRET_BYTES).toString('hex');
@@ -30,17 +38,20 @@ export class RoomStore {
     return this.rooms.size;
   }
 
-  create(name: string): { code: string; playerId: PlayerId; secret: string } {
+  create(name: string): CreateResult {
+    if (this.rooms.size >= MAX_ROOMS) return { ok: false, reason: 'server-busy' };
     const now = this.deps.now();
     const code = generateCode(this.deps.rng, (c) => this.rooms.has(c));
+    if (code === null) return { ok: false, reason: 'server-busy' };
     const playerId = this.deps.newId();
     const secret = newSecret();
     this.rooms.set(code, {
       state: createSession(code, { id: playerId, name }, now),
       secrets: new Map([[playerId, secret]]),
+      createdAt: now,
       lastActivityAt: now,
     });
-    return { code, playerId, secret };
+    return { ok: true, code, playerId, secret };
   }
 
   join(code: string, name: string): JoinResult {
@@ -81,11 +92,18 @@ export class RoomStore {
     return true;
   }
 
-  tickAll(): string[] {
+  /** Ticks every room; a room whose tick throws is reported and skipped, the others go on. */
+  tickAll(onError: (code: string, error: unknown) => void): string[] {
     const now = this.deps.now();
     const changed: string[] = [];
     for (const [code, room] of this.rooms) {
-      const next = tick(room.state, now);
+      let next: SessionState;
+      try {
+        next = tick(room.state, now);
+      } catch (error) {
+        onError(code, error);
+        continue;
+      }
       if (next !== room.state) {
         room.state = next;
         changed.push(code);
@@ -94,11 +112,17 @@ export class RoomStore {
     return changed;
   }
 
+  /**
+   * Removes rooms nobody is connected to that were quiet for 30 minutes, and every room
+   * 12 hours after it was created, so a forgotten open tab does not keep a room for ever.
+   */
   sweep(): string[] {
     const now = this.deps.now();
     const removed: string[] = [];
     for (const [code, room] of this.rooms) {
-      if (now - room.lastActivityAt >= ROOM_IDLE_MS) {
+      const occupied = room.state.players.some((p) => p.disconnectedAt === null);
+      const idle = !occupied && now - room.lastActivityAt >= ROOM_IDLE_MS;
+      if (idle || now - room.createdAt >= ROOM_MAX_AGE_MS) {
         this.rooms.delete(code);
         removed.push(code);
       }

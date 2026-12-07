@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameSocket } from './connection';
 
 type Handler = (...args: unknown[]) => void;
@@ -34,6 +34,9 @@ function fakeSocket(reply: (name: string) => unknown = () => ({ ok: true })) {
     },
     receive(view: unknown) {
       handlers.get('view')?.(view);
+    },
+    closeRoom() {
+      handlers.get('closed')?.();
     },
   };
 }
@@ -109,6 +112,7 @@ describe('session store connection', () => {
 
   it('resumes before anything else after a reconnect', async () => {
     const { startSession, useSession, saveCredentials } = await load();
+    history.replaceState(null, '', '/?room=K7QM');
     saveCredentials({ code: 'K7QM', playerId: 'p1', secret: 's' });
     const fake = fakeSocket();
     startSession(fake.socket);
@@ -118,6 +122,27 @@ describe('session store connection', () => {
     fake.setConnected(true);
     await useSession.getState().send('host:start', {});
     expect(fake.sent).toEqual(['room:resume', 'room:resume', 'host:start']);
+  });
+
+  it('never resumes a room from a plain visit to the home page', async () => {
+    const { startSession, useSession, saveCredentials } = await load();
+    saveCredentials({ code: 'K7QM', playerId: 'p1', secret: 's' });
+    const fake = fakeSocket();
+    startSession(fake.socket);
+    expect(useSession.getState().status).toBe('home');
+    fake.setConnected(true);
+    expect(fake.sent).toEqual([]);
+  });
+
+  it('resumes the stored seat when the address names its room', async () => {
+    const { startSession, useSession, saveCredentials } = await load();
+    saveCredentials({ code: 'K7QM', playerId: 'p1', secret: 's' });
+    history.replaceState(null, '', '/?room=K7QM');
+    const fake = fakeSocket();
+    startSession(fake.socket);
+    expect(useSession.getState().status).toBe('connecting');
+    fake.setConnected(true);
+    expect(fake.sent).toEqual(['room:resume']);
   });
 
   it('settles a create that gets no answer with the offline notice', async () => {
@@ -176,7 +201,65 @@ describe('session store connection', () => {
       invite: null,
       notice: t.notice.roomNotFound,
     });
-    expect(loadCredentials()).toBeNull();
+    expect(loadCredentials('K7QM')).toBeNull();
+    expect(location.search).toBe('');
+  });
+});
+
+describe('the server clock offset', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(10_000);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('keeps the sample with the least delay on a connection and starts again after a reconnect', async () => {
+    const { startSession, useSession } = await load();
+    const fake = fakeSocket();
+    startSession(fake.socket);
+    fake.setConnected(true);
+    fake.receive({ serverNow: 15_000, phase: 'lobby', round: null });
+    expect(useSession.getState().clockOffsetMs).toBe(5_000);
+    fake.receive({ serverNow: 14_200, phase: 'lobby', round: null });
+    expect(useSession.getState().clockOffsetMs).toBe(5_000);
+    fake.receive({ serverNow: 15_100, phase: 'lobby', round: null });
+    expect(useSession.getState().clockOffsetMs).toBe(5_100);
+    fake.setConnected(false);
+    fake.setConnected(true);
+    fake.receive({ serverNow: 12_000, phase: 'lobby', round: null });
+    expect(useSession.getState().clockOffsetMs).toBe(2_000);
+  });
+});
+
+describe('a room the server closes', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    sessionStorage.clear();
+    localStorage.clear();
+    history.replaceState(null, '', '/');
+  });
+
+  it('sends its screens home with the room-not-found notice and forgets the seat', async () => {
+    const { startSession, useSession, saveCredentials, loadCredentials, t } = await load();
+    history.replaceState(null, '', '/?room=K7QM');
+    saveCredentials({ code: 'K7QM', playerId: 'p1', secret: 's' });
+    const fake = fakeSocket();
+    startSession(fake.socket);
+    fake.setConnected(true);
+    fake.receive({ serverNow: 0, phase: 'lobby', round: null });
+    expect(useSession.getState().status).toBe('in-room');
+    fake.closeRoom();
+    expect(useSession.getState()).toMatchObject({
+      status: 'home',
+      view: null,
+      invite: null,
+      notice: t.notice.roomNotFound,
+    });
+    expect(loadCredentials('K7QM')).toBeNull();
     expect(location.search).toBe('');
   });
 });

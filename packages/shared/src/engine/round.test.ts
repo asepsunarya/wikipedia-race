@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultSettings } from './defaults';
+import { MAX_STEPS_PER_ROUND, defaultSettings } from './defaults';
 import {
   applyMove,
   endRoundNow,
@@ -288,5 +288,24 @@ describe('moveIsCurrent', () => {
 
   it('rejects a move from a player who is not in the round', () => {
     expect(moveIsCurrent(playing(['A', 'B']), 'zz', 0, 0)).toBe(false);
+  });
+});
+
+describe('step limit', () => {
+  it('refuses the move after the last allowed step and leaves the route as it was', () => {
+    let s = playing(['A', 'B']);
+    for (let step = 0; step < MAX_STEPS_PER_ROUND; step += 1)
+      s = link(s, 'b', step % 2 === 0 ? 'Beta' : 'Alfa');
+    const before = s.round!.travelers.b!;
+    expect(before.route).toHaveLength(MAX_STEPS_PER_ROUND + 1);
+    expect(applyMove(s, 'b', { via: 'link', toTitle: 'Gama' }, NOW)).toEqual({
+      ok: false,
+      reason: 'step-limit',
+    });
+    expect(applyMove(s, 'b', { via: 'back' }, NOW)).toEqual({ ok: false, reason: 'step-limit' });
+    expect(s.round!.travelers.b).toBe(before);
+    expect(
+      ok(applyMove(s, 'a', { via: 'link', toTitle: 'Beta' }, NOW)).state.round!.travelers.a!.route,
+    ).toEqual(['Alfa', 'Beta']);
   });
 });

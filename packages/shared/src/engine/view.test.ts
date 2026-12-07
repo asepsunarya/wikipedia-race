@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { defaultSettings } from './defaults';
-import { endRoundNow, startRound } from './round';
+import { MAX_STEPS_PER_ROUND, defaultSettings } from './defaults';
+import { applyMove, endRoundNow, finishSession, startRound } from './round';
 import { addPlayer, updateSettings } from './session';
 import { NOW, PAIR, T0, link, lobby, ok, playing, seqRng } from './testkit';
 import type { SessionSettings } from './types';
@@ -109,5 +109,23 @@ describe('selectView', () => {
       timerSec: 180,
       endsAt: T0 + 5_000 + 180_000,
     });
+  });
+
+  it('keeps the view of a round at the step limit small, whatever the titles', () => {
+    const long = (n: number) => `${n}`.padEnd(255, 'x');
+    let s = playing(['A', 'B']);
+    for (let step = 0; step < MAX_STEPS_PER_ROUND; step += 1) s = link(s, 'b', long(step));
+    expect(applyMove(s, 'b', { via: 'link', toTitle: long(-1) }, NOW)).toMatchObject({ ok: false });
+    expect(JSON.stringify(selectView(s, 'b', NOW)).length).toBeLessThan(256 * 1024);
+  });
+
+  it('sends the finished rounds only to the screens that draw them', () => {
+    const lobbyView = selectView(lobby(['A', 'B']), 'a', T0);
+    expect(lobbyView.outcomes).toEqual([]);
+    const ended = ok(endRoundNow(link(playing(['A', 'B']), 'b', 'Beta'), 'a', NOW)).state;
+    expect(selectView(ended, 'b', NOW).outcomes).toHaveLength(1);
+    const next = ok(startRound(ended, 'a', { start: 'Gama', target: 'Zeta' }, NOW, seqRng())).state;
+    expect(selectView(next, 'b', NOW).outcomes).toEqual([]);
+    expect(selectView(ok(finishSession(ended, 'a')).state, 'b', NOW).outcomes).toHaveLength(1);
   });
 });

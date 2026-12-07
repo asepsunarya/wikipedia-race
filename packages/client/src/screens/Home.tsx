@@ -129,7 +129,7 @@ export function Home() {
           <>
             <form onSubmit={joinInvite} aria-labelledby="invite-heading">
               <h2 id="invite-heading" className="label">
-                {t.home.inviteHeading}
+                {t.home.joinHeading}
               </h2>
               <p className="room-code mt-3">{invite}</p>
               <div className="mt-8">{nameField}</div>

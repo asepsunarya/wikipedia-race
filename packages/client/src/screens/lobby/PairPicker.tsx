@@ -185,11 +185,13 @@ function TitleBox({ label, value, invalid, describedBy, disabled, onChange }: Ti
 
 type PairPickerProps = {
   initial: ArticlePair | null;
+  /** The picker is on the room's shared screen, where everyone sees what is typed. */
+  shared: boolean;
   onUse: (pair: ArticlePair) => void;
   onCancel: () => void;
 };
 
-export function PairPicker({ initial, onUse, onCancel }: PairPickerProps) {
+export function PairPicker({ initial, shared, onUse, onCancel }: PairPickerProps) {
   const [start, setStart] = useState(initial?.start ?? '');
   const [target, setTarget] = useState(initial?.target ?? '');
   const [checking, setChecking] = useState(false);
@@ -229,6 +231,11 @@ export function PairPicker({ initial, onUse, onCancel }: PairPickerProps) {
         if (event.key === 'Escape') onCancel();
       }}
     >
+      {shared && (
+        <p className="notice" data-testid="pair-shared-hint">
+          {t.settings.sharedScreenHint}
+        </p>
+      )}
       <p className="hint">{t.settings.searchHint}</p>
       <TitleBox
         label={t.settings.startArticle}

@@ -32,6 +32,8 @@ export function isArticleTitle(title: string, namespaces: readonly string[]): bo
   return !namespaces.some((ns) => normalizeTitle(ns).toLocaleLowerCase('id') === prefix);
 }
 
+/** Never throws: a lone surrogate, which `encodeURIComponent` refuses, becomes U+FFFD. */
 export function articleUrl(title: string): string {
-  return ARTICLE_BASE_URL + encodeURIComponent(title.replaceAll(' ', '_'));
+  const wellFormed = title.replace(/\p{Cs}/gu, '\uFFFD');
+  return ARTICLE_BASE_URL + encodeURIComponent(wellFormed.replaceAll(' ', '_'));
 }

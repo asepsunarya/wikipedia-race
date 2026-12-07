@@ -64,13 +64,15 @@ function compare(x: Tally, y: Tally): number {
   );
 }
 
-/** The history as the session result counts it: the presenter has no row, whatever they played before. */
+/**
+ * The history as the session result counts it: only players still seated have a row, so the
+ * presenter has none, whatever they played before, nor has a presenter the room has since lost.
+ */
 function withoutPresenter(state: SessionState): RoundOutcome[] {
-  const presenters = state.players.filter((p) => p.role === 'presenter').map((p) => p.id);
-  if (presenters.length === 0) return state.history;
+  const seated = state.players.filter((p) => p.role === 'player').map((p) => p.id);
   return state.history.map((outcome) => ({
     ...outcome,
-    participants: outcome.participants.filter((id) => !presenters.includes(id)),
+    participants: outcome.participants.filter((id) => seated.includes(id)),
   }));
 }
 

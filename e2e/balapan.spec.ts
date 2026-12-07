@@ -165,12 +165,30 @@ test('host can end a round early and end the session after any round', async ({ 
   for (const page of [host, guest]) await waitForPhase(page, 'round-result');
   await expect(guest.getByRole('button', { name: t.result.finish })).toHaveCount(0);
   await host.getByRole('button', { name: t.result.finish }).click();
+  await host.getByRole('button', { name: t.result.finishConfirm }).click();
   for (const page of [host, guest]) await waitForPhase(page, 'final');
   const rows = guest.getByTestId('standings').getByRole('row');
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(1)).toContainText('Rani');
   await expect(rows.nth(1).getByTestId('points')).toHaveText('2');
   await expect(rows.nth(2).getByTestId('points')).toHaveText('0');
+});
+
+test('Akhiri sesi asks once in place before it ends the session', async ({ browser }) => {
+  const [host, guest] = await twoPlayersInLobby(browser);
+  await startRound(host, guest);
+  await host.getByRole('button', { name: t.play.endRound }).click();
+  for (const page of [host, guest]) await waitForPhase(page, 'round-result');
+  await host.getByRole('button', { name: t.result.finish }).click();
+  await expect(host.getByText(t.result.finishQuestion)).toBeVisible();
+  await expect(host.getByRole('button', { name: t.result.finish })).toHaveCount(0);
+  await expect(host.getByRole('button', { name: t.result.finishCancel })).toBeFocused();
+  await host.getByRole('button', { name: t.result.finishCancel }).click();
+  await expect(host.getByRole('button', { name: t.result.finish })).toBeVisible();
+  await expect(host.locator('main[data-phase="round-result"]')).toBeVisible();
+  await host.getByRole('button', { name: t.result.finish }).click();
+  await host.getByRole('button', { name: t.result.finishConfirm }).click();
+  for (const page of [host, guest]) await waitForPhase(page, 'final');
 });
 
 test('attribution is visible while reading an article', async ({ browser }) => {

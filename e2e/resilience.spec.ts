@@ -1,7 +1,7 @@
 import type { Mode } from '@wiki-sprint/shared';
 import { t } from '../packages/client/src/text/id';
-import { articleLink, waitForPhase } from './helpers/play';
-import { inLobby, inRound, startRound } from './helpers/round';
+import { articleLink, waitForPhase, walkTo } from './helpers/play';
+import { ROUND_PAIR, inLobby, inRound, startRound } from './helpers/round';
 import { expectNoSideScroll } from './helpers/screen';
 import { expect, test } from './helpers/test';
 import type { BrowserContext, Locator, Page } from './helpers/test';
@@ -165,8 +165,8 @@ test.describe('360 px phone', () => {
     for (const page of [host, guest]) await expectNoSideScroll(page);
     await startRound(host, guest);
 
-    // The wide table scrolls inside its own box, never the page.
-    const table = guest.getByTestId('article').locator('table.wikitable');
+    // The wide table, the article's first, scrolls inside its own box, never the page.
+    const table = guest.getByTestId('article').locator('.wiki-scroll > table').first();
     await table.scrollIntoViewIfNeeded();
     await scrollToEnd(guest);
     await expectNoSideScroll(guest);
@@ -247,12 +247,15 @@ test.describe('360 px phone', () => {
 
 test('a second tab with the same player takes over, and the first says so', async ({ browser }) => {
   const [, guest] = await inRound(browser, 'balapan');
-  const credentials = await guest.evaluate(() => sessionStorage.getItem('wiki-sprint:room'));
+  await expect(guest.getByTestId('connection-banner')).toHaveCount(0);
+  const code = new URL(guest.url()).searchParams.get('room');
+  const credentials = await guest.evaluate(
+    (room) => localStorage.getItem(`wiki-sprint:room:${room}`),
+    code,
+  );
   expect(credentials).not.toBeNull();
   const second = await guest.context().newPage();
-  await second.goto('./');
-  await second.evaluate((value) => sessionStorage.setItem('wiki-sprint:room', value!), credentials);
-  await second.reload();
+  await second.goto(guest.url());
   await expect(second.getByTestId('article-title')).toHaveText('Alfa');
   await expect(guest.getByRole('heading', { name: t.replaced.title })).toBeVisible();
   await expect(guest.getByText(t.replaced.body)).toBeVisible();
@@ -260,6 +263,35 @@ test('a second tab with the same player takes over, and the first says so', asyn
   await guest.getByRole('button', { name: t.replaced.takeOver }).click();
   await expect(guest.getByTestId('article-title')).toHaveText('Alfa');
   await expect(second.getByRole('heading', { name: t.replaced.title })).toBeVisible();
+});
+
+test('a player who closes the tab and opens the invite again keeps their seat and points', async ({
+  browser,
+}) => {
+  const [host, guest] = await inRound(browser, 'balapan');
+  const invite = guest.url();
+  expect(new URL(invite).searchParams.get('room')).toMatch(/^[A-Z2-9]{4}$/);
+  await walkTo(guest, ROUND_PAIR.target);
+  await host.getByRole('button', { name: t.play.endRound }).click();
+  await waitForPhase(host, 'round-result');
+  const bimoPoints = host
+    .getByTestId('standings')
+    .getByRole('row')
+    .filter({ hasText: 'Bimo' })
+    .getByTestId('points');
+  const points = await bimoPoints.innerText();
+  expect(Number(points)).toBeGreaterThan(0);
+
+  const context = guest.context();
+  await guest.close();
+  const again = await context.newPage();
+  await again.goto(invite);
+  await waitForPhase(again, 'round-result');
+  await expect(again.getByTestId('next-player')).toContainText('Bimo');
+  await expect(host.getByTestId('next-player')).toHaveCount(2);
+  await expect(host.getByTestId('next-player').filter({ hasText: 'Bimo' })).toHaveCount(1);
+  await expect(host.getByTestId('standings').getByRole('row')).toHaveCount(3);
+  await expect(bimoPoints).toHaveText(points);
 });
 
 test('when the room disappears mid-game the player is told and sent home', async ({ browser }) => {
@@ -271,7 +303,11 @@ test('when the room disappears mid-game the player is told and sent home', async
   await expect(guest.getByRole('alert')).toHaveText(t.notice.roomNotFound);
   await expect(guest.getByLabel(t.home.nameLabel)).toBeVisible();
   await expect(guest.getByRole('button', { name: t.home.create })).toBeVisible();
-  expect(await guest.evaluate(() => sessionStorage.getItem('wiki-sprint:room'))).toBeNull();
+  expect(
+    await guest.evaluate(() =>
+      Object.keys(localStorage).filter((key) => key.startsWith('wiki-sprint:room:')),
+    ),
+  ).toEqual([]);
 });
 
 test('links work from the keyboard', async ({ browser }) => {
@@ -286,4 +322,32 @@ test('links work from the keyboard', async ({ browser }) => {
   await guest.keyboard.press('Enter');
   await expect(guest.getByTestId('article-title')).toHaveText('Beta');
   await expect(guest.getByTestId('steps')).toHaveText('1');
+});
+
+test('focus is plain to see on route links and the board toggle; an arrival is not colour only', async ({
+  browser,
+}) => {
+  const [host, guest] = await inRound(browser, 'balapan', { prepare: onPhone });
+  await walkTo(guest, ROUND_PAIR.target);
+  const toggle = host.getByRole('button', { name: new RegExp(t.board.show) });
+  const arrival = toggle.getByTestId('summary-arrived');
+  await expect(arrival).toContainText('Bimo');
+  await expect(arrival.locator('svg')).toHaveCount(1);
+  await expect(arrival).toContainText(t.board.arrived);
+
+  const ink = 'rgb(20, 23, 26)';
+  const signal = 'rgb(255, 214, 10)';
+  await host.keyboard.press('Shift');
+  await toggle.focus();
+  expect(await toggle.evaluate((el) => getComputedStyle(el).outlineColor)).toBe(ink);
+  expect(await toggle.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(signal);
+
+  await toggle.click();
+  await host.getByRole('button', { name: t.play.endRound }).click();
+  await waitForPhase(host, 'round-result');
+  const link = host.getByTestId('routes').getByRole('link').first();
+  await host.keyboard.press('Shift');
+  await link.focus();
+  expect(await link.evaluate((el) => getComputedStyle(el).outlineColor)).toBe(ink);
+  expect(await link.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(signal);
 });

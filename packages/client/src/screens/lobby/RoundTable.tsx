@@ -9,21 +9,21 @@ import { PairPicker } from './PairPicker';
 const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard', 'professional'];
 const TIMERS = timerOptions();
 
-function articleText(round: RoundConfigView): string {
+export function articleText(round: RoundConfigView, shared: boolean): string {
   if (round.pairKind === 'random') return t.settings.randomPair;
-  return round.pair === null ? t.settings.hostPair : `${round.pair.start} → ${round.pair.target}`;
+  if (round.pair === null || shared) return t.settings.hostPair;
+  return `${round.pair.start} → ${round.pair.target}`;
 }
 
 type SelectProps = {
   rowHeadingId: string;
   label: string;
   value: string;
-  disabled: boolean;
   onChange: (value: string) => void;
   children: ReactNode;
 };
 
-function RowSelect({ rowHeadingId, label, value, disabled, onChange, children }: SelectProps) {
+function RowSelect({ rowHeadingId, label, value, onChange, children }: SelectProps) {
   const id = useId();
   return (
     <div>
@@ -35,7 +35,6 @@ function RowSelect({ rowHeadingId, label, value, disabled, onChange, children }:
         className="field mt-1"
         aria-labelledby={`${rowHeadingId} ${id}-label`}
         value={value}
-        disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
       >
         {children}
@@ -49,20 +48,12 @@ type RowProps = {
   title: string;
   round: RoundConfigView;
   defaultTimer: number;
-  editable: boolean;
   choosable: boolean;
+  shared: boolean;
   onChange: (patch: Partial<RoundConfig>) => void;
 };
 
-function RoundRow({
-  position,
-  title,
-  round,
-  defaultTimer,
-  editable,
-  choosable,
-  onChange,
-}: RowProps) {
+function RoundRow({ position, title, round, defaultTimer, choosable, shared, onChange }: RowProps) {
   const headingId = useId();
   const [picking, setPicking] = useState(false);
   return (
@@ -75,7 +66,6 @@ function RoundRow({
           rowHeadingId={headingId}
           label={t.settings.difficulty}
           value={round.difficulty}
-          disabled={!editable}
           onChange={(value) => onChange({ difficulty: value as Difficulty })}
         >
           {DIFFICULTIES.map((difficulty) => (
@@ -88,7 +78,6 @@ function RoundRow({
           rowHeadingId={headingId}
           label={t.settings.timer}
           value={round.timerSec === null ? '' : String(round.timerSec)}
-          disabled={!editable}
           onChange={(value) => onChange({ timerSec: value === '' ? null : Number(value) })}
         >
           <option value="">{t.settings.timerDefault(formatTimer(defaultTimer))}</option>
@@ -102,14 +91,13 @@ function RoundRow({
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <p className="min-w-0 break-words">
           <span className="label mr-2">{t.settings.article}</span>
-          <span className="font-medium">{articleText(round)}</span>
+          <span className="font-medium">{articleText(round, shared)}</span>
         </p>
         {choosable && (
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               className="btn btn-secondary btn-small"
-              disabled={!editable}
               aria-expanded={picking}
               onClick={() => setPicking(true)}
             >
@@ -119,7 +107,6 @@ function RoundRow({
               <button
                 type="button"
                 className="btn btn-secondary btn-small"
-                disabled={!editable}
                 onClick={() => onChange({ pair: null })}
               >
                 {t.settings.clearPair}
@@ -130,7 +117,8 @@ function RoundRow({
       </div>
       {picking && (
         <PairPicker
-          initial={round.pair}
+          initial={shared ? null : round.pair}
+          shared={shared}
           onCancel={() => setPicking(false)}
           onUse={(pair) => {
             setPicking(false);
@@ -146,11 +134,12 @@ type TableProps = {
   settings: SettingsView;
   /** Rounds before this index were played and are not shown. */
   firstRound: number;
-  editable: boolean;
+  /** Drawn on the room's shared screen: a host-made pair is not shown there. */
+  shared: boolean;
   onRound: (index: number, patch: Partial<RoundConfig>) => void;
 };
 
-export function RoundTable({ settings, firstRound, editable, onRound }: TableProps) {
+export function RoundTable({ settings, firstRound, shared, onRound }: TableProps) {
   const indexes = settings.perRound
     ? settings.rounds.map((_, index) => index).filter((index) => index >= firstRound)
     : [0];
@@ -166,8 +155,8 @@ export function RoundTable({ settings, firstRound, editable, onRound }: TablePro
             title={settings.perRound ? t.settings.round(index + 1) : sharedTitle}
             round={round}
             defaultTimer={defaultTimerSec(settings.mode, round.difficulty)}
-            editable={editable}
             choosable={settings.perRound}
+            shared={shared}
             onChange={(patch) => onRound(index, patch)}
           />
         );

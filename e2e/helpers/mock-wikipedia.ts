@@ -62,6 +62,15 @@ export async function mockWikipedia(
     }
     const params = new URL(route.request().url()).searchParams;
     if (params.get('action') === 'parse') {
+      // The client asks for a cacheable answer, so a reload is served from the browser cache.
+      if (params.get('maxage') === null || params.get('smaxage') === null) {
+        await route.fulfill({
+          status: 400,
+          headers: CORS_HEADERS,
+          json: { error: { code: 'badvalue' } },
+        });
+        return;
+      }
       const page = params.get('page') ?? '';
       if (failing.delete(spaced(page))) {
         await route.fulfill({ status: 503, headers: CORS_HEADERS, body: 'Service Unavailable' });

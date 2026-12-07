@@ -1,8 +1,10 @@
 import { MAX_PLAYERS } from '@wiki-sprint/shared';
 import type { ClientView } from '@wiki-sprint/shared';
 import { CopyLink } from '../components/CopyLink';
+import { InviteAddress } from '../components/InviteAddress';
 import { PresenterChoice } from '../components/PresenterChoice';
 import { QrCode } from '../components/QrCode';
+import { WatchToggle, canSetWatching } from '../components/WatchToggle';
 import { StartPanel } from '../screens/Lobby';
 import { SettingsPanel } from '../screens/lobby/SettingsPanel';
 import { TeamColumns, useSetTeam } from '../screens/lobby/TeamColumns';
@@ -39,7 +41,7 @@ export function PresenterLobby({ view }: { view: ClientView }) {
           <div className="p-invite">
             <p className="label">{t.lobby.inviteLabel}</p>
             <p className="num p-link" data-testid="invite-url">
-              {link}
+              <InviteAddress url={link} />
             </p>
             <CopyLink link={link} />
           </div>
@@ -73,6 +75,11 @@ export function PresenterLobby({ view }: { view: ClientView }) {
                 {player.watching && <span className="p-tag">{t.lobby.watchingTag}</span>}
                 {!player.connected && (
                   <span className="p-tag text-stop">{t.lobby.disconnectedTag}</span>
+                )}
+                {canSetWatching(view, player) && (
+                  <span className="p-row-action">
+                    <WatchToggle player={player} />
+                  </span>
                 )}
               </li>
             ))}

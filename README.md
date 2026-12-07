@@ -16,8 +16,10 @@ Spesifikasi lengkap ada di [SPEC.md](SPEC.md). Keputusan arsitektur ada di
 - Browser tiap pemain mengambil artikel langsung dari API Wikipedia bahasa
   Indonesia.
 - Satu proses Node (Fastify dan Socket.IO) menyimpan ruang, giliran, waktu, dan
-  skor. Ruang disimpan di memori: memulai ulang proses menghapus semua ruang,
-  dan ruang yang tidak dipakai 30 menit dihapus sendiri.
+  skor. Ruang disimpan di memori: memulai ulang proses menghapus semua ruang.
+  Ruang tanpa seorang pun yang tersambung dihapus sendiri setelah 30 menit
+  tanpa kegiatan; ruang yang masih ada orangnya bertahan, paling lama 12 jam
+  sejak dibuat.
 - Aturan permainan ada di `packages/shared/src/engine` sebagai fungsi murni.
 - Proses yang sama menyajikan klien yang sudah dibangun.
 
@@ -74,16 +76,21 @@ PORT=3001 BASE_PATH=/play/sprint-wiki/ API_CONTACT=https://booster.id npm start
 ```
 
 `npm start` membaca klien dari `packages/client/dist`, jadi build harus sudah
-ada sebelum proses dimulai. Server mendengarkan di semua antarmuka (`0.0.0.0`).
+ada sebelum proses dimulai. Server mendengarkan di semua antarmuka (`0.0.0.0`)
+kecuali `HOST` diisi; di belakang proxy pada mesin yang sama, `HOST=127.0.0.1`
+membuat port Node tidak bisa dihubungi langsung dari luar.
+
+Server membaca variabel ini dari lingkungan proses. Berkas `.env` tidak dibaca.
 
 ### Variabel lingkungan
 
-| Variabel      | Bawaan                            | Arti                                                                                    |
-| ------------- | --------------------------------- | --------------------------------------------------------------------------------------- |
-| `PORT`        | `3001`                            | Port server. Harus bilangan bulat 1 sampai 65535, kalau tidak server tidak mau mulai.   |
-| `BASE_PATH`   | `/`                               | Jalur dasar. Garis miring di awal dan akhir ditambahkan bila belum ada.                 |
-| `API_CONTACT` | `https://booster.id`              | Kontak pengelola pada header `Api-User-Agent` yang dikirim browser pemain ke Wikipedia. |
-| `POOLS_FILE`  | `packages/server/data/pools.json` | Opsional. Letak daftar pasangan artikel; dipakai uji.                                   |
+| Variabel      | Bawaan                            | Arti                                                                                                                                                                 |
+| ------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HOST`        | `0.0.0.0`                         | Alamat yang didengarkan server. Kalau diisi tidak boleh kosong.                                                                                                      |
+| `PORT`        | `3001`                            | Port server. Harus bilangan bulat 1 sampai 65535, kalau tidak server tidak mau mulai.                                                                                |
+| `BASE_PATH`   | `/`                               | Jalur dasar. Garis miring di awal dan akhir ditambahkan bila belum ada.                                                                                              |
+| `API_CONTACT` | `https://booster.id`              | Kontak pengelola pada header `Api-User-Agent` yang dikirim browser pemain ke Wikipedia. Tidak boleh kosong; hanya huruf Latin-1, kalau tidak server tidak mau mulai. |
+| `POOLS_FILE`  | `packages/server/data/pools.json` | Opsional. Letak daftar pasangan artikel; dipakai uji.                                                                                                                |
 
 Tidak ada rahasia di konfigurasi ini.
 
@@ -94,14 +101,18 @@ depan server harus meneruskan semua permintaan di bawah jalur itu ke proses
 Node tanpa mengubah jalurnya, termasuk:
 
 - `/play/sprint-wiki/` untuk klien dan berkas statisnya. Alamat tanpa garis
-  miring penutup (`/play/sprint-wiki`) dijawab 404 oleh server, jadi tautkan
-  selalu dengan garis miring penutup.
+  miring penutup (`/play/sprint-wiki`, juga dengan `?room=…`) dialihkan server
+  ke alamat dengan garis miring penutup. Proxy boleh meneruskan alamat itu ke
+  server atau mengalihkannya sendiri.
 - `/play/sprint-wiki/socket.io/` untuk koneksi realtime, termasuk peningkatan
   WebSocket (header `Upgrade` dan `Connection`). Tanpa peningkatan itu Socket.IO
   jatuh ke long-polling dan tetap jalan, tetapi lebih lambat.
 - `/play/sprint-wiki/health` untuk pemeriksaan hidup.
 
 Jalur `/socket.io` di akar host dipakai game lain; jangan arahkan ke proses ini.
+
+Server membatasi jumlah pesan per koneksi dan jumlah ruang yang hidup (200),
+tetapi tidak membatasi koneksi per alamat IP. Batas itu tempatnya di proxy.
 
 Contoh untuk nginx. Ini contoh yang harus disesuaikan dengan konfigurasi
 host, bukan konfigurasi yang diharuskan:
@@ -180,6 +191,10 @@ ulang `npm run pools:build`).
 - `data/seed-articles.json` belum ditinjau pemilik produk. Daftar ini
   menentukan semua pasangan artikel yang muncul di game.
 - Nama "Wiki Sprint" belum diperiksa terhadap produk lain.
+- Kursi pemain di sebuah ruang disimpan di browser, jadi menutup tab lalu
+  membuka tautan undangan lagi mengembalikan pemain ke kursinya. Akibatnya dua
+  tab di browser yang sama adalah pemain yang sama; pemain kedua di browser
+  yang sama perlu jendela pribadi (incognito).
 - Perangkat host dalam mode presenter tidak ikut bermain. Itu keputusan di
   spek; host yang ingin ikut main masuk dari perangkat kedua.
 

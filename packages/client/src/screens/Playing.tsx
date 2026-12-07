@@ -13,16 +13,20 @@ import { ArrowLeftIcon, CheckIcon } from '../components/icons';
 import { LAST_SECONDS_MS, formatClock, useRemainingMs } from '../state/clock';
 import type { ClientAck } from '../state/connection';
 import { useSession } from '../state/store';
-import { relayNoticeText, t } from '../text/id';
+import { noticeText, relayNoticeText, t } from '../text/id';
 
 // Articles stay cached while the page is open, so Back and revisits are quick.
 const articles = createArticleCache((title) =>
   fetchArticle(title, { apiContact: useSession.getState().apiContact }),
 );
 
-function sendMove(move: MoveMessage): Promise<ClientAck> {
-  // The navigator explains a failed move itself, so the store shows no notice for it.
-  return useSession.getState().send('move', move, { quiet: true });
+async function sendMove(move: MoveMessage): Promise<ClientAck> {
+  // The navigator re-syncs after a failed move, so the store shows no notice for it; only the
+  // step limit, which no retry can get past, is explained.
+  const ack = await useSession.getState().send('move', move, { quiet: true });
+  if (!ack.ok && ack.reason === 'step-limit')
+    useSession.setState({ notice: noticeText(ack.reason) });
+  return ack;
 }
 
 /** The player's position in the latest server view, or null when they cannot move. */
@@ -393,6 +397,7 @@ function RelayReader({
 
 function Spectator({ view, round }: { view: ClientView; round: RoundView }) {
   const me = round.me;
+  const watchingByChoice = view.players.some((p) => p.id === view.you.id && p.watching);
   return (
     <>
       <div className="play-sticky">
@@ -403,7 +408,9 @@ function Spectator({ view, round }: { view: ClientView; round: RoundView }) {
           {me === null || !me.arrived ? (
             <div role="status">
               <h1 className="text-2xl font-semibold">{t.play.watchingTitle}</h1>
-              <p className="mt-2 text-muted">{t.play.watchingBody}</p>
+              <p className="mt-2 text-muted">
+                {watchingByChoice ? t.play.watchingByChoice : t.play.watchingBody}
+              </p>
             </div>
           ) : (
             <div role="status" data-testid="arrived">

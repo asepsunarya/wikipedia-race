@@ -7,6 +7,7 @@ import {
   twoPlayersInLobby,
   waitUntilOnline,
 } from './helpers/session';
+import { waitForPhase } from './helpers/play';
 import { expect, test } from './helpers/test';
 import type { Page } from './helpers/test';
 
@@ -80,15 +81,15 @@ test('stale credentials for a dead room are dropped on load', async ({ page }) =
   await page.goto('./');
   await waitUntilOnline(page);
   await page.evaluate(() =>
-    sessionStorage.setItem(
-      'wiki-sprint:room',
-      JSON.stringify({ code: 'ZZZZ', playerId: 'p1', secret: 'rahasia' }),
+    localStorage.setItem(
+      'wiki-sprint:room:ZZZZ',
+      JSON.stringify({ playerId: 'p1', secret: 'rahasia', savedAt: Date.now() }),
     ),
   );
-  await page.reload();
+  await page.goto('./?room=ZZZZ');
   await expect(page.getByRole('alert')).toHaveText(t.notice.roomNotFound);
   await expect(page.getByLabel(t.home.nameLabel)).toBeVisible();
-  expect(await page.evaluate(() => sessionStorage.getItem('wiki-sprint:room'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('wiki-sprint:room:ZZZZ'))).toBeNull();
 });
 
 test('names are shown as text and remembered', async ({ browser }) => {
@@ -110,6 +111,28 @@ test('a player can mark themselves as watching', async ({ browser }) => {
   await bimoRow(host).getByRole('button', { name: t.lobby.unwatch }).click();
   for (const page of [host, guest])
     await expect(bimoRow(page)).not.toContainText(t.lobby.watchingTag);
+});
+
+test('a player marks themselves as watching between rounds and sits out the next', async ({
+  browser,
+}) => {
+  const [host, guest] = await twoPlayersInLobby(browser);
+  await host.getByRole('button', { name: t.lobby.start }).click();
+  await waitForPhase(host, 'playing');
+  await host.getByRole('button', { name: t.play.endRound }).click();
+  await waitForPhase(guest, 'round-result');
+  const own = guest.getByTestId('next-player');
+  await expect(own).toHaveCount(1);
+  await expect(own).toContainText('Bimo');
+  await own.getByRole('button', { name: t.lobby.watch }).click();
+  await expect(own).toContainText(t.lobby.watchingTag);
+  await expect(host.getByTestId('next-player').filter({ hasText: 'Bimo' })).toContainText(
+    t.lobby.watchingTag,
+  );
+  await host.getByRole('button', { name: t.result.next }).click();
+  await waitForPhase(guest, 'playing');
+  await expect(guest.getByText(t.play.watchingTitle)).toBeVisible();
+  await expect(guest.getByTestId('article-title')).toHaveCount(0);
 });
 
 test('a guest cannot mark another player and sees who runs the room', async ({ browser }) => {
@@ -136,20 +159,20 @@ test('a second create from the same tab is refused while the first is pending', 
   await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(page.getByTestId('player')).toHaveCount(1);
   await expect(page.getByTestId('player-count')).toHaveText('1/8');
-  const stored = await page.evaluate(() => sessionStorage.getItem('wiki-sprint:room'));
-  expect(JSON.parse(stored ?? '{}')).toMatchObject({
-    code: await page.getByTestId('room-code').innerText(),
-  });
+  const code = await page.getByTestId('room-code').innerText();
+  const stored = await page.evaluate(
+    (room) => localStorage.getItem(`wiki-sprint:room:${room}`),
+    code,
+  );
+  expect(JSON.parse(stored ?? '{}')).toMatchObject({ playerId: expect.any(String) });
 });
 
 test('a stale tab for the same player is told the session moved', async ({ browser }) => {
   const host = await newPlayerPage(browser);
   await createRoom(host, 'Rani');
-  const credentials = await host.evaluate(() => sessionStorage.getItem('wiki-sprint:room'));
+  await expect(host.getByTestId('connection-banner')).toHaveCount(0);
   const second = await host.context().newPage();
-  await second.goto('./');
-  await second.evaluate((value) => sessionStorage.setItem('wiki-sprint:room', value!), credentials);
-  await second.reload();
+  await second.goto(host.url());
   await expect(second.getByTestId('room-code')).toBeVisible();
   await expect(host.getByText(t.replaced.title)).toBeVisible();
 });

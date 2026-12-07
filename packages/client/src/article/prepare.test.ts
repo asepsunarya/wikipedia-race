@@ -135,14 +135,32 @@ describe('prepareArticle', () => {
     const blocks = [...doc.querySelectorAll('.mw-parser-output > *')].map(
       (el) => el.className || el.tagName.toLowerCase(),
     );
-    expect(blocks).toEqual([
-      'hatnote navigation-not-searchable',
-      'p',
-      'mw-heading mw-heading2',
-      'p',
-    ]);
+    expect(blocks).toEqual(['hatnote', 'p', 'mw-heading', 'p']);
     expect(doc.querySelector('.hatnote')?.textContent).toBe('Untuk kegunaan lain, lihat Beta.');
     expect(doc.querySelector('.mw-empty-elt')).toBeNull();
+  });
+
+  it('keeps only the class names the article stylesheet styles', () => {
+    const doc = html(
+      '<div class="mw-parser-output"><div class="hatnote hidden">Lihat juga ' +
+        '<a href="/wiki/Beta" class="mw-redirect fixed">Beta</a>.</div>' +
+        '<p class="btn sr-only label num band">Teks</p>' +
+        '<table class="infobox wikitable"><tbody><tr><td class="infobox-image fixed">x</td></tr></tbody></table>' +
+        '<a href="/wiki/Omega" class="new">Omega</a>' +
+        '<div class="navbox">Kotak</div></div>',
+    );
+    const classes = [...doc.querySelectorAll('[class]')].map((el) => el.getAttribute('class'));
+    expect(classes).toEqual([
+      'mw-parser-output',
+      'hatnote',
+      'wiki-scroll',
+      'infobox',
+      'infobox-image',
+    ]);
+    expect(doc.querySelector('p')?.hasAttribute('class')).toBe(false);
+    expect(doc.querySelector('[data-wiki-title="Beta"]')).not.toBeNull();
+    expect(doc.querySelector('[data-wiki-title="Omega"]')).toBeNull();
+    expect(doc.body.textContent).not.toContain('Kotak');
   });
 
   it('wraps tables in a scroll container', () => {

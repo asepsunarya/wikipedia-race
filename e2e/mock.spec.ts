@@ -2,7 +2,7 @@ import { newPlayerPage } from './helpers/session';
 import { expect, test } from './helpers/test';
 
 const PARSE_ALFA =
-  'https://id.wikipedia.org/w/api.php?action=parse&page=Alfa&prop=text%7Cdisplaytitle&redirects=1&format=json&formatversion=2&origin=*';
+  'https://id.wikipedia.org/w/api.php?action=parse&page=Alfa&prop=text%7Cdisplaytitle&redirects=1&format=json&formatversion=2&origin=*&maxage=3600&smaxage=3600';
 
 test('the page fixture answers Wikipedia from the mock graph', async ({ page }) => {
   await page.goto('./');

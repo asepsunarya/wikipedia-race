@@ -45,20 +45,18 @@ function TurnSign({
       <div className="min-w-0" aria-live="polite" aria-atomic="true">
         <p className="turn-label">{yours ? t.relay.yourTurn : t.relay.turn}</p>
         <p className="turn-name" data-testid="turn-name">
-          {holder === null ? t.relay.nobody : playerName(players, holder)}
+          {playerName(players, holder)}
         </p>
       </div>
-      {holder !== null && (
-        <p className="turn-clock" role="timer">
-          <span
-            className={`num turn-seconds${seconds <= LAST_TURN_SECONDS ? ' is-stop' : ''}`}
-            data-testid="turn-seconds"
-          >
-            {seconds}
-          </span>
-          <span className="turn-unit">{t.relay.seconds}</span>
-        </p>
-      )}
+      <p className="turn-clock" role="timer">
+        <span
+          className={`num turn-seconds${seconds <= LAST_TURN_SECONDS ? ' is-stop' : ''}`}
+          data-testid="turn-seconds"
+        >
+          {seconds}
+        </span>
+        <span className="turn-unit">{t.relay.seconds}</span>
+      </p>
     </div>
   );
 }

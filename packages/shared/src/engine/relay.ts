@@ -27,8 +27,25 @@ function firstTurnEndsAt(introEndsAt: number, turnSec: number): number {
 }
 
 /**
+ * Who opens a round: the first of its participants in the order after the previous round's
+ * opener, so the opener moves one place on among those who play, whoever sits out.
+ */
+function nextOpener(
+  relayOrder: PlayerId[],
+  participants: PlayerId[],
+  previous: PlayerId | null,
+): PlayerId | null {
+  const from = previous === null ? -1 : relayOrder.indexOf(previous);
+  for (let step = 1; step <= relayOrder.length; step += 1) {
+    const id = relayOrder[(from + step) % relayOrder.length]!;
+    if (participants.includes(id)) return id;
+  }
+  return null;
+}
+
+/**
  * The order is shuffled once per session and kept; players who join later go to the end.
- * Each round it is turned so the opener moves one place on.
+ * Each round it is turned so the opener moves one place on among those who play.
  */
 export function planRelay(
   state: SessionState,
@@ -50,10 +67,13 @@ export function planRelay(
             .sort((x, y) => x.joinedAt - y.joinedAt)
             .map((p) => p.id),
         ];
-  const turn = index % Math.max(relayOrder.length, 1);
-  const turnOrder = [...relayOrder.slice(turn), ...relayOrder.slice(0, turn)].filter((id) =>
-    participants.includes(id),
-  );
+  let opener: PlayerId | null = null;
+  for (const outcome of state.history.slice(0, index))
+    opener = nextOpener(relayOrder, outcome.participants, opener);
+  opener = nextOpener(relayOrder, participants, opener);
+  const playing = relayOrder.filter((id) => participants.includes(id));
+  const turn = opener === null ? 0 : playing.indexOf(opener);
+  const turnOrder = [...playing.slice(turn), ...playing.slice(0, turn)];
   const traveler = { route: [start], trail: [start], arrivedAt: null };
   return {
     relayOrder,

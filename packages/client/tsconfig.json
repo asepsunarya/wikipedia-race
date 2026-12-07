@@ -4,7 +4,8 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "resolveJsonModule": true,
     "paths": {
-      "@wiki-sprint/shared": ["../shared/src/index.ts"]
+      "@wiki-sprint/shared": ["../shared/src/index.ts"],
+      "@wiki-sprint/shared/testkit": ["../shared/src/engine/testkit.ts"]
     },
     "jsx": "react-jsx",
     "types": ["node", "vite/client"]

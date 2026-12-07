@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import type { ClientView, PlayerId, PlayerView, TeamId } from '@wiki-sprint/shared';
 import { TEAMS, TeamHead } from '../../components/Team';
+import { WatchToggle, canSetWatching } from '../../components/WatchToggle';
 import { useSession } from '../../state/store';
 import { t, teamNoticeText } from '../../text/id';
 
@@ -26,29 +27,18 @@ function MemberActions({
   view: ClientView;
   onSetTeam: (targetId: PlayerId, team: TeamId) => void;
 }) {
-  const send = useSession((s) => s.send);
   const self = player.id === view.you.id;
   const lobby = view.phase === 'lobby';
   const to = t.teams.names[otherTeam(team)];
   // The engine lets a player move themselves in the lobby, and the host move anyone in the
-  // lobby and between rounds; the big screen keeps the lobby's watch toggle off, as before.
+  // lobby and between rounds. Between rounds, watching has its own list on the result screen.
   const moveSelf = self && lobby;
   const moveOther = !moveSelf && view.you.isHost && (lobby || view.phase === 'round-result');
-  const watch = lobby && view.you.role === 'player' && (self || view.you.isHost);
+  const watch = lobby && canSetWatching(view, player);
   if (!moveSelf && !moveOther && !watch) return null;
   return (
     <div className="team-actions">
-      {watch && (
-        <button
-          type="button"
-          className="btn btn-secondary btn-small"
-          onClick={() =>
-            void send('player:watch', { targetId: player.id, watching: !player.watching })
-          }
-        >
-          {player.watching ? t.lobby.unwatch : t.lobby.watch}
-        </button>
-      )}
+      {watch && <WatchToggle player={player} />}
       {(moveSelf || moveOther) && (
         <button
           type="button"

@@ -1,37 +1,69 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { clearCredentials, loadCredentials, loadName, saveCredentials, saveName } from './identity';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  CREDENTIALS_MAX_AGE_MS,
+  clearCredentials,
+  loadCredentials,
+  loadName,
+  saveCredentials,
+  saveName,
+} from './identity';
+
+const K7QM = { code: 'K7QM', playerId: 'p1', secret: 's' };
 
 describe('identity', () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(1_000_000);
   });
 
-  it('remembers the nickname on the device and the room per tab', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('remembers the nickname on the device', () => {
+    expect(loadName()).toBe('');
     saveName('Rani');
     expect(loadName()).toBe('Rani');
-    saveCredentials({ code: 'K7QM', playerId: 'p1', secret: 's' });
-    expect(loadCredentials()).toEqual({ code: 'K7QM', playerId: 'p1', secret: 's' });
-    clearCredentials();
-    expect(loadCredentials()).toBeNull();
-    sessionStorage.setItem('wiki-sprint:room', '{rusak');
-    expect(loadCredentials()).toBeNull();
   });
 
-  it('stores the nickname in localStorage and the room in sessionStorage', () => {
-    saveName('Bimo');
-    saveCredentials({ code: 'K7QM', playerId: 'p1', secret: 's' });
-    expect(localStorage.getItem('wiki-sprint:name')).toBe('Bimo');
-    expect(JSON.parse(sessionStorage.getItem('wiki-sprint:room') ?? 'null')).toEqual({
-      code: 'K7QM',
-      playerId: 'p1',
-      secret: 's',
-    });
+  it('keeps room credentials on the device, so a new tab finds them', async () => {
+    saveCredentials(K7QM);
+    expect(sessionStorage.length).toBe(0);
+    vi.resetModules();
+    const fresh = await import('./identity');
+    expect(fresh.loadCredentials('K7QM')).toEqual(K7QM);
   });
 
-  it('starts with an empty name and ignores credentials of the wrong shape', () => {
-    expect(loadName()).toBe('');
-    sessionStorage.setItem('wiki-sprint:room', JSON.stringify({ code: 'K7QM', playerId: 1 }));
-    expect(loadCredentials()).toBeNull();
+  it('keys credentials by room code and clears one room only', () => {
+    saveCredentials(K7QM);
+    saveCredentials({ code: 'ABCD', playerId: 'p2', secret: 't' });
+    expect(loadCredentials('ZZZZ')).toBeNull();
+    expect(loadCredentials('ABCD')).toEqual({ code: 'ABCD', playerId: 'p2', secret: 't' });
+    clearCredentials('K7QM');
+    expect(loadCredentials('K7QM')).toBeNull();
+    expect(loadCredentials('ABCD')).not.toBeNull();
+  });
+
+  it('ignores and removes credentials saved more than 12 hours ago', () => {
+    saveCredentials(K7QM);
+    vi.setSystemTime(1_000_000 + CREDENTIALS_MAX_AGE_MS - 1);
+    saveCredentials({ code: 'ABCD', playerId: 'p2', secret: 't' });
+    expect(loadCredentials('K7QM')).toEqual(K7QM);
+    vi.setSystemTime(1_000_000 + CREDENTIALS_MAX_AGE_MS);
+    expect(loadCredentials('K7QM')).toBeNull();
+    expect(localStorage.getItem('wiki-sprint:room:K7QM')).toBeNull();
+    expect(loadCredentials('ABCD')).not.toBeNull();
+  });
+
+  it('ignores credentials of the wrong shape', () => {
+    localStorage.setItem('wiki-sprint:room:K7QM', '{rusak');
+    expect(loadCredentials('K7QM')).toBeNull();
+    localStorage.setItem(
+      'wiki-sprint:room:K7QM',
+      JSON.stringify({ playerId: 1, secret: 's', savedAt: 1_000_000 }),
+    );
+    expect(loadCredentials('K7QM')).toBeNull();
   });
 });

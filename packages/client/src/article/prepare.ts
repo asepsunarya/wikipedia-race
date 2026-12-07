@@ -39,6 +39,45 @@ const DESCRIPTOR = /^\d+(\.\d+)?[wx]$/;
 
 const KEEP_EVEN_IF_EMPTY = 'img, table, hr';
 
+/**
+ * The only Wikipedia class names the article stylesheet (`.wiki-body` in styles.css) targets.
+ * Every other class goes, so no article element can pick up one of the app's own rules.
+ * Keep this list and those rules in step.
+ */
+const STYLED_CLASSES = new Set([
+  'mw-parser-output',
+  'mw-heading',
+  'thumbinner',
+  'thumbcaption',
+  'gallery',
+  'gallerybox',
+  'gallerytext',
+  'hatnote',
+  'dablink',
+  'rellink',
+  'infobox',
+  'infobox-above',
+  'infobox-image',
+  'infobox-full-data',
+  'mw-image-border',
+  'switcher-container',
+  'switcher-label',
+  'mw-empty-elt',
+  'shortdescription',
+  'navbar',
+  'mw-jump-link',
+  'noprint',
+  'portalbox',
+  'sistersitebox',
+  'mw-cite-backlink',
+]);
+
+function keepStyledClasses(el: Element): void {
+  const kept = [...el.classList].filter((name) => STYLED_CLASSES.has(name));
+  if (kept.length === 0) el.removeAttribute('class');
+  else el.setAttribute('class', kept.join(' '));
+}
+
 /** True when an inline style hides the element: `display: none` or `visibility: hidden`. */
 function hiddenByStyle(style: string): boolean {
   return style.split(';').some((declaration) => {
@@ -180,6 +219,8 @@ export function prepareArticle(
   for (const link of root.querySelectorAll('a')) prepareLink(link, currentTitle, namespaces);
   for (const img of root.querySelectorAll('img')) prepareImage(img);
   removeEmptyBlocks(root);
+  // After every step that reads Wikipedia's classes, and before the app adds its own.
+  for (const el of root.querySelectorAll('[class]')) keepStyledClasses(el);
   for (const table of root.querySelectorAll('table')) {
     if (!table.parentElement?.closest('table')) wrapTable(table);
   }

@@ -13,6 +13,14 @@ describe('notices', () => {
     expect(noticeText('not-in-room')).toBe(t.notice.seatGone);
   });
 
+  it('asks to try again later when the server holds as many rooms as it may', () => {
+    expect(noticeText('server-busy')).toBe(t.notice.serverBusy);
+  });
+
+  it('explains a move refused at the step limit', () => {
+    expect(noticeText('step-limit')).toBe(t.play.stepLimit);
+  });
+
   it('explains a request that could not reach the server', () => {
     expect(noticeText('offline')).toBe(t.notice.offline);
   });

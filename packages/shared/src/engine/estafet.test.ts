@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INTRO_MS } from './defaults';
+import { INTRO_MS, MAX_STEPS_PER_ROUND } from './defaults';
 import {
   applyMove,
   endRoundNow,
@@ -59,6 +59,25 @@ describe('Estafet', () => {
     s = nextRound(ok(addPlayer(s, { id: 'd', name: 'D' }, NOW, seqRng())).state);
     expect(s.relayOrder).toEqual([...order, 'd']);
     expect(s.round!.relay!.turnOrder[0]).toBe(order[2]);
+  });
+
+  it('a watcher in the order does not make the same player open two rounds running', () => {
+    let s = playing(['A', 'B', 'C'], EST);
+    const order = s.relayOrder as [string, string, string];
+    const opener = (state: SessionState) => state.round!.relay!.turnOrder[0];
+    expect(opener(s)).toBe(order[0]);
+    const watchNext = (state: SessionState, id: string, watching: boolean) => {
+      const at = state.round!.startedAt! + 1_000;
+      const ended = ok(endRoundNow(state, state.hostId, at)).state;
+      const marked = ok(setWatching(ended, ended.hostId, id, watching)).state;
+      const started = ok(startRound(marked, marked.hostId, PAIR, at + 1_000, seqRng())).state;
+      return tick(started, at + 1_000 + INTRO_MS);
+    };
+    s = watchNext(s, order[1], true);
+    expect(s.round!.relay!.turnOrder).toEqual([order[2], order[0]]);
+    s = watchNext(s, order[1], false);
+    expect(opener(s)).toBe(order[0]);
+    expect(s.round!.relay!.turnOrder).toEqual([order[0], order[1], order[2]]);
   });
 
   it('shuffles with the random source it is given', () => {
@@ -333,5 +352,21 @@ describe('Estafet', () => {
       updateSettings(lobbyAgain, 'a', { ...lobbyAgain.settings, mode: 'balapan' }, seqRng()),
     ).state;
     expect(changed.relayOrder).toEqual([]);
+  });
+});
+
+describe('Estafet step limit', () => {
+  it("refuses the shared traveler's move after the last allowed step", () => {
+    let s = playing(['A'], EST);
+    for (let step = 0; step < MAX_STEPS_PER_ROUND; step += 1)
+      s = ok(
+        applyMove(s, 'a', { via: 'link', toTitle: step % 2 === 0 ? 'Beta' : 'Alfa' }, NOW),
+      ).state;
+    const relay = s.round!.relay!;
+    expect(relay.traveler.route).toHaveLength(MAX_STEPS_PER_ROUND + 1);
+    expect(applyMove(s, 'a', { via: 'link', toTitle: 'Gama' }, NOW)).toEqual({
+      ok: false,
+      reason: 'step-limit',
+    });
   });
 });

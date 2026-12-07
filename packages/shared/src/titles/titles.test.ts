@@ -60,6 +60,11 @@ describe('isArticleTitle', () => {
 });
 
 describe('articleUrl', () => {
+  it('never throws, even for a title that is not well-formed Unicode', () => {
+    expect(() => articleUrl('A\uD800')).not.toThrow();
+    expect(articleUrl('A\uD800')).toBe('https://id.wikipedia.org/wiki/A%EF%BF%BD');
+  });
+
   it('encodes the title for id.wikipedia.org', () => {
     expect(articleUrl('Nasi goreng (Indonesia)')).toBe(
       'https://id.wikipedia.org/wiki/Nasi_goreng_(Indonesia)',

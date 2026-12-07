@@ -363,6 +363,15 @@
     overflow-wrap: anywhere;
   }
 
+  /* Like a focused article link: a signal plate inside an ink ring. */
+  .route a:focus-visible,
+  .board-toggle:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 0;
+    background: var(--color-signal);
+    color: var(--color-ink);
+  }
+
   .play-grid {
     display: grid;
     gap: 48px;
@@ -1332,6 +1341,74 @@
       padding-inline: 32px;
     }
   }
+
+  /* An address wraps between its parts; a part wider than the line still wraps inside. */
+  .address-part {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  /* A guest reads the host's settings as a few ruled lines, not as a form they cannot use. */
+  .settings-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px 24px;
+  }
+
+  .settings-summary dd {
+    margin-top: 2px;
+    font-weight: 500;
+  }
+
+  .settings-summary-rounds {
+    margin-top: 16px;
+    border-top: 1px solid var(--color-ink);
+  }
+
+  .settings-summary-rounds li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 16px;
+    padding-block: 10px;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  /* Final result: the outcome as one large line, then the tables across the width. */
+  .final-verdict {
+    margin-top: 12px;
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  .final-verdict .target-sign {
+    padding: 0.04em 0.3em;
+  }
+
+  .final-tally {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    margin-top: 12px;
+  }
+
+  .final-tally .num {
+    font-size: 24px;
+  }
+
+  .final-table {
+    max-width: 1024px;
+  }
+
+  @media (min-width: 768px) {
+    .final-verdict {
+      font-size: 44px;
+    }
+  }
 }
 
 /*
@@ -1447,6 +1524,32 @@
     max-width: min(100%, 1280px);
   }
 
+  /* The final result reads from the back of the room: a verdict line and full-width rows. */
+  .presenter .final-verdict {
+    margin-top: clamp(8px, 1vw, 24px);
+    font-size: clamp(40px, 5.2vw, 120px);
+    line-height: 1.15;
+  }
+
+  .presenter .final-verdict .target-sign {
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  .presenter .final-table {
+    max-width: none;
+  }
+
+  .presenter .final-table .ruled td,
+  .presenter .final-table .ruled th[scope='row'],
+  .presenter .final-tally .num {
+    font-size: var(--p-name);
+  }
+
+  .presenter .final-table .ruled td {
+    height: var(--p-row);
+  }
+
   /* Lobby: the way in on the left, who is in on the right, the host's controls below. */
   .p-lobby {
     display: grid;
@@ -1493,7 +1596,6 @@
   .p-link {
     margin: 4px 0 clamp(12px, 1.2vw, 24px);
     font-size: clamp(14px, 1.45vw, 28px);
-    overflow-wrap: anywhere;
   }
 
   .p-list-head,
@@ -1527,6 +1629,11 @@
 
   .p-tag {
     color: var(--color-muted);
+  }
+
+  .p-row-action {
+    align-self: center;
+    margin-left: auto;
   }
 
   .p-controls {
@@ -1564,6 +1671,19 @@
   @media (min-width: 1024px) {
     .p-lobby {
       grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+
+    /*
+     * The way in and Mulai fill the first screen, with Mulai at its foot, so the host's settings
+     * start cleanly below the fold instead of being cut through a heading.
+     */
+    .p-left {
+      grid-template-rows: auto 1fr;
+      min-height: calc(100svh - var(--p-band) - 2 * clamp(20px, 2.2vw, 48px));
+    }
+
+    .p-left > .p-controls {
+      align-self: end;
     }
   }
 

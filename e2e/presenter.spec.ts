@@ -70,6 +70,7 @@ test('presenter text is large enough to read across a room', async ({ browser })
   await expect(screen!.getByRole('button', { name: t.result.finish })).toBeInViewport();
   await expectNoSideScroll(screen!);
   await screen!.getByRole('button', { name: t.result.finish }).click();
+  await screen!.getByRole('button', { name: t.result.finishConfirm }).click();
   await waitForPhase(screen!, 'final');
   await expect(screen!.getByTestId('standings')).toBeVisible();
   await expectNoSideScroll(screen!);
@@ -145,4 +146,79 @@ test('Mulai stays in view on the presenter lobby with eight players seated', asy
   await expectAtLeast(screen, 'presenter-code', 96);
   await expectAtLeast(screen, 'presenter-name', 28);
   await expectNoSideScroll(screen);
+});
+
+test('a pair the host sets on the presenter stays off the shared screen', async ({ browser }) => {
+  test.slow();
+  const {
+    pages: [screen, a],
+  } = await threeInLobby(browser, ['Layar', 'Rani', 'Bimo']);
+  await screen!.getByLabel(t.lobby.presenterMode).check();
+  await expect(screen!.getByTestId('presenter')).toBeVisible();
+  await screen!.getByLabel(t.settings.roundCount).selectOption('2');
+  await screen!.getByLabel(t.settings.perRound).check();
+  const second = screen!.getByTestId('round-2');
+  await second.getByRole('button', { name: t.settings.choosePair }).click();
+  await expect(screen!.getByTestId('pair-shared-hint')).toHaveText(t.settings.sharedScreenHint);
+  await screen!.getByLabel(t.settings.startArticle).fill('Gama');
+  await screen!.getByLabel(t.settings.targetArticle).fill('Zeta');
+  await screen!.getByRole('button', { name: t.settings.usePair }).click();
+  await expect(second).toContainText(t.settings.hostPair);
+  await expect(screen!.getByTestId('pair-shared-hint')).toHaveCount(0);
+  await expect(screen!.getByTestId('settings')).not.toContainText('Gama');
+  await expect(screen!.getByTestId('settings')).not.toContainText('Zeta');
+
+  await second.getByRole('button', { name: t.settings.choosePair }).click();
+  await expect(screen!.getByLabel(t.settings.startArticle)).toHaveValue('');
+  await expect(screen!.getByLabel(t.settings.targetArticle)).toHaveValue('');
+  await screen!.getByRole('button', { name: t.settings.cancelPair }).click();
+
+  await screen!.getByRole('button', { name: t.lobby.start }).click();
+  await waitForPhase(a!, 'playing');
+  await screen!.getByRole('button', { name: t.play.endRound }).click();
+  await waitForPhase(screen!, 'round-result');
+  await expect(screen!.getByTestId('settings')).toContainText(t.settings.hostPair);
+  await expect(screen!.getByTestId('settings')).not.toContainText('Zeta');
+  await screen!.getByRole('button', { name: t.result.next }).click();
+  await expect(screen!.getByTestId('presenter-target')).toHaveText('Zeta');
+});
+
+test('the host on the presenter marks players as watching in the lobby and between rounds', async ({
+  browser,
+}) => {
+  test.slow();
+  const {
+    pages: [screen, rani, bimo],
+  } = await threeInLobby(browser, ['Layar', 'Rani', 'Bimo']);
+  await screen!.getByLabel(t.lobby.presenterMode).check();
+  const bimoRow = screen!.getByTestId('player').filter({ hasText: 'Bimo' });
+  await bimoRow.getByRole('button', { name: t.lobby.watch }).click();
+  await expect(bimoRow).toContainText(t.lobby.watchingTag);
+  await expect(bimo!.getByTestId('player').filter({ hasText: 'Bimo' })).toContainText(
+    t.lobby.watchingTag,
+  );
+  await expect(screen!.getByRole('button', { name: t.lobby.start })).toBeInViewport();
+  await bimoRow.getByRole('button', { name: t.lobby.unwatch }).click();
+  await expect(bimoRow).not.toContainText(t.lobby.watchingTag);
+
+  await screen!.getByRole('button', { name: t.lobby.start }).click();
+  await waitForPhase(screen!, 'playing');
+  await screen!.getByRole('button', { name: t.play.endRound }).click();
+  await waitForPhase(screen!, 'round-result');
+  const raniRow = screen!.getByTestId('next-player').filter({ hasText: 'Rani' });
+  await raniRow.getByRole('button', { name: t.lobby.watch }).click();
+  await expect(raniRow).toContainText(t.lobby.watchingTag);
+  await expect(screen!.getByRole('button', { name: t.result.next })).toBeInViewport();
+  await expect(screen!.getByRole('button', { name: t.result.finish })).toBeInViewport();
+  const nameSizes = await screen!
+    .getByTestId('next-player')
+    .locator('.p-name')
+    .evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)));
+  expect(nameSizes).toHaveLength(2);
+  for (const size of nameSizes) expect(size).toBeGreaterThanOrEqual(28);
+  await expectNoSideScroll(screen!);
+  await screen!.getByRole('button', { name: t.result.next }).click();
+  await waitForPhase(rani!, 'playing');
+  await expect(rani!.getByText(t.play.watchingTitle)).toBeVisible();
+  await expect(bimo!.getByTestId('article-title')).toBeVisible();
 });

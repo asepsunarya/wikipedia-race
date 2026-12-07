@@ -2,6 +2,8 @@ const API_URL = 'https://id.wikipedia.org/w/api.php';
 const RETRY_DELAYS_MS = [1000, 2000, 4000];
 const SEARCH_LIMIT = '8';
 const MAX_RETRY_AFTER_MS = 10_000;
+/** Seconds the browser and Wikipedia's caches may keep a parsed article; a reload reads it there. */
+const ARTICLE_CACHE_SEC = '3600';
 
 export type Article = { title: string; displayTitle: string; html: string };
 
@@ -85,7 +87,14 @@ async function callApi(params: Record<string, string>, deps: ApiDeps): Promise<A
 
 export async function fetchArticle(title: string, deps: ApiDeps): Promise<Article> {
   const answer = await callApi(
-    { action: 'parse', page: title, prop: 'text|displaytitle', redirects: '1' },
+    {
+      action: 'parse',
+      page: title,
+      prop: 'text|displaytitle',
+      redirects: '1',
+      maxage: ARTICLE_CACHE_SEC,
+      smaxage: ARTICLE_CACHE_SEC,
+    },
     deps,
   );
   const code = answer.error?.code;

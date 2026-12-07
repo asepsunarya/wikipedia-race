@@ -1,9 +1,10 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { articleUrl } from '@wiki-sprint/shared';
 import type { ClientView, PlayerId, RoundOutcome, TeamId } from '@wiki-sprint/shared';
 import { playerName } from '../components/Board';
 import { PresenterChoice } from '../components/PresenterChoice';
 import { TEAMS, TeamHead, TeamMarker } from '../components/Team';
+import { WatchToggle, canSetWatching } from '../components/WatchToggle';
 import { useScrollClearance } from '../components/scroll-clearance';
 import { formatClock } from '../state/clock';
 import { useSession } from '../state/store';
@@ -217,6 +218,45 @@ function RelayRoute({ route }: { route: string[] }) {
   );
 }
 
+/** "Akhiri sesi" ends the session for everyone, so it asks once, in place, before it acts. */
+function FinishSession() {
+  const send = useSession((s) => s.send);
+  const [asking, setAsking] = useState(false);
+  const cancel = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (asking) cancel.current?.focus();
+  }, [asking]);
+  if (!asking)
+    return (
+      <button type="button" className="btn btn-stop" onClick={() => setAsking(true)}>
+        {t.result.finish}
+      </button>
+    );
+  return (
+    <div
+      className="flex flex-wrap items-center gap-3"
+      role="group"
+      aria-labelledby="finish-question"
+      data-testid="finish-confirm"
+    >
+      <p id="finish-question" className="font-medium">
+        {t.result.finishQuestion}
+      </p>
+      <button
+        type="button"
+        className="btn btn-secondary"
+        ref={cancel}
+        onClick={() => setAsking(false)}
+      >
+        {t.result.finishCancel}
+      </button>
+      <button type="button" className="btn btn-stop" onClick={() => void send('host:finish', {})}>
+        {t.result.finishConfirm}
+      </button>
+    </div>
+  );
+}
+
 function HostActions({ view }: { view: ClientView }) {
   const send = useSession((s) => s.send);
   if (!view.you.isHost) return <p className="text-muted">{t.result.waitForHost}</p>;
@@ -233,17 +273,54 @@ function HostActions({ view }: { view: ClientView }) {
       >
         {last ? t.result.toFinal : t.result.next}
       </button>
-      {!last && (
-        <button type="button" className="btn btn-stop" onClick={() => void send('host:finish', {})}>
-          {t.result.finish}
-        </button>
-      )}
+      {!last && <FinishSession />}
       {blocked !== null && (
         <p id="next-blocked" className="text-muted sm:text-right">
           {t.lobby.blocked[blocked] ?? t.notice.generic}
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * Who plays the next round: the host may mark anyone as watching, a player only themselves, so a
+ * player sees just their own row.
+ */
+function NextRoundPlayers({ view }: { view: ClientView }) {
+  const rows = view.players.filter((p) => canSetWatching(view, p));
+  if (rows.length === 0) return null;
+  return (
+    <section aria-labelledby="next-players-heading" data-testid="next-players">
+      <h2 id="next-players-heading" className="label">
+        {t.result.nextPlayersHeading}
+      </h2>
+      <p className="hint mt-1 mb-3">{t.result.nextPlayersHint}</p>
+      <table className="ruled">
+        <thead className="sr-only">
+          <tr>
+            <th scope="col">{t.lobby.playerColumn}</th>
+            <th scope="col">{t.lobby.actionColumn}</th>
+          </tr>
+        </thead>
+        <tbody className="border-t border-ink">
+          {rows.map((player) => (
+            <tr key={player.id} data-testid="next-player">
+              <td className="w-full">
+                <span className="p-name font-medium break-all">{player.name}</span>
+                <span className="text-muted">
+                  {player.id === view.you.id && ` ${t.lobby.youTag}`}
+                  {player.watching && ` ${t.lobby.watchingTag}`}
+                </span>
+              </td>
+              <td className="text-right">
+                <WatchToggle player={player} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }
 
@@ -267,15 +344,17 @@ export function RoundResult({ view }: { view: ClientView }) {
   useScrollClearance(head);
   const outcome = view.outcomes.at(-1);
   if (outcome === undefined) return null;
-  const standings = view.session?.mode === 'balapan' ? view.session.standings : [];
+  const standings = view.session.mode === 'balapan' ? view.session.standings : [];
   const cooperative = outcome.mode === 'tim-lawan-waktu';
-  const teams = view.session?.mode === 'tim-lawan-tim' ? view.session : null;
+  const teams = view.session.mode === 'tim-lawan-tim' ? view.session : null;
   const relayRoute = outcome.relayRoute;
   const endedBy =
     outcome.endedBy !== 'complete'
       ? t.result.endedBy[outcome.endedBy]
       : teams !== null
-        ? t.result.teamComplete
+        ? outcome.winner === 'draw'
+          ? t.result.nobodyLeft
+          : t.result.teamComplete
         : relayRoute !== null
           ? t.relay.complete
           : t.result.endedBy.complete;
@@ -342,6 +421,7 @@ export function RoundResult({ view }: { view: ClientView }) {
               <StandingsTable rows={standings} players={view.players} />
             </section>
           )}
+          {view.outcomes.length < view.settings.roundCount && <NextRoundPlayers view={view} />}
           <PresenterChoice view={view} />
           {view.you.isHost && <SettingsPanel view={view} />}
           {!presenting && <HostActions view={view} />}

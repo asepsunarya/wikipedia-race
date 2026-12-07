@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seqRng } from '@wiki-sprint/shared/testkit';
-import { generateCode, uniqueName } from './codes';
+import { CODE_TRIES, generateCode, uniqueName } from './codes';
 
 describe('generateCode', () => {
   it('returns 4 characters from the safe alphabet and skips taken codes', () => {
@@ -9,6 +9,19 @@ describe('generateCode', () => {
     let calls = 0;
     generateCode(Math.random, () => calls++ < 2);
     expect(calls).toBe(3);
+  });
+});
+
+describe('generateCode when codes run out', () => {
+  it('gives up after a bounded number of tries instead of looping', () => {
+    let tries = 0;
+    expect(
+      generateCode(Math.random, () => {
+        tries += 1;
+        return true;
+      }),
+    ).toBeNull();
+    expect(tries).toBe(CODE_TRIES);
   });
 });
 

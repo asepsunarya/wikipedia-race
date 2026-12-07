@@ -268,20 +268,21 @@ test('the presenter shows both teams and the board per team, never an article', 
     .click();
   await expect(next).toBeEnabled();
 
-  // A move control reached backwards with the keyboard scrolls clear of the sticky heading row.
+  // A control reached backwards with the keyboard scrolls clear of the sticky heading row; the
+  // last one before the device choice is a watch toggle in the next round's players.
   await screen!.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const head = screen!.getByTestId('result-head');
   const headBottom = async () => {
     const box = (await head.boundingBox())!;
     return box.y + box.height;
   };
-  const lastMove = screen!.getByRole('button', { name: /^Pindahkan / }).last();
-  const before = (await lastMove.boundingBox())!;
+  const lastToggle = screen!.getByTestId('next-players').getByRole('button').last();
+  const before = (await lastToggle.boundingBox())!;
   expect(before.y + before.height).toBeLessThanOrEqual(await headBottom());
   await screen!.getByLabel(t.lobby.playMode).focus();
   await screen!.keyboard.press('Shift+Tab');
-  await expect(lastMove).toBeFocused();
-  expect((await lastMove.boundingBox())!.y).toBeGreaterThanOrEqual(await headBottom());
+  await expect(lastToggle).toBeFocused();
+  expect((await lastToggle.boundingBox())!.y).toBeGreaterThanOrEqual(await headBottom());
 
   await next.click();
   await waitForPhase(rani!, 'intro');

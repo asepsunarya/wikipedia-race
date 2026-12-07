@@ -25,8 +25,10 @@ perangkatnya.
    Estafet, masa tenggang, pindah host, dan penghapusan pemain yang hilang.
    `tick` mengembalikan objek keadaan yang sama bila tidak ada yang berubah.
 3. Server (`packages/server/src/main.ts`) memanggil `tick` untuk semua ruang
-   tiap 250 ms, dan menyapu ruang yang tidak dipakai 30 menit tiap 60 detik.
-   Hanya ruang yang keadaannya berubah yang disiarkan.
+   tiap 250 ms, dan tiap 60 detik menyapu ruang yang tidak dipakai 30 menit
+   tanpa seorang pun tersambung, serta ruang mana pun yang sudah 12 jam umurnya.
+   Layar yang masih tersambung ke ruang yang disapu diberi tahu dan kembali ke
+   beranda. Hanya ruang yang keadaannya berubah yang disiarkan.
 4. Apa yang boleh dilihat tiap pemain dihitung satu fungsi, `selectView(state,
 viewerId, now)`. Server mengirim hasilnya ke tiap koneksi setiap kali
    keadaan sebuah ruang berubah. Klien tidak pernah menyaring data; ia hanya

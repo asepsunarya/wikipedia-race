@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSettings } from '../engine/defaults';
 import type { RoundConfig } from '../engine/types';
-import { clientMessages, codeSchema, moveSchema, nameSchema, settingsSchema } from './messages';
+import {
+  clientMessages,
+  codeSchema,
+  moveSchema,
+  nameSchema,
+  settingsSchema,
+  titleSchema,
+} from './messages';
 
 describe('message schemas', () => {
   it('nameSchema trims, counts characters and rejects empties', () => {
@@ -10,6 +17,39 @@ describe('message schemas', () => {
     expect(nameSchema.safeParse('😀'.repeat(16)).success).toBe(true);
     for (const bad of ['', '   ', 'x'.repeat(17), 'a\u0000b'])
       expect(nameSchema.safeParse(bad).success).toBe(false);
+  });
+
+  it('refuses titles and names that are not well-formed Unicode', () => {
+    for (const bad of ['A\uD800', '\uDC00b', 'x\uD83D'])
+      for (const schema of [titleSchema, nameSchema])
+        expect(schema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    expect(titleSchema.safeParse('Gajah 🐘').success).toBe(true);
+  });
+
+  it('refuses a title that normalises to nothing, in moves, suggestions and pairs', () => {
+    for (const bad of ['#x', '_', ' # ', '__#Sejarah'])
+      expect(titleSchema.safeParse(bad).success, bad).toBe(false);
+    expect(titleSchema.safeParse('C#').success).toBe(true);
+    const at = { round: 0, step: 0 };
+    expect(moveSchema.safeParse({ via: 'link', toTitle: '#b', ...at }).success).toBe(false);
+    expect(clientMessages['relay:suggest'].safeParse({ title: '#b' }).success).toBe(false);
+    const base = defaultSettings();
+    const custom = {
+      ...base,
+      perRound: true,
+      rounds: [
+        { ...base.rounds[0]!, pair: { start: 'Alfa', target: '#b' } },
+        ...base.rounds.slice(1),
+      ],
+    };
+    expect(settingsSchema.safeParse(custom).success).toBe(false);
+  });
+
+  it('refuses names with format characters or nothing visible', () => {
+    for (const bad of ['\u200Bx', 'Ra\u202Eni', '\u200B', '\u0301', 'a\u00ADb', '\u3000'])
+      expect(nameSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    for (const good of ['Rani', 'Bimo 2', '😀', 'Zoë', 'Café\u0301'])
+      expect(nameSchema.safeParse(good).success, good).toBe(true);
   });
 
   it('codeSchema upper-cases and checks the alphabet', () => {

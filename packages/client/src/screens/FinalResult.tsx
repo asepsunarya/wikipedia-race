@@ -26,8 +26,11 @@ export function StandingsTable({
     <table className="ruled" data-testid="standings">
       <thead>
         <tr>
-          <th scope="col" className="w-24">
-            {t.final.rank}
+          <th scope="col" className="w-12 sm:w-24">
+            <span className="sm:hidden" aria-hidden="true">
+              {t.final.rankShort}
+            </span>
+            <span className="max-sm:sr-only">{t.final.rank}</span>
           </th>
           <th scope="col">{t.final.player}</th>
           {full && (
@@ -104,12 +107,17 @@ export function TeamScore({ result }: { result: TeamResult }) {
   );
 }
 
+/** The session's outcome in one line, as large as the screen allows. */
+function Verdict({ children }: { children: ReactNode }) {
+  return <p className="final-verdict">{children}</p>;
+}
+
 /** The two-team session: the winner or a draw, the score, and who took each round. */
 function TeamSummary({ view, result }: { view: ClientView; result: TeamResult }) {
   return (
     <>
-      <p className="mt-4">
-        <span className="target-sign inline-flex items-center gap-2 text-xl">
+      <Verdict>
+        <span className="target-sign inline-flex items-center gap-[0.3em]">
           {result.winner !== 'draw' && <TeamMarker team={result.winner} />}
           <span data-testid="team-winner">
             {result.winner === 'draw'
@@ -117,8 +125,8 @@ function TeamSummary({ view, result }: { view: ClientView; result: TeamResult })
               : t.final.teamWinner(t.teams.names[result.winner])}
           </span>
         </span>
-      </p>
-      <div className="result-table mt-8 grid max-w-3xl items-start gap-10 md:grid-cols-2">
+      </Verdict>
+      <div className="result-table final-table mt-8 grid items-start gap-10 md:grid-cols-2">
         <TeamScore result={result} />
         <table className="ruled" data-testid="rounds">
           <thead>
@@ -202,18 +210,20 @@ function CoopSummary({
 }) {
   return (
     <>
-      <p className="mt-4 flex flex-wrap items-baseline gap-x-6 gap-y-1" data-testid="coop-result">
-        <span className="text-2xl font-semibold text-go">
-          {t.final.coopResult(successes, rounds)}
-        </span>
-        <span className="text-muted">
-          {tally.label}{' '}
-          <span className="num text-ink" data-testid={tally.testId}>
+      <div className="final-coop" data-testid="coop-result">
+        <Verdict>
+          <span className={successes > 0 ? 'text-go' : undefined}>
+            {t.final.coopResult(successes, rounds)}
+          </span>
+        </Verdict>
+        <p className="final-tally">
+          <span className="label">{tally.label}</span>
+          <span className="num" data-testid={tally.testId}>
             {tally.total}
           </span>
-        </span>
-      </p>
-      <div className="result-table mt-8 max-w-3xl">
+        </p>
+      </div>
+      <div className="result-table final-table mt-8">
         <table className="ruled" data-testid="rounds">
           <thead>
             <tr>
@@ -253,18 +263,19 @@ export function FinalResult({ view }: { view: ClientView }) {
       : session.mode === 'estafet'
         ? { ...session, tally: stepsTally(session) }
         : null;
-  const teams = view.session?.mode === 'tim-lawan-tim' ? view.session : null;
-  const rows = view.session?.mode === 'balapan' ? view.session.standings : [];
+  const teams = session.mode === 'tim-lawan-tim' ? session : null;
+  const rows = session.mode === 'balapan' ? session.standings : [];
+  // With no points at all there is no champion, only a shared last place.
   const winners = rows
-    .filter((row) => row.rank === 1)
+    .filter((row) => row.rank === 1 && row.points > 0)
     .map((row) => playerName(view.players, row.playerId));
   return (
     <div className="shell pt-8 md:pt-12">
-      <h1 className="text-3xl font-semibold">{t.final.heading}</h1>
+      <h1 className="label">{t.final.heading}</h1>
       {winners.length > 0 && (
-        <p className="mt-4">
-          <span className="target-sign text-xl">{t.final.winner(winners.join(', '))}</span>
-        </p>
+        <Verdict>
+          <span className="target-sign">{t.final.winner(winners.join(', '))}</span>
+        </Verdict>
       )}
       {notice !== null && (
         <p role="alert" className="notice mt-6">
@@ -281,11 +292,11 @@ export function FinalResult({ view }: { view: ClientView }) {
           tally={cooperative.tally}
         />
       ) : (
-        <div className="result-table mt-8 max-w-3xl">
+        <div className="result-table final-table mt-8">
           <StandingsTable rows={rows} players={view.players} full />
         </div>
       )}
-      <div className="mt-10 max-w-3xl">
+      <div className="mt-10">
         {view.you.isHost ? (
           <button
             type="button"

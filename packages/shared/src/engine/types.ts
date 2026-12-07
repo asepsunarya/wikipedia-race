@@ -97,7 +97,8 @@ export type RejectReason =
   | 'not-your-turn'
   | 'own-turn'
   | 'back-disabled'
-  | 'nothing-to-go-back';
+  | 'nothing-to-go-back'
+  | 'step-limit';
 export type EngineResult = { ok: true; state: SessionState } | { ok: false; reason: RejectReason };
 export type Move = { via: 'link'; toTitle: string } | { via: 'back' };
 export type MoveResult =

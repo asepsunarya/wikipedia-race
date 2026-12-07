@@ -6,6 +6,13 @@ import namespaces from './namespaces.json';
 import { prepareArticle } from './prepare';
 
 const ARTICLE_LINK = '[data-wiki-title], [data-wiki-anchor]';
+/** The frame drawn around an image; it goes with the image when the image cannot load. */
+const IMAGE_FRAME = 'figure, .thumbinner, .gallerybox';
+
+function hideBrokenImage(image: HTMLImageElement): void {
+  const frame = image.closest<HTMLElement>(IMAGE_FRAME) ?? image;
+  frame.hidden = true;
+}
 
 /** A link to tag in the article, with the words shown on the tag. */
 export type LinkMark = { title: string; label: string };
@@ -36,6 +43,20 @@ export function ArticleView({
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [article.title]);
+
+  useEffect(() => {
+    const container = body.current;
+    if (container === null) return;
+    for (const image of container.querySelectorAll('img'))
+      if (image.complete && image.naturalWidth === 0 && image.currentSrc !== '')
+        hideBrokenImage(image);
+    // An image's error does not bubble, so it is caught on the way down.
+    const onError = (event: Event): void => {
+      if (event.target instanceof HTMLImageElement) hideBrokenImage(event.target);
+    };
+    container.addEventListener('error', onError, true);
+    return () => container.removeEventListener('error', onError, true);
+  }, [html]);
 
   const markTitle = mark?.title ?? null;
   const markLabel = mark?.label ?? '';

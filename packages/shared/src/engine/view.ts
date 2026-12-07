@@ -55,7 +55,7 @@ export type RelayView = {
   trail: string[];
   steps: number;
   turnOrder: PlayerId[];
-  turnPlayerId: PlayerId | null;
+  turnPlayerId: PlayerId;
   turnEndsAt: number;
   suggestions: { playerId: PlayerId; title: string }[];
 };
@@ -90,6 +90,8 @@ export type ClientView = {
 };
 
 const ROUND_PHASES: readonly Phase[] = ['intro', 'playing'];
+/** The screens that draw finished rounds; every other view goes without them. */
+const OUTCOME_PHASES: readonly Phase[] = ['round-result', 'final'];
 
 export function selectView(state: SessionState, viewerId: PlayerId, now: number): ClientView {
   const viewer = state.players.find((p) => p.id === viewerId);
@@ -117,7 +119,7 @@ export function selectView(state: SessionState, viewerId: PlayerId, now: number)
     settings: settingsView(state, isHost),
     startBlocked: startBlockedReason(state),
     round: round === null ? null : roundView(state, round, viewerId),
-    outcomes: state.history,
+    outcomes: OUTCOME_PHASES.includes(state.phase) ? state.history : [],
     session: sessionResult(state),
   };
 }
@@ -186,7 +188,8 @@ function relayView(relay: RelayState): RelayView {
     trail: relay.traveler.trail,
     steps: route.length - 1,
     turnOrder: relay.turnOrder,
-    turnPlayerId: relay.turnOrder[relay.turnIndex] ?? null,
+    // A round starts with at least one participant, and every participant has a place in the order.
+    turnPlayerId: relay.turnOrder[relay.turnIndex]!,
     turnEndsAt: relay.turnEndsAt,
     suggestions: Object.entries(relay.suggestions).map(([playerId, title]) => ({
       playerId,

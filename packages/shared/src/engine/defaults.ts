@@ -13,11 +13,15 @@ export const INTRO_MS = 5_000;
 export const GRACE_MS = 20_000;
 export const RELAY_LOAD_BUFFER_MS = 2_000;
 export const ROOM_IDLE_MS = 1_800_000;
+/** A room with someone connected is kept, but never longer than this after it was created. */
+export const ROOM_MAX_AGE_MS = 12 * 60 * 60_000;
 export const TIMER_MIN_SEC = 60;
 export const TIMER_MAX_SEC = 600;
 export const TIMER_STEP_SEC = 30;
 export const TURN_SEC_OPTIONS = [10, 15, 20, 30] as const;
 export const ROUND_COUNT_MAX = 10;
+/** Far above honest play, where every step loads an article; it keeps routes, and views, bounded. */
+export const MAX_STEPS_PER_ROUND = 300;
 
 const DEFAULT_TIMER_SEC: Record<Difficulty, number> = {
   easy: 120,

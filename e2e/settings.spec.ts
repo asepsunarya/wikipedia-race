@@ -47,19 +47,15 @@ test('host sets rounds one by one; guests see the plan but not a custom pair', a
   await expect(round(host, 2)).toContainText('Alfa → Zeta');
   await expect(round(host, 2).getByLabel(t.settings.difficulty)).toHaveValue('professional');
 
-  await expect(round(guest, 1).getByLabel(t.settings.difficulty)).toHaveValue('easy');
-  await expect(round(guest, 1).getByLabel(t.settings.timer)).toHaveValue('60');
-  await expect(round(guest, 1)).toContainText(t.settings.randomPair);
-  await expect(round(guest, 2).getByLabel(t.settings.difficulty)).toHaveValue('professional');
-  await expect(round(guest, 2).getByLabel(t.settings.timer)).toHaveValue('');
-  await expect(round(guest, 2).getByLabel(t.settings.timer).locator('option:checked')).toHaveText(
-    t.settings.timerDefault('5:00'),
+  await expect(round(guest, 1)).toContainText(
+    t.settings.roundLine(t.difficulties.easy, '1:00', t.settings.randomPair),
   );
-  await expect(round(guest, 2)).toContainText(t.settings.hostPair);
+  await expect(round(guest, 2)).toContainText(
+    t.settings.roundLine(t.difficulties.professional, '5:00', t.settings.hostPair),
+  );
   await expect(settings(guest)).not.toContainText('Zeta');
-  await expect(guest.getByLabel(t.settings.roundCount)).toBeDisabled();
-  await expect(guest.getByLabel(t.settings.perRound)).toBeDisabled();
-  await expect(round(guest, 1).getByLabel(t.settings.difficulty)).toBeDisabled();
+  // A guest reads the settings; there is nothing to change and nothing greyed out.
+  await expect(settings(guest).locator('select, input, button')).toHaveCount(0);
 
   await host.getByRole('button', { name: t.lobby.start }).click();
   for (const page of [host, guest])
@@ -150,9 +146,8 @@ test('mode switches in the lobby and shows the turn length for Estafet only', as
     t.settings.timerDefault('5:00'),
   );
   await host.getByLabel(t.settings.turnSec).selectOption('10');
-  await expect(guest.getByLabel(t.settings.turnSec)).toHaveValue('10');
-  await expect(guest.getByLabel(t.modes.estafet)).toBeChecked();
-  await expect(guest.getByLabel(t.modes.estafet)).toBeDisabled();
+  await expect(guest.getByTestId('summary-turn')).toHaveText(t.settings.seconds(10));
+  await expect(guest.getByTestId('summary-mode')).toHaveText(t.modes.estafet);
 });
 
 test('a refused change leaves the server settings on screen with a notice', async ({ browser }) => {
@@ -165,7 +160,7 @@ test('a refused change leaves the server settings on screen with a notice', asyn
   await host.context().setOffline(false);
   await expect(host.getByTestId('connection-banner')).toHaveCount(0);
   await host.getByLabel(t.settings.roundCount).selectOption('7');
-  await expect(guest.getByLabel(t.settings.roundCount)).toHaveValue('7');
+  await expect(guest.getByTestId('summary-round-count')).toHaveText('7');
   await expect(host.getByLabel(t.settings.roundCount)).toHaveValue('7');
 });
 
@@ -175,10 +170,12 @@ test('quick changes to different settings all take effect', async ({ browser }) 
   await host.getByLabel(t.settings.perRound).check();
   await round(host, 3).getByLabel(t.settings.difficulty).selectOption('hard');
   await round(host, 5).getByLabel(t.settings.timer).selectOption('90');
-  await expect(round(guest, 3).getByLabel(t.settings.difficulty)).toHaveValue('hard');
-  await expect(round(guest, 5).getByLabel(t.settings.timer)).toHaveValue('90');
-  await expect(round(guest, 1).getByLabel(t.settings.difficulty)).toHaveValue('medium');
-  await expect(guest.getByLabel(t.settings.roundCount)).toHaveValue('5');
+  await expect(round(guest, 3)).toContainText(t.difficulties.hard);
+  await expect(round(guest, 5)).toContainText(
+    t.settings.roundLine(t.difficulties.medium, '1:30', t.settings.randomPair),
+  );
+  await expect(round(guest, 1)).toContainText(t.difficulties.medium);
+  await expect(guest.getByTestId('summary-round-count')).toHaveText('5');
 });
 
 test('title search works from the keyboard and ignores an answer that arrives late', async ({

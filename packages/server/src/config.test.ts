@@ -24,6 +24,26 @@ describe('loadConfig', () => {
     },
   );
 
+  it('listens on every interface unless HOST says otherwise', () => {
+    expect(loadConfig({}).host).toBe('0.0.0.0');
+    expect(loadConfig({ HOST: '127.0.0.1' }).host).toBe('127.0.0.1');
+    expect(() => loadConfig({ HOST: '' })).toThrow(/HOST/);
+  });
+
+  it.each(['', '   ', 'kontak – tim', 'tim 😀'])(
+    'rejects API_CONTACT=%j and names the variable',
+    (contact) => {
+      expect(() => loadConfig({ API_CONTACT: contact })).toThrow(/API_CONTACT/);
+    },
+  );
+
+  it('accepts an API_CONTACT in Latin-1', () => {
+    expect(loadConfig({ API_CONTACT: 'mailto:tim@booster.id' }).apiContact).toBe(
+      'mailto:tim@booster.id',
+    );
+    expect(loadConfig({ API_CONTACT: 'Café Booster' }).apiContact).toBe('Café Booster');
+  });
+
   it('lets POOLS_FILE override the pools path', () => {
     expect(loadConfig({ POOLS_FILE: '/tmp/pools.json' }).poolsFile).toBe('/tmp/pools.json');
   });
