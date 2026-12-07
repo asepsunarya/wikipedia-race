@@ -87,6 +87,7 @@ export const clientMessages = {
     secret: z.string().min(1).max(128),
   }),
   'player:watch': z.object({ targetId: idSchema, watching: z.boolean() }),
+  'host:presenter': z.object({ on: z.boolean() }),
   'host:settings': z.object({ settings: settingsSchema }),
   'host:start': z.object({}),
   'host:next': z.object({}),

@@ -11,6 +11,7 @@ import {
   playAgain,
   selectView,
   setConnected,
+  setPresenter,
   setWatching,
   startBlockedReason,
   startRound,
@@ -161,6 +162,8 @@ export function attachTransport(
           (data as Data<'player:watch'>).targetId,
           (data as Data<'player:watch'>).watching,
         );
+      case 'host:presenter':
+        return setPresenter(state, actor, (data as Data<'host:presenter'>).on, rng);
       case 'host:settings':
         return updateSettings(state, actor, (data as Data<'host:settings'>).settings, rng);
       case 'host:start':

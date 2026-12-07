@@ -87,6 +87,30 @@ export function setWatching(
   };
 }
 
+export function setPresenter(
+  state: SessionState,
+  actorId: PlayerId,
+  on: boolean,
+  // Reserved for team re-assignment.
+  _rng: Rng,
+): EngineResult {
+  if (actorId !== state.hostId) return { ok: false, reason: 'not-host' };
+  if (!WATCH_PHASES.includes(state.phase)) return { ok: false, reason: 'wrong-phase' };
+  if (!on && state.players.filter((p) => p.role === 'player').length >= MAX_PLAYERS)
+    return { ok: false, reason: 'room-full' };
+  return {
+    ok: true,
+    state: {
+      ...state,
+      players: state.players.map((p) =>
+        p.id === actorId
+          ? { ...p, role: on ? 'presenter' : 'player', watching: false, team: null }
+          : p,
+      ),
+    },
+  };
+}
+
 export function updateSettings(
   state: SessionState,
   actorId: PlayerId,

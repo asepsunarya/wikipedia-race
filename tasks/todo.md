@@ -51,7 +51,7 @@ Setiap tugas baru selesai kalau `npm test`, `npm run lint`, dan
 - [x] **Task 11: Pengaturan ronde dan ronde buatan host**
   - Diterima bila: host menyetel 1–10 ronde, kesulitan dan timer per ronde, dan pasangan sendiri lewat pencarian judul; pasangan tidak sah ditolak dengan pesan; tamu tidak melihat pasangan buatan host.
   - Bukti: `npm run test:e2e -- --trace off e2e/settings.spec.ts`
-- [ ] **Task 12: Mode presenter — mesin dan server**
+- [x] **Task 12: Mode presenter — mesin dan server**
   - Diterima bila: layar presenter tidak dihitung pemain, tidak menghalangi ronde, dan menerima data yang sama dengan penonton tanpa tim.
   - Bukti: `npm test -- packages/shared/src/engine/presenter.test.ts packages/server`
 - [ ] **Task 13: Mode presenter — layar dan kode QR**

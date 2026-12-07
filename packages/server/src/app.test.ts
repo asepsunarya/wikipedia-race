@@ -410,6 +410,34 @@ describe('app', () => {
     expect(next.round!.me).not.toBeNull();
   });
 
+  it('host:presenter switches the host device to the presenter view', async () => {
+    expect(await guest.emit('host:presenter', { on: true })).toEqual({
+      ok: false,
+      reason: 'not-host',
+    });
+    expect(await host.emit('host:presenter', { on: 'yes' })).toEqual({
+      ok: false,
+      reason: 'invalid-message',
+    });
+    expect(await host.emit('host:presenter', { on: true })).toEqual({ ok: true });
+    const own = await host.viewWhere((v) => v.you.role === 'presenter');
+    expect(own.you).toMatchObject({ isHost: true, participating: false });
+    expect(
+      (await guest.viewWhere((v) => v.players[0]!.role === 'presenter')).players[0],
+    ).toMatchObject({ isHost: true });
+    expect(await host.emit('host:start', {})).toEqual({ ok: true });
+    const round = await host.viewWhere((v) => v.phase === 'intro');
+    expect([round.round!.me, round.round!.board.map((r) => r.playerId)]).toEqual([null, [guestId]]);
+    expect(await host.emit('move', { via: 'back', round: 0, step: 0 })).toEqual({
+      ok: false,
+      reason: 'stale-move',
+    });
+    expect(await host.emit('host:presenter', { on: false })).toEqual({
+      ok: false,
+      reason: 'wrong-phase',
+    });
+  });
+
   it('moves the host after the grace period', async () => {
     host.disconnect();
     await guest.viewWhere((v) => v.players[0]!.connected === false);

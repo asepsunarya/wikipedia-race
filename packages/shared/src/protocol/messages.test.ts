@@ -64,6 +64,7 @@ describe('message schemas', () => {
       'host:endRound',
       'host:finish',
       'host:next',
+      'host:presenter',
       'host:settings',
       'host:start',
       'move',
