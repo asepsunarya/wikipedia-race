@@ -66,7 +66,7 @@ Setiap tugas baru selesai kalau `npm test`, `npm run lint`, dan
 
 ## Tahap 5–7: mode tim
 
-- [ ] **Task 14: Tim Lawan Waktu**
+- [x] **Task 14: Tim Lawan Waktu**
   - Diterima bila: ronde berhasil hanya jika semua pemain aktif sampai; pemain yang putus melewati masa tenggang tidak menghalangi; semua orang melihat artikel yang sedang dibuka tiap pemain.
   - Bukti: `npm test -- packages/shared/src/engine/tim-lawan-waktu.test.ts`, `npm run test:e2e -- --trace off e2e/tim-lawan-waktu.spec.ts`
 - [ ] **Task 15: Tim Lawan Tim — mesin**

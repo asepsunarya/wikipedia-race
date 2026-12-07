@@ -393,6 +393,30 @@
     color: var(--color-muted);
   }
 
+  /* A cell that may not grow with its content, so a long article title is cut instead of wrapping. */
+  .board-name-cell {
+    max-width: 0;
+  }
+
+  .board-article {
+    display: block;
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 20px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-muted);
+  }
+
+  .board-route {
+    font-size: 13px;
+    color: var(--color-muted);
+  }
+
+  .board-route li {
+    overflow-wrap: anywhere;
+  }
+
   .board-toggle {
     display: flex;
     align-items: center;
@@ -1276,6 +1300,11 @@
   .presenter .ruled td.p-steps,
   .presenter .ruled td .p-name {
     font-size: var(--p-name);
+  }
+
+  .presenter .board-article {
+    font-size: clamp(14px, 1.5vw, 30px);
+    line-height: 1.3;
   }
 
   .presenter .result-note {

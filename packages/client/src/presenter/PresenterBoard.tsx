@@ -1,5 +1,5 @@
 import type { BoardRow, PlayerView } from '@wiki-sprint/shared';
-import { BoardStatus, playerName } from '../components/Board';
+import { BoardArticle, BoardStatus, playerName } from '../components/Board';
 import { t } from '../text/id';
 
 // More rows than this split into two columns, so a full room fits one screen.
@@ -11,8 +11,16 @@ function columns(rows: BoardRow[]): BoardRow[][] {
   return [rows.slice(0, half), rows.slice(half)];
 }
 
-/** The board for the big screen: steps and arrival only, in large ruled rows. */
-export function PresenterBoard({ rows, players }: { rows: BoardRow[]; players: PlayerView[] }) {
+/** The board for the big screen, in large ruled rows: steps and arrival, plus each article in a cooperative mode. */
+export function PresenterBoard({
+  rows,
+  players,
+  showArticles,
+}: {
+  rows: BoardRow[];
+  players: PlayerView[];
+  showArticles: boolean;
+}) {
   return (
     <div className="p-board" data-testid="presenter-board">
       {columns(rows).map((column, index) => (
@@ -29,10 +37,11 @@ export function PresenterBoard({ rows, players }: { rows: BoardRow[]; players: P
           <tbody>
             {column.map((row) => (
               <tr key={row.playerId}>
-                <td className="w-full">
+                <td className="board-name-cell w-full">
                   <span className="p-name" data-testid="presenter-name">
                     {playerName(players, row.playerId)}
                   </span>
+                  {showArticles && <BoardArticle row={row} />}
                 </td>
                 <td className="num p-steps pr-4 text-right">{row.steps}</td>
                 <td className="p-status whitespace-nowrap">

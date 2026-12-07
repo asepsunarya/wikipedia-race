@@ -169,12 +169,15 @@ function finishRound(
     arrivals: round.arrivals,
     routes,
     relayRoute: null,
-    points: balapanPoints(
-      round.participants,
-      round.arrivals,
-      round.index === state.settings.roundCount - 1,
-    ),
-    success: null,
+    points:
+      state.settings.mode === 'balapan'
+        ? balapanPoints(
+            round.participants,
+            round.arrivals,
+            round.index === state.settings.roundCount - 1,
+          )
+        : {},
+    success: state.settings.mode === 'tim-lawan-waktu' ? endedBy === 'complete' : null,
     winner: null,
     teams: null,
   };

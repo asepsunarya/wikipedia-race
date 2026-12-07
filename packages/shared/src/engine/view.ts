@@ -90,6 +90,7 @@ export type ClientView = {
 };
 
 const ROUND_PHASES: readonly Phase[] = ['intro', 'playing'];
+const SESSION_MODES: readonly Mode[] = ['balapan', 'tim-lawan-waktu'];
 
 export function selectView(state: SessionState, viewerId: PlayerId, now: number): ClientView {
   const viewer = state.players.find((p) => p.id === viewerId);
@@ -116,9 +117,9 @@ export function selectView(state: SessionState, viewerId: PlayerId, now: number)
     })),
     settings: settingsView(state, isHost),
     startBlocked: startBlockedReason(state),
-    round: round === null ? null : roundView(round, viewerId),
+    round: round === null ? null : roundView(round, viewerId, state.settings.mode),
     outcomes: state.history,
-    session: state.settings.mode === 'balapan' ? sessionResult(state) : null,
+    session: SESSION_MODES.includes(state.settings.mode) ? sessionResult(state) : null,
   };
 }
 
@@ -134,7 +135,7 @@ function settingsView(state: SessionState, isHost: boolean): SettingsView {
   return { mode, roundCount, perRound, rounds: rounds.map(roundView), turnSec };
 }
 
-function roundView(round: RoundState, viewerId: PlayerId): RoundView {
+function roundView(round: RoundState, viewerId: PlayerId, mode: Mode): RoundView {
   const mine = round.travelers[viewerId];
   return {
     index: round.index,
@@ -152,13 +153,16 @@ function roundView(round: RoundState, viewerId: PlayerId): RoundView {
       const traveler = round.travelers[id];
       const route = traveler?.route ?? [];
       const own = id === viewerId;
+      const arrived = traveler?.arrivedAt != null;
+      // In Tim Lawan Waktu the room works together: every article is open to everyone.
+      const sharedArticle = mode === 'tim-lawan-waktu';
       return {
         playerId: id,
         steps: Math.max(route.length - 1, 0),
-        arrived: traveler?.arrivedAt != null,
+        arrived,
         dropped: round.dropped.includes(id),
-        current: own ? (route[route.length - 1] ?? null) : null,
-        route: own ? route : null,
+        current: own || sharedArticle ? (route[route.length - 1] ?? null) : null,
+        route: own || (sharedArticle && arrived) ? route : null,
       };
     }),
     relay: null,

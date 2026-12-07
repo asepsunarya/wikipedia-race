@@ -232,7 +232,13 @@ function Reader({
           <Attribution />
         </div>
         <aside className="play-aside">
-          <Board rows={round.board} players={view.players} youId={view.you.id} docked>
+          <Board
+            rows={round.board}
+            players={view.players}
+            youId={view.you.id}
+            docked
+            showArticles={view.settings.mode === 'tim-lawan-waktu'}
+          >
             <EndRoundButton view={view} />
           </Board>
         </aside>
@@ -274,7 +280,12 @@ function Spectator({ view, round }: { view: ClientView; round: RoundView }) {
           </div>
         </div>
         <div className="lg:col-span-6 lg:col-start-7">
-          <Board rows={round.board} players={view.players} youId={view.you.id}>
+          <Board
+            rows={round.board}
+            players={view.players}
+            youId={view.you.id}
+            showArticles={view.settings.mode === 'tim-lawan-waktu'}
+          >
             <EndRoundButton view={view} />
           </Board>
         </div>

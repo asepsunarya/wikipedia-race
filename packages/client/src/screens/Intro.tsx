@@ -37,7 +37,7 @@ export function Intro({ view, round }: { view: ClientView; round: RoundView }) {
             {left}
           </span>
         </p>
-        {lastRound && view.settings.roundCount > 1 && (
+        {lastRound && view.settings.roundCount > 1 && view.settings.mode === 'balapan' && (
           <p className="hint mt-4">{t.intro.doublePoints}</p>
         )}
       </div>

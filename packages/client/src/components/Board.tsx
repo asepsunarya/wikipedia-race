@@ -4,6 +4,8 @@ import type { BoardRow, PlayerView } from '@wiki-sprint/shared';
 import { t } from '../text/id';
 import { CheckIcon } from './icons';
 
+const ROUTE_SEPARATOR = '\u203A';
+
 export function playerName(players: PlayerView[], id: string): string {
   return players.find((p) => p.id === id)?.name ?? '';
 }
@@ -22,7 +24,36 @@ export function BoardStatus({ row }: { row: BoardRow }) {
 }
 
 /**
- * The players' board: steps and arrival only. Docked, it collapses into a bar
+ * The article a player has open, or the whole route once they arrived. `wrap` lets a route run
+ * over several lines; otherwise it is one line, cut with an ellipsis and complete in the tooltip.
+ */
+export function BoardArticle({ row, wrap = false }: { row: BoardRow; wrap?: boolean }) {
+  if (row.arrived && row.route !== null) {
+    if (wrap)
+      return (
+        <ol className="route board-route" data-testid="board-article">
+          {row.route.map((title, index) => (
+            <li key={index}>{title}</li>
+          ))}
+        </ol>
+      );
+    const text = row.route.join(` ${ROUTE_SEPARATOR} `);
+    return (
+      <span className="board-article" title={text} data-testid="board-article">
+        {text}
+      </span>
+    );
+  }
+  if (row.current === null) return null;
+  return (
+    <span className="board-article" title={row.current} data-testid="board-article">
+      {row.current}
+    </span>
+  );
+}
+
+/**
+ * The players' board: steps and arrival, and in a cooperative mode each player's article. Docked, it collapses into a bar
  * at the bottom of small screens and sits in the side column on wide ones.
  */
 export function Board({
@@ -30,12 +61,14 @@ export function Board({
   players,
   youId,
   docked = false,
+  showArticles = false,
   children,
 }: {
   rows: BoardRow[];
   players: PlayerView[];
   youId: string;
   docked?: boolean;
+  showArticles?: boolean;
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -81,9 +114,10 @@ export function Board({
           <tbody>
             {rows.map((row) => (
               <tr key={row.playerId}>
-                <td className="w-full break-all">
-                  <span className="font-medium">{name(row.playerId)}</span>
+                <td className={showArticles ? 'board-name-cell w-full' : 'w-full break-all'}>
+                  <span className="font-medium break-all">{name(row.playerId)}</span>
                   {row.playerId === youId && <span className="text-muted"> {t.lobby.youTag}</span>}
+                  {showArticles && <BoardArticle row={row} wrap />}
                 </td>
                 <td className="num pr-4 text-right" data-testid="board-steps">
                   {row.steps}

@@ -78,6 +78,13 @@ export function sessionResult(state: SessionState): SessionResult {
   switch (state.settings.mode) {
     case 'balapan':
       return { mode: 'balapan', standings: standings(withoutPresenter(state)) };
+    case 'tim-lawan-waktu':
+      return {
+        mode: 'tim-lawan-waktu',
+        successes: state.history.filter((outcome) => outcome.success === true).length,
+        rounds: state.history.length,
+        timeLeftMs: state.history.reduce((sum, outcome) => sum + outcome.timeLeftMs, 0),
+      };
     default:
       throw new RangeError(`No session result for mode ${state.settings.mode} yet`);
   }

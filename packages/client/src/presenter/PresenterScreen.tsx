@@ -69,7 +69,7 @@ function PresenterIntro({ view, round }: { view: ClientView; round: RoundView })
             </dd>
           </div>
         </dl>
-        {lastRound && view.settings.roundCount > 1 && (
+        {lastRound && view.settings.roundCount > 1 && view.settings.mode === 'balapan' && (
           <p className="p-hint">{t.intro.doublePoints}</p>
         )}
       </div>
@@ -126,7 +126,11 @@ function PresenterPlaying({ view, round }: { view: ClientView; round: RoundView 
           <p className="p-sub">{t.presenter.arrivedCount(arrived, round.board.length)}</p>
           <EndRoundButton view={view} className="ml-auto" />
         </div>
-        <PresenterBoard rows={round.board} players={view.players} />
+        <PresenterBoard
+          rows={round.board}
+          players={view.players}
+          showArticles={view.settings.mode === 'tim-lawan-waktu'}
+        />
       </section>
       <PresenterNotice className="mt-6" />
     </div>

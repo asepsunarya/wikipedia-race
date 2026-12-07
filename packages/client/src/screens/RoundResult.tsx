@@ -2,6 +2,7 @@ import { articleUrl } from '@wiki-sprint/shared';
 import type { ClientView, PlayerId, RoundOutcome } from '@wiki-sprint/shared';
 import { playerName } from '../components/Board';
 import { PresenterChoice } from '../components/PresenterChoice';
+import { formatClock } from '../state/clock';
 import { useSession } from '../state/store';
 import { t } from '../text/id';
 import { StandingsTable } from './FinalResult';
@@ -49,6 +50,52 @@ function PointsTable({ outcome, view }: { outcome: RoundOutcome; view: ClientVie
         })}
       </tbody>
     </table>
+  );
+}
+
+/** The cooperative round: who arrived and in how many steps; there are no places or points. */
+function ArrivalTable({ outcome, view }: { outcome: RoundOutcome; view: ClientView }) {
+  return (
+    <table className="ruled">
+      <thead>
+        <tr>
+          <th scope="col">{t.result.player}</th>
+          <th scope="col" className="pr-4 text-right">
+            {t.result.steps}
+          </th>
+          <th scope="col">{t.result.status}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {finishOrder(outcome).map((id) => {
+          const arrived = outcome.arrivals.includes(id);
+          return (
+            <tr key={id}>
+              <td className="w-full font-medium break-all">{playerName(view.players, id)}</td>
+              <td className="num pr-4 text-right">{outcome.routes[id]?.steps ?? 0}</td>
+              <td className={`whitespace-nowrap ${arrived ? 'font-medium text-go' : 'text-muted'}`}>
+                {arrived ? t.board.arrived : t.result.notArrived}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+/** "Berhasil" or "Belum berhasil", with the time that was left. */
+function Verdict({ outcome }: { outcome: RoundOutcome }) {
+  const success = outcome.success === true;
+  return (
+    <p className="mt-4 flex flex-wrap items-baseline gap-x-6 gap-y-1" data-testid="verdict">
+      <span className={`text-2xl font-semibold ${success ? 'text-go' : 'text-stop'}`}>
+        {success ? t.result.success : t.result.failure}
+      </span>
+      <span className="text-muted">
+        {t.result.timeLeft} <span className="num text-ink">{formatClock(outcome.timeLeftMs)}</span>
+      </span>
+    </p>
   );
 }
 
@@ -105,6 +152,7 @@ export function RoundResult({ view }: { view: ClientView }) {
   const outcome = view.outcomes.at(-1);
   if (outcome === undefined) return null;
   const standings = view.session?.mode === 'balapan' ? view.session.standings : [];
+  const cooperative = outcome.mode === 'tim-lawan-waktu';
   // On the big screen the host moves the session on from the top, without scrolling.
   const presenting = view.you.role === 'presenter';
   return (
@@ -122,6 +170,7 @@ export function RoundResult({ view }: { view: ClientView }) {
             </span>
             <span className="target-sign">{outcome.pair.target}</span>
           </p>
+          {cooperative && <Verdict outcome={outcome} />}
         </div>
         {presenting && <HostActions view={view} />}
       </div>
@@ -132,14 +181,20 @@ export function RoundResult({ view }: { view: ClientView }) {
       )}
       <div className="mt-10 grid gap-x-8 gap-y-12 lg:grid-cols-12">
         <div className="flex flex-col gap-12 lg:col-span-7">
-          <PointsTable outcome={outcome} view={view} />
+          {cooperative ? (
+            <ArrivalTable outcome={outcome} view={view} />
+          ) : (
+            <PointsTable outcome={outcome} view={view} />
+          )}
           <Routes outcome={outcome} view={view} />
         </div>
         <div className="flex flex-col gap-10 lg:col-span-5">
-          <section aria-label={t.result.standingsHeading}>
-            <h2 className="label mb-3">{t.result.standingsHeading}</h2>
-            <StandingsTable rows={standings} players={view.players} />
-          </section>
+          {!cooperative && (
+            <section aria-label={t.result.standingsHeading}>
+              <h2 className="label mb-3">{t.result.standingsHeading}</h2>
+              <StandingsTable rows={standings} players={view.players} />
+            </section>
+          )}
           <PresenterChoice view={view} />
           {view.you.isHost && <SettingsPanel view={view} />}
           {!presenting && <HostActions view={view} />}
