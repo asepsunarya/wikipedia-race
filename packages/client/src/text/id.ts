@@ -1,4 +1,5 @@
-import type { AckReason, Difficulty, Mode, RejectReason } from '@wiki-sprint/shared';
+import type { Difficulty, Mode, RejectReason } from '@wiki-sprint/shared';
+import type { FailureReason } from '../state/connection';
 
 export const t = {
   wordmark: 'WIKI SPRINT',
@@ -23,6 +24,10 @@ export const t = {
     ],
   },
   connecting: 'Menyambung ke ruang…',
+  connection: {
+    reconnecting: 'Menyambung ulang…',
+    unreachable: 'Server belum bisa dihubungi. Mencoba lagi…',
+  },
   replaced: {
     title: 'Sesi ini dibuka di tab lain',
     body: 'Ruangmu sekarang dipakai di tab atau perangkat lain. Lanjutkan di sini kalau mau pindah lagi.',
@@ -81,15 +86,18 @@ export const t = {
     seatGone: 'Kamu sudah tidak tercatat di ruang itu. Masuk lagi dengan nama dan kode ruang.',
     badName: 'Isi nama panggilan, 1–16 karakter.',
     badCode: 'Kode ruang terdiri dari 4 huruf atau angka.',
+    offline: 'Koneksi ke server terputus. Tunggu tersambung lagi, lalu coba sekali lagi.',
     copyFailed: 'Tautan tidak bisa disalin otomatis. Salin dari teks di atas.',
     generic: 'Permintaan gagal. Coba lagi sebentar lagi.',
   },
 };
 
-export function noticeText(reason: AckReason): string {
+export function noticeText(reason: FailureReason): string {
   switch (reason) {
     case 'room-not-found':
       return t.notice.roomNotFound;
+    case 'offline':
+      return t.notice.offline;
     case 'room-full':
       return t.notice.roomFull;
     case 'unknown-player':

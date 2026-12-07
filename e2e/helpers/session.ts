@@ -12,6 +12,11 @@ export async function newPlayerPage(
   return context.newPage();
 }
 
+/** Waits until the home form can send, which needs a live connection. */
+export async function waitUntilOnline(page: Page): Promise<void> {
+  await expect(page.getByRole('button', { name: t.home.create })).toBeEnabled();
+}
+
 async function waitForLobby(page: Page): Promise<void> {
   await expect(page.getByTestId('room-code')).toBeVisible();
 }
@@ -32,6 +37,7 @@ export async function createRoom(
 export async function joinRoom(page: Page, inviteUrl: string, name: string): Promise<void> {
   await page.goto(inviteUrl);
   await page.getByLabel(t.home.nameLabel).fill(name);
+  await waitUntilOnline(page);
   await page.keyboard.press('Enter');
   await waitForLobby(page);
 }

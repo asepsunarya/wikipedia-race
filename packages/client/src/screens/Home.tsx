@@ -60,6 +60,7 @@ export function Home() {
   const notice = useSession((s) => s.notice);
   const createRoom = useSession((s) => s.createRoom);
   const joinRoom = useSession((s) => s.joinRoom);
+  const online = useSession((s) => s.online);
   const [name, setName] = useState(loadName);
   const [code, setCode] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
@@ -128,7 +129,7 @@ export function Home() {
               <button
                 type="submit"
                 className="btn btn-primary mt-6 w-full sm:w-auto"
-                disabled={pending}
+                disabled={pending || !online}
               >
                 {t.home.join}
               </button>
@@ -141,7 +142,7 @@ export function Home() {
                 type="button"
                 className="btn btn-secondary mt-4 w-full sm:w-auto"
                 onClick={create}
-                disabled={pending}
+                disabled={pending || !online}
               >
                 {t.home.create}
               </button>
@@ -159,7 +160,7 @@ export function Home() {
                 type="button"
                 className="btn btn-primary mt-4 w-full sm:w-auto"
                 onClick={create}
-                disabled={pending}
+                disabled={pending || !online}
               >
                 {t.home.create}
               </button>
@@ -185,7 +186,7 @@ export function Home() {
                     aria-describedby="room-code-hint"
                     aria-invalid={problem === t.notice.badCode}
                   />
-                  <button type="submit" className="btn btn-secondary" disabled={pending}>
+                  <button type="submit" className="btn btn-secondary" disabled={pending || !online}>
                     {t.home.join}
                   </button>
                 </div>

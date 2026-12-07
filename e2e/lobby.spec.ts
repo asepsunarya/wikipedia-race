@@ -6,6 +6,7 @@ import {
   threeInLobby,
   twoPlayers,
   twoPlayersInLobby,
+  waitUntilOnline,
 } from './helpers/session';
 
 test.afterEach(async ({ browser, context }) => {
@@ -21,6 +22,7 @@ test('host creates a room; a guest joins from the invite link in two actions', a
   expect(inviteUrl).toBe(`http://127.0.0.1:4173/play/sprint-wiki/?room=${code}`);
   await guest.goto(inviteUrl);
   await guest.getByLabel(t.home.nameLabel).fill('Bimo');
+  await waitUntilOnline(guest);
   await guest.keyboard.press('Enter');
   for (const page of [host, guest])
     await expect(page.getByTestId('player')).toContainText(['Rani', 'Bimo']);
@@ -35,6 +37,7 @@ test('joining by typing the code works in lower case with spaces', async ({ brow
   await guest.goto('./');
   await guest.getByLabel(t.home.nameLabel).fill('Bimo');
   await guest.getByLabel(t.home.codeLabel).fill(` ${code.toLowerCase()} `);
+  await waitUntilOnline(guest);
   await guest.keyboard.press('Enter');
   await expect(guest.getByTestId('room-code')).toHaveText(code);
   await expect(guest.getByTestId('player')).toContainText(['Rani', 'Bimo']);
@@ -46,6 +49,7 @@ test('an invite link for a room that is gone explains itself and offers a new ro
 }) => {
   await page.goto('?room=ZZZZ');
   await page.getByLabel(t.home.nameLabel).fill('Sari');
+  await waitUntilOnline(page);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('alert')).toHaveText(t.notice.roomNotFound);
   await expect(page.getByRole('button', { name: t.home.create })).toBeVisible();
@@ -134,4 +138,23 @@ test('a stale tab for the same player is told the session moved', async ({ brows
   await second.reload();
   await expect(second.getByTestId('room-code')).toBeVisible();
   await expect(host.getByText(t.replaced.title)).toBeVisible();
+});
+
+test('a lost connection shows a banner, refuses actions at once and recovers', async ({
+  browser,
+}) => {
+  const [host, guest] = await twoPlayersInLobby(browser);
+  const bimoRow = (page: typeof host) => page.getByTestId('player').filter({ hasText: 'Bimo' });
+  await guest.context().setOffline(true);
+  await expect(guest.getByTestId('connection-banner')).toHaveText(t.connection.reconnecting);
+  await bimoRow(guest).getByRole('button', { name: t.lobby.watch }).click();
+  await expect(guest.getByRole('alert')).toHaveText(t.notice.offline);
+  await guest.context().setOffline(false);
+  await expect(guest.getByTestId('connection-banner')).toHaveCount(0);
+  for (const page of [host, guest]) {
+    await expect(page.getByTestId('player')).toHaveCount(2);
+    await expect(page.getByTestId('player')).toContainText(['Rani', 'Bimo']);
+    await expect(bimoRow(page)).not.toContainText(t.lobby.disconnectedTag);
+    await expect(bimoRow(page)).not.toContainText(t.lobby.watchingTag);
+  }
 });

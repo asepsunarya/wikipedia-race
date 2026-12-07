@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { Ack, ClientMessageName, ClientView, JoinAck } from '@wiki-sprint/shared';
 import { noticeText } from '../text/id';
 import { request } from './connection';
-import type { GameSocket } from './connection';
+import type { ClientAck, ClientJoinAck, GameSocket } from './connection';
 import { clearCredentials, loadCredentials, saveCredentials, saveName } from './identity';
 import { inviteUrl, roomFromLocation } from './invite';
 
@@ -10,6 +10,10 @@ export type SessionStatus = 'home' | 'connecting' | 'in-room' | 'replaced';
 
 export type SessionStore = {
   status: SessionStatus;
+  /** The socket is connected to the server. */
+  online: boolean;
+  /** A connection attempt failed since the socket was last connected. */
+  unreachable: boolean;
   notice: string | null;
   apiContact: string;
   view: ClientView | null;
@@ -18,7 +22,7 @@ export type SessionStore = {
   invite: string | null;
   createRoom(name: string): Promise<void>;
   joinRoom(code: string, name: string): Promise<void>;
-  send(name: ClientMessageName, payload: unknown): Promise<Ack>;
+  send(name: ClientMessageName, payload: unknown): Promise<ClientAck>;
   resume(): Promise<void>;
   forgetInvite(): void;
 };
@@ -37,7 +41,7 @@ function showUrl(search: string): void {
 }
 
 export const useSession = create<SessionStore>()((set, get) => {
-  async function enter(ack: JoinAck, name: string): Promise<void> {
+  async function enter(ack: ClientJoinAck, name: string): Promise<void> {
     if (!ack.ok) {
       set({ notice: noticeText(ack.reason) });
       if (ack.reason === 'room-not-found') get().forgetInvite();
@@ -51,6 +55,8 @@ export const useSession = create<SessionStore>()((set, get) => {
 
   return {
     status: 'home',
+    online: false,
+    unreachable: false,
     notice: null,
     apiContact: DEFAULT_API_CONTACT,
     view: null,
@@ -82,7 +88,7 @@ export const useSession = create<SessionStore>()((set, get) => {
       }
       if (get().status !== 'in-room') set({ status: 'connecting' });
       const ack = await request<Ack>(activeSocket(), 'room:resume', credentials);
-      if (ack.ok) return;
+      if (ack.ok || ack.reason === 'offline') return;
       clearCredentials();
       set({
         status: 'home',
@@ -118,7 +124,10 @@ export function startSession(gameSocket: GameSocket): void {
   );
   gameSocket.on('replaced', () => useSession.setState({ status: 'replaced' }));
   gameSocket.on('connect', () => {
+    useSession.setState({ online: true, unreachable: false });
     if (useSession.getState().status !== 'replaced' && loadCredentials() !== null)
       void useSession.getState().resume();
   });
+  gameSocket.on('disconnect', () => useSession.setState({ online: false }));
+  gameSocket.on('connect_error', () => useSession.setState({ online: false, unreachable: true }));
 }

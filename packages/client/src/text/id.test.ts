@@ -12,4 +12,8 @@ describe('notices', () => {
     expect(noticeText('unknown-player')).toBe(t.notice.seatGone);
     expect(noticeText('not-in-room')).toBe(t.notice.seatGone);
   });
+
+  it('explains a request that could not reach the server', () => {
+    expect(noticeText('offline')).toBe(t.notice.offline);
+  });
 });

@@ -20,6 +20,20 @@ function Header({ code }: { code: string | null }) {
   );
 }
 
+function ConnectionBanner() {
+  const online = useSession((s) => s.online);
+  const unreachable = useSession((s) => s.unreachable);
+  const status = useSession((s) => s.status);
+  if (online || (status !== 'in-room' && !unreachable)) return null;
+  return (
+    <div className="bg-signal text-ink" role="status" data-testid="connection-banner">
+      <p className="shell py-2 text-sm font-medium">
+        {unreachable ? t.connection.unreachable : t.connection.reconnecting}
+      </p>
+    </div>
+  );
+}
+
 function Message({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="max-w-xl py-10" role="status">
@@ -48,6 +62,7 @@ export function App() {
   return (
     <div className="flex min-h-dvh flex-col">
       <Header code={inRoom && view.phase !== 'lobby' ? view.code : null} />
+      <ConnectionBanner />
       <main className="shell flex-1 pb-16">
         {status === 'home' && <Home />}
         {status === 'connecting' && <Message title={t.connecting} />}

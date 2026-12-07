@@ -1,7 +1,17 @@
 import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
-import type { ClientMessageName, ServerEvents } from '@wiki-sprint/shared';
+import type { Ack, AckReason, ClientMessageName, JoinAck, ServerEvents } from '@wiki-sprint/shared';
 import { socketPath } from './invite';
+
+export const ACK_TIMEOUT_MS = 8_000;
+
+/** A failure seen only by the client: the server could not be reached in time. */
+export type Offline = { ok: false; reason: 'offline' };
+export type FailureReason = AckReason | Offline['reason'];
+export type ClientAck = Ack | Offline;
+export type ClientJoinAck = JoinAck | Offline;
+
+const OFFLINE: Offline = { ok: false, reason: 'offline' };
 
 type ClientEvents = Record<
   ClientMessageName,
@@ -14,10 +24,16 @@ export function openSocket(baseUri: string): GameSocket {
   return io({ path: socketPath(baseUri) });
 }
 
-export async function request<Reply>(
+/** Sends one message and waits for its ack; never queues a message while disconnected. */
+export async function request<Reply extends Ack | JoinAck>(
   socket: GameSocket,
   name: ClientMessageName,
   payload: unknown,
-): Promise<Reply> {
-  return (await socket.emitWithAck(name, payload)) as Reply;
+): Promise<Reply | Offline> {
+  if (!socket.connected) return OFFLINE;
+  try {
+    return (await socket.timeout(ACK_TIMEOUT_MS).emitWithAck(name, payload)) as Reply;
+  } catch {
+    return OFFLINE;
+  }
 }
