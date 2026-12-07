@@ -11,6 +11,7 @@ import { t } from '../text/id';
 import { PresenterBoard } from './PresenterBoard';
 import { PresenterLobby } from './PresenterLobby';
 import { PresenterNotice } from './PresenterNotice';
+import { RouteReplay } from './RouteReplay';
 
 function phaseLine(view: ClientView): string {
   switch (view.phase) {
@@ -202,6 +203,19 @@ function PresenterRelay({
   );
 }
 
+/** The round result as everyone sees it, with the replay of the routes above it. */
+function PresenterRoundResult({ view }: { view: ClientView }) {
+  const outcome = view.outcomes.at(-1);
+  return (
+    <>
+      {outcome !== undefined && (
+        <RouteReplay key={outcome.index} outcome={outcome} players={view.players} />
+      )}
+      <RoundResult view={view} />
+    </>
+  );
+}
+
 function Stage({ view }: { view: ClientView }) {
   switch (view.phase) {
     case 'lobby':
@@ -220,7 +234,7 @@ function Stage({ view }: { view: ClientView }) {
         );
       return view.round && <PresenterPlaying view={view} round={view.round} />;
     case 'round-result':
-      return <RoundResult view={view} />;
+      return <PresenterRoundResult view={view} />;
     case 'final':
       return <FinalResult view={view} />;
   }

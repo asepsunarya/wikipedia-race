@@ -1,5 +1,6 @@
 import { t } from '../packages/client/src/text/id';
-import { waitForPhase, walkTo } from './helpers/play';
+import { LINKS } from './fixtures/wiki';
+import { articleLink, waitForPhase, walkTo } from './helpers/play';
 import { expectAtLeast, expectNoSideScroll } from './helpers/screen';
 import { createRoom, newPlayerPage, seatPlayers, threeInLobby } from './helpers/session';
 import { expect, test } from './helpers/test';
@@ -221,4 +222,40 @@ test('the host on the presenter marks players as watching in the lobby and betwe
   await waitForPhase(rani!, 'playing');
   await expect(rani!.getByText(t.play.watchingTitle)).toBeVisible();
   await expect(bimo!.getByTestId('article-title')).toBeVisible();
+});
+
+test('the presenter replays the routes of a finished round', async ({ browser }) => {
+  test.slow();
+  const {
+    pages: [screen, rani, bimo],
+  } = await threeInLobby(browser, ['Layar', 'Rani', 'Bimo']);
+  await screen!.getByLabel(t.lobby.presenterMode).check();
+  await screen!.getByRole('button', { name: t.lobby.start }).click();
+  await waitForPhase(bimo!, 'playing');
+  const target = await screen!.getByTestId('presenter-target').innerText();
+  await expect(bimo!.getByTestId('article-title')).toBeVisible();
+  const start = await bimo!.getByTestId('article-title').innerText();
+  // Bimo takes one step that does not reach the target; Rani walks all the way.
+  const detour = LINKS[start]!.find((title) => title !== target)!;
+  await articleLink(bimo!, detour).click();
+  await expect(bimo!.getByTestId('article-title')).toHaveText(detour);
+  await walkTo(rani!, target);
+  await screen!.getByRole('button', { name: t.play.endRound }).click();
+  await waitForPhase(screen!, 'round-result');
+
+  const replay = screen!.getByRole('region', { name: t.replay.heading });
+  await expect(replay).toBeVisible();
+  await expect(replay.getByRole('button', { name: t.replay.restart })).toBeVisible();
+  await replay.getByRole('button', { name: t.replay.skip }).click();
+  await expect(replay.getByTestId('replay-target')).toHaveText(target);
+  await expect(replay.getByTestId('replay-lane').filter({ hasText: 'Rani' })).toContainText(
+    t.board.arrived,
+  );
+  await expect(replay.getByTestId('replay-lane').filter({ hasText: 'Bimo' })).toContainText(
+    t.result.notArrived,
+  );
+  await expectAtLeast(screen!, 'replay-chip', 28);
+  await expectAtLeast(screen!, 'replay-target', 28);
+  await expect(screen!.getByRole('button', { name: t.result.next })).toBeInViewport();
+  await expectNoSideScroll(screen!);
 });
