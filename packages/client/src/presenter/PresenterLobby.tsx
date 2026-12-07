@@ -21,27 +21,34 @@ export function PresenterLobby({ view }: { view: ClientView }) {
         {t.lobby.roomLabel} {view.code}
       </h1>
       <PresenterNotice className="p-wide" />
-      <section className="p-join" aria-labelledby="presenter-room">
-        <div className="p-qr">
-          <QrCode url={link} size={320} />
+      {/* Joining and starting share the first column, so Mulai stays in view in a full room. */}
+      <div className="p-left">
+        <section className="p-join" aria-labelledby="presenter-room">
+          <div className="p-qr">
+            <QrCode url={link} size={320} />
+          </div>
+          <div>
+            <h2 id="presenter-room" className="label">
+              {t.lobby.roomLabel}
+            </h2>
+            <p className="num p-code" data-testid="presenter-code">
+              {view.code}
+            </p>
+            <p className="p-hint">{t.presenter.joinHint}</p>
+          </div>
+          <div className="p-invite">
+            <p className="label">{t.lobby.inviteLabel}</p>
+            <p className="num p-link" data-testid="invite-url">
+              {link}
+            </p>
+            <CopyLink link={link} />
+          </div>
+        </section>
+        <div className="p-controls">
+          <PresenterChoice view={view} />
+          <StartPanel view={view} />
         </div>
-        <div>
-          <h2 id="presenter-room" className="label">
-            {t.lobby.roomLabel}
-          </h2>
-          <p className="num p-code" data-testid="presenter-code">
-            {view.code}
-          </p>
-          <p className="p-hint">{t.presenter.joinHint}</p>
-        </div>
-        <div className="p-invite">
-          <p className="label">{t.lobby.inviteLabel}</p>
-          <p className="num p-link" data-testid="invite-url">
-            {link}
-          </p>
-          <CopyLink link={link} />
-        </div>
-      </section>
+      </div>
       <section aria-labelledby="presenter-players">
         <div className="p-list-head">
           <h2 id="presenter-players" className="label">
@@ -72,10 +79,6 @@ export function PresenterLobby({ view }: { view: ClientView }) {
           </ul>
         )}
       </section>
-      <div className="p-controls">
-        <PresenterChoice view={view} />
-        <StartPanel view={view} />
-      </div>
       <div className="p-settings">
         <SettingsPanel view={view} />
       </div>

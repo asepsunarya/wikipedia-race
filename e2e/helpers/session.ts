@@ -74,3 +74,18 @@ export async function threeInLobby(
   await expectPlayers(pages, names);
   return { pages, code, inviteUrl };
 }
+
+/** Opens a page per name and joins each to the room, one after the other. */
+export async function seatPlayers(
+  browser: Browser,
+  inviteUrl: string,
+  names: string[],
+): Promise<Page[]> {
+  const pages: Page[] = [];
+  for (const name of names) {
+    const page = await newPlayerPage(browser);
+    await joinRoom(page, inviteUrl, name);
+    pages.push(page);
+  }
+  return pages;
+}

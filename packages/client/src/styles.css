@@ -1192,9 +1192,14 @@
   }
 
   .p-wide,
-  .p-controls,
   .p-settings {
     grid-column: 1 / -1;
+  }
+
+  .p-left {
+    display: grid;
+    align-content: start;
+    gap: clamp(20px, 2.2vw, 48px);
   }
 
   .p-join {
@@ -1266,13 +1271,19 @@
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 24px 48px;
+    gap: 16px clamp(24px, 2.5vw, 48px);
     padding-top: clamp(16px, 1.6vw, 32px);
     border-top: 1px solid var(--color-ink);
   }
 
+  /* The device choice and Mulai share one row; a reason for a blocked start wraps beside Mulai. */
   .p-controls .presenter-choice {
-    flex: 0 1 480px;
+    flex: 0 1 clamp(280px, 26vw, 560px);
+  }
+
+  .p-controls > :last-child {
+    flex: 1 1 0;
+    min-width: min(100%, 200px);
   }
 
   .presenter .segment {
@@ -1488,6 +1499,12 @@
     font-size: clamp(14px, 1.4vw, 28px);
   }
 
+  /* Team lists keep one column on the big screen: the names grow with the screen, not the box. */
+  .presenter .team-grid:has(.team-player-name) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(12px, 1.25vw, 24px);
+  }
+
   .presenter .team-row {
     min-height: var(--p-row);
   }
@@ -1517,5 +1534,16 @@
 
   .presenter .team-cell .team-label {
     font-size: inherit;
+  }
+
+  /* The round result's heading row and host actions, kept at the top while the page scrolls. */
+  .p-result-head {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    margin-inline: calc(-1 * var(--p-gutter));
+    padding: clamp(8px, 1vw, 16px) var(--p-gutter);
+    border-bottom: 1px solid var(--color-line);
+    background: var(--color-paper);
   }
 }

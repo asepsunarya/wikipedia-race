@@ -157,7 +157,7 @@ export function Board({
             ) : (
               <tbody key={group.team} data-testid={`board-team-${group.team}`}>
                 <tr className="board-team-head">
-                  <th scope="colgroup" colSpan={3}>
+                  <th scope="rowgroup" colSpan={3}>
                     <TeamHead team={group.team} aside={arrivedText(group.rows)} />
                   </th>
                 </tr>

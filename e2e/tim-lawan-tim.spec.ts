@@ -2,7 +2,13 @@ import type { TeamId } from '@wiki-sprint/shared';
 import { LINKS, pathBetween } from './fixtures/wiki';
 import { t } from '../packages/client/src/text/id';
 import { articleLink, waitForPhase, walkTo } from './helpers/play';
-import { threeInLobby, twoPlayersInLobby } from './helpers/session';
+import {
+  createRoom,
+  newPlayerPage,
+  seatPlayers,
+  threeInLobby,
+  twoPlayersInLobby,
+} from './helpers/session';
 import { expect, test } from './helpers/test';
 import type { Page } from './helpers/test';
 
@@ -27,6 +33,12 @@ async function teamOf(page: Page, name: string): Promise<TeamId> {
 async function expectInTeam(page: Page, name: string, team: TeamId): Promise<void> {
   await expect(memberNamed(page.getByTestId(`team-${team}`), name)).toHaveCount(1);
   await expect(memberNamed(page.getByTestId(`team-${other(team)}`), name)).toHaveCount(0);
+}
+
+async function sideScroll(page: Page): Promise<number> {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
 }
 
 function boardRow(page: Page, name: string) {
@@ -136,7 +148,23 @@ test('host moves a player between rounds', async ({ browser }) => {
     await expectInTeam(host!, name, want);
   }
   await host!.getByRole('button', { name: t.lobby.start }).click();
-  await waitForPhase(host!, 'playing');
+
+  // Round 1: Rani sees her team-mate Sari's article, then her route; Bimo sees neither.
+  const round = await startRound([host!, bimo!, sari!]);
+  const path = pathBetween(round.start, round.target);
+  await articleLink(sari!, path[0]!).click();
+  await expect(boardRow(host!, 'Sari').getByTestId('board-article')).toHaveText(path[0]!);
+  await expect(boardRow(bimo!, 'Sari').getByTestId('board-steps')).toHaveText('1');
+  await expect(boardRow(bimo!, 'Sari').getByTestId('board-article')).toHaveCount(0);
+  await expect(bimo!.getByTestId('board')).not.toContainText(path[0]!);
+  await walkTo(sari!, round.target);
+  await expect(sari!.getByTestId('arrived')).toBeVisible();
+  await expect(
+    boardRow(host!, 'Sari').getByTestId('board-article').getByRole('listitem'),
+  ).toHaveText([round.start, ...path]);
+  await expect(boardRow(bimo!, 'Sari')).toContainText(t.board.arrived);
+  await expect(boardRow(bimo!, 'Sari').getByTestId('board-article')).toHaveCount(0);
+  await expect(bimo!.getByTestId('board')).not.toContainText(path[0]!);
   await host!.getByRole('button', { name: t.play.endRound }).click();
   await waitForPhase(host!, 'round-result');
 
@@ -215,8 +243,65 @@ test('the presenter shows both teams and the board per team, never an article', 
   await expect(screen!.getByTestId('board-article')).toHaveCount(0);
   await expect(screen!.locator('body')).not.toContainText(away);
   await expect(screen!.getByTestId('article')).toHaveCount(0);
-  const overflow = await screen!.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
+  expect(await sideScroll(screen!)).toBeLessThanOrEqual(0);
+
+  // Round result: the host's actions are in view, and the host moves players from here.
+  await screen!.getByRole('button', { name: t.play.endRound }).click();
+  await waitForPhase(screen!, 'round-result');
+  const next = screen!.getByRole('button', { name: t.result.next });
+  const finish = screen!.getByRole('button', { name: t.result.finish });
+  await expect(next).toBeInViewport();
+  await expect(finish).toBeInViewport();
+  const [raniNow, bimoNow] = [other(raniTeam), raniTeam];
+  await screen!
+    .getByRole('button', { name: t.teams.moveLabel('Bimo', t.teams.names[raniNow]) })
+    .click();
+  await expect(next).toBeDisabled();
+  await expect(screen!.locator('#next-blocked')).toHaveText(t.lobby.blocked['team-empty']!);
+  await expect(finish).toBeEnabled();
+  // The heading row with the actions stays in view however far the host scrolls.
+  await screen!.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  for (const control of [next, screen!.locator('#next-blocked'), finish])
+    await expect(control).toBeInViewport({ ratio: 1 });
+  await screen!
+    .getByRole('button', { name: t.teams.moveLabel('Rani', t.teams.names[bimoNow]) })
+    .click();
+  await expect(next).toBeEnabled();
+  await next.click();
+  await waitForPhase(rani!, 'intro');
+  await expectInTeam(rani!, 'Rani', bimoNow);
+  await expectInTeam(rani!, 'Bimo', raniNow);
+});
+
+test('the presenter lobby keeps Mulai in view with eight players in two teams', async ({
+  browser,
+}) => {
+  const screen = await newPlayerPage(browser);
+  await screen.setViewportSize({ width: 1280, height: 720 });
+  const { inviteUrl } = await createRoom(screen, 'Layar');
+  await chooseMode(screen);
+  await screen.getByLabel(t.lobby.presenterMode).check();
+  await seatPlayers(browser, inviteUrl, [
+    'Rani',
+    'Bimo',
+    'Sari',
+    'Dodi',
+    'Yuli',
+    'Agus',
+    'Wati',
+    'Hana',
+  ]);
+  await expect(screen.getByTestId('player-count')).toHaveText('8/8');
+  await expect(screen.getByTestId('team-player')).toHaveCount(8);
+  await expect(screen.getByRole('button', { name: t.lobby.start })).toBeInViewport();
+  const names = await screen
+    .getByTestId('team-player-name')
+    .evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)));
+  for (const size of names) expect(size).toBeGreaterThanOrEqual(28);
+  expect((await screen.getByTestId('qr').boundingBox())!.width).toBeGreaterThanOrEqual(280);
+  const code = await screen
+    .getByTestId('presenter-code')
+    .evaluate((el) => getComputedStyle(el).fontSize);
+  expect(parseFloat(code)).toBeGreaterThanOrEqual(96);
+  expect(await sideScroll(screen)).toBeLessThanOrEqual(0);
 });

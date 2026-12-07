@@ -256,24 +256,25 @@ export function RoundResult({ view }: { view: ClientView }) {
   const presenting = view.you.role === 'presenter';
   return (
     <div className="shell pt-8 md:pt-12">
-      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-6">
-        <div>
-          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <h1 className="text-3xl font-semibold">{t.result.heading(outcome.index + 1)}</h1>
-            <p className="text-muted">{endedBy}</p>
-          </div>
-          <p className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="font-medium">{outcome.pair.start}</span>
-            <span aria-hidden="true" className="text-muted">
-              →
-            </span>
-            <span className="target-sign">{outcome.pair.target}</span>
-          </p>
-          {cooperative && <Verdict outcome={outcome} />}
-          {outcome.winner !== null && <TeamVerdict winner={outcome.winner} />}
+      {/* On the big screen the heading row with the host's actions stays put while the page scrolls. */}
+      <div
+        className={`flex flex-wrap items-center justify-between gap-x-8 gap-y-4${presenting ? ' p-result-head' : ''}`}
+      >
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h1 className="text-3xl font-semibold">{t.result.heading(outcome.index + 1)}</h1>
+          <p className="text-muted">{endedBy}</p>
         </div>
         {presenting && <HostActions view={view} />}
       </div>
+      <p className="mt-3 flex flex-wrap items-center gap-2">
+        <span className="font-medium">{outcome.pair.start}</span>
+        <span aria-hidden="true" className="text-muted">
+          →
+        </span>
+        <span className="target-sign">{outcome.pair.target}</span>
+      </p>
+      {cooperative && <Verdict outcome={outcome} />}
+      {outcome.winner !== null && <TeamVerdict winner={outcome.winner} />}
       {notice !== null && (
         <p role="alert" className="notice mt-6">
           {notice}

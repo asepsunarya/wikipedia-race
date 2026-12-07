@@ -1,6 +1,6 @@
 import { t } from '../packages/client/src/text/id';
 import { waitForPhase, walkTo } from './helpers/play';
-import { threeInLobby } from './helpers/session';
+import { createRoom, newPlayerPage, seatPlayers, threeInLobby } from './helpers/session';
 import { expect, test } from './helpers/test';
 import type { Page } from './helpers/test';
 
@@ -141,4 +141,28 @@ test('players also get the QR code in the lobby', async ({ browser }) => {
   await expect(guest!.getByTestId('qr')).toBeVisible();
   await expect(guest!.getByTestId('qr')).toHaveAttribute('data-invite-url', inviteUrl);
   await expect(guest!.getByTestId('invite-url')).toHaveText(inviteUrl);
+});
+
+test('Mulai stays in view on the presenter lobby with eight players seated', async ({
+  browser,
+}) => {
+  const screen = await newPlayerPage(browser);
+  await screen.setViewportSize({ width: 1280, height: 720 });
+  const { inviteUrl } = await createRoom(screen, 'Layar');
+  await screen.getByLabel(t.lobby.presenterMode).check();
+  await seatPlayers(browser, inviteUrl, [
+    'Rani',
+    'Bimo',
+    'Sari',
+    'Dodi',
+    'Yuli',
+    'Agus',
+    'Wati',
+    'Hana',
+  ]);
+  await expect(screen.getByTestId('player-count')).toHaveText('8/8');
+  await expect(screen.getByRole('button', { name: t.lobby.start })).toBeInViewport();
+  await expectAtLeast(screen, 'presenter-code', 96);
+  await expectAtLeast(screen, 'presenter-name', 28);
+  await expectNoSideScroll(screen);
 });
