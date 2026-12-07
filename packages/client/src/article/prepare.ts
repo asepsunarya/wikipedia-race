@@ -37,6 +37,45 @@ const WIKIMEDIA_DOMAIN = '.wikimedia.org';
 const WIKIMEDIA_ROOT_HOST = 'wikimedia.org';
 const DESCRIPTOR = /^\d+(\.\d+)?[wx]$/;
 
+const KEEP_EVEN_IF_EMPTY = 'img, table, hr';
+
+/** True when an inline style hides the element: `display: none` or `visibility: hidden`. */
+function hiddenByStyle(style: string): boolean {
+  return style.split(';').some((declaration) => {
+    const colon = declaration.indexOf(':');
+    if (colon === -1) return false;
+    const property = declaration.slice(0, colon).trim().toLowerCase();
+    const value = declaration
+      .slice(colon + 1)
+      .replace(/!\s*important\s*$/i, '')
+      .trim()
+      .toLowerCase();
+    return (
+      (property === 'display' && value === 'none') ||
+      (property === 'visibility' && value === 'hidden')
+    );
+  });
+}
+
+/**
+ * Parses the raw HTML into an inert document and drops what Wikipedia hides
+ * with inline styles, which are stripped later and would otherwise show.
+ */
+function withoutHidden(rawHtml: string): HTMLElement {
+  const body = new DOMParser().parseFromString(rawHtml, 'text/html').body;
+  for (const el of body.querySelectorAll('[style]')) {
+    if (hiddenByStyle(el.getAttribute('style') ?? '')) el.remove();
+  }
+  return body;
+}
+
+/** Removes paragraphs and blocks that show nothing, innermost first. */
+function removeEmptyBlocks(root: HTMLElement): void {
+  for (const el of [...root.querySelectorAll('p, div')].reverse()) {
+    if (el.textContent?.trim() === '' && el.querySelector(KEEP_EVEN_IF_EMPTY) === null) el.remove();
+  }
+}
+
 function imageUrl(raw: string): string | null {
   const value = raw.trim();
   let absolute: string;
@@ -125,7 +164,7 @@ export function prepareArticle(
   currentTitle: string,
   namespaces: readonly string[],
 ): string {
-  const clean = DOMPurify.sanitize(rawHtml, {
+  const clean = DOMPurify.sanitize(withoutHidden(rawHtml), {
     USE_PROFILES: { html: true },
     FORBID_TAGS: FORBIDDEN_TAGS,
     FORBID_ATTR: FORBIDDEN_ATTRS,
@@ -140,6 +179,7 @@ export function prepareArticle(
   for (const el of root.querySelectorAll(HIDDEN_SELECTOR)) el.remove();
   for (const link of root.querySelectorAll('a')) prepareLink(link, currentTitle, namespaces);
   for (const img of root.querySelectorAll('img')) prepareImage(img);
+  removeEmptyBlocks(root);
   for (const table of root.querySelectorAll('table')) {
     if (!table.parentElement?.closest('table')) wrapTable(table);
   }

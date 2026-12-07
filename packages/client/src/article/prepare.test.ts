@@ -93,6 +93,37 @@ describe('prepareArticle', () => {
     ]);
   });
 
+  it('drops content that Wikipedia hides with an inline style, before styles go', () => {
+    for (const hidden of [
+      'display:none',
+      'DISPLAY : none !important',
+      'visibility:hidden',
+      'color:red; display: none',
+    ]) {
+      const doc = html(
+        `<p>awal <span style="${hidden}">rahasia</span><span style="display:inline">tampak</span></p>`,
+      );
+      expect(doc.body.textContent, hidden).not.toContain('rahasia');
+      expect(doc.body.textContent, hidden).toContain('awal tampak');
+    }
+  });
+
+  it('keeps content whose style only looks like hiding', () => {
+    const doc = html(
+      '<p><span style="display:none-ish; content:\'display:none\'">tetap</span></p>',
+    );
+    expect(doc.body.textContent).toContain('tetap');
+  });
+
+  it('removes paragraphs and blocks left empty, but keeps blocks with images', () => {
+    const doc = html(
+      '<div class="mw-parser-output"><p>\n</p><p><span style="display:none">koordinat</span> </p>' +
+        '<div><span></span></div><div><img src="//upload.wikimedia.org/a.png" alt=""></div><p>Isi</p></div>',
+    );
+    const blocks = [...doc.querySelectorAll('.mw-parser-output > *')].map((el) => el.outerHTML);
+    expect(blocks).toEqual([expect.stringContaining('<img'), '<p>Isi</p>']);
+  });
+
   it('wraps tables in a scroll container', () => {
     const doc = html('<table><tr><td>x</td></tr></table>');
     expect(doc.querySelector('div.wiki-scroll > table')).not.toBeNull();
@@ -111,6 +142,10 @@ describe('prepareArticle', () => {
     expect(titles.length).toBeGreaterThan(20);
     expect(titles.every((t) => isArticleTitle(t, namespaces))).toBe(true);
     expect(titles).toContain('Nasi');
+    const empty = [...doc.querySelectorAll('p, div')].filter(
+      (el) => el.textContent?.trim() === '' && el.querySelector('img, table, hr') === null,
+    );
+    expect(empty).toEqual([]);
   });
 
   describe('untrusted markup', () => {
