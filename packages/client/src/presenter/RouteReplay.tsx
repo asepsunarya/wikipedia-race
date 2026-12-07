@@ -1,9 +1,17 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { PlayerView, RoundOutcome } from '@wiki-sprint/shared';
+import type { PlayerId, PlayerView, RoundOutcome } from '@wiki-sprint/shared';
 import { Avatar } from '../components/Avatar';
 import { TeamHead, TeamMarker } from '../components/Team';
 import { t } from '../text/id';
-import { lastTick, laneTags, replayGroups, replaySummary, visibleRoute } from './replay';
+import { JourneyReplay } from './JourneyReplay';
+import {
+  journeyPlayer,
+  lastTick,
+  laneTags,
+  replayGroups,
+  replaySummary,
+  visibleRoute,
+} from './replay';
 import type { LaneTag, ReplayLane } from './replay';
 
 /** How long each step stays before the next one shows. */
@@ -26,7 +34,19 @@ function usePrefersReducedMotion(): boolean {
   return useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion, () => false);
 }
 
-function Lane({ lane, tick, tag }: { lane: ReplayLane; tick: number; tag: LaneTag | undefined }) {
+function Lane({
+  lane,
+  tick,
+  tag,
+  onJourney,
+}: {
+  lane: ReplayLane;
+  tick: number;
+  tag: LaneTag | undefined;
+  /** Opens the journey of the lane's player. */
+  onJourney: (playerId: PlayerId) => void;
+}) {
+  const playerId = journeyPlayer(lane);
   const shown = visibleRoute(lane, tick);
   const done = shown.length === lane.route.length;
   const track = useRef<HTMLOListElement>(null);
@@ -62,6 +82,17 @@ function Lane({ lane, tick, tag }: { lane: ReplayLane; tick: number; tag: LaneTa
             </span>
           )}
         </span>
+        {playerId !== null && (
+          <button
+            type="button"
+            className="btn btn-secondary btn-small replay-journey"
+            aria-label={t.journey.watchOf(lane.name)}
+            data-journey-of={playerId}
+            onClick={() => onJourney(playerId)}
+          >
+            {t.journey.watch}
+          </button>
+        )}
       </div>
       <ol className="replay-track" aria-label={t.replay.routeOf(lane.name)} ref={track}>
         {shown.map((title, index) => {
@@ -92,6 +123,7 @@ function Lane({ lane, tick, tag }: { lane: ReplayLane; tick: number; tag: LaneTa
 /**
  * The round's routes replayed on the big screen, one step for every lane at a time, then the
  * shortest and the most winding route marked. With reduced motion everything shows at once.
+ * A player's lane opens that player's journey, which takes the replay's place until it is closed.
  */
 export function RouteReplay({
   outcome,
@@ -103,24 +135,51 @@ export function RouteReplay({
   const reduced = usePrefersReducedMotion();
   const [tick, setTick] = useState(0);
   const restart = useRef<HTMLButtonElement>(null);
+  const shell = useRef<HTMLDivElement>(null);
+  const [journeyOf, setJourneyOf] = useState<PlayerId | null>(null);
+  const [closed, setClosed] = useState<PlayerId | null>(null);
   const groups = replayGroups(outcome, players);
   const lanes = groups.flatMap((group) => group.lanes);
   const end = lastTick(lanes);
   const shownTick = reduced ? end : Math.min(tick, end);
   const finished = shownTick >= end;
+  const watching = journeyOf !== null;
   useEffect(() => {
-    if (reduced || finished) return;
+    if (reduced || finished || watching) return;
     const timer = window.setInterval(() => setTick((value) => value + 1), REPLAY_TICK_MS);
     return () => window.clearInterval(timer);
-  }, [reduced, finished]);
+  }, [reduced, finished, watching]);
+  // Back from a journey, the keyboard is where it was: on the button that opened it.
+  useEffect(() => {
+    if (closed === null) return;
+    const buttons = shell.current?.querySelectorAll<HTMLElement>('[data-journey-of]') ?? [];
+    [...buttons].find((button) => button.dataset.journeyOf === closed)?.focus();
+  }, [closed]);
   if (groups.length === 0) return null;
+  const traveller = lanes.find((lane) => journeyOf !== null && journeyPlayer(lane) === journeyOf);
+  if (traveller !== undefined && journeyOf !== null)
+    return (
+      <div className="shell p-replay">
+        <JourneyReplay
+          traveller={{ id: journeyOf, name: traveller.name, tone: traveller.tone ?? 0 }}
+          onClose={() => {
+            setJourneyOf(null);
+            setClosed(journeyOf);
+          }}
+        />
+      </div>
+    );
+  const openJourney = (playerId: PlayerId) => {
+    setClosed(null);
+    setJourneyOf(playerId);
+  };
   const tags = finished ? laneTags(lanes) : {};
   const skip = () => {
     setTick(end);
     restart.current?.focus();
   };
   return (
-    <div className="shell p-replay">
+    <div className="shell p-replay" ref={shell}>
       <section className="panel" aria-labelledby="replay-heading" data-testid="replay">
         <h2 id="replay-heading" className="panel-tag">
           {t.replay.heading}
@@ -161,7 +220,13 @@ export function RouteReplay({
               )}
               <ul className="replay-lanes">
                 {group.lanes.map((lane) => (
-                  <Lane key={lane.key} lane={lane} tick={shownTick} tag={tags[lane.key]} />
+                  <Lane
+                    key={lane.key}
+                    lane={lane}
+                    tick={shownTick}
+                    tag={tags[lane.key]}
+                    onJourney={openJourney}
+                  />
                 ))}
               </ul>
             </div>

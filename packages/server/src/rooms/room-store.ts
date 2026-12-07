@@ -2,10 +2,13 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { ROOM_IDLE_MS, ROOM_MAX_AGE_MS, addPlayer, createSession, tick } from '@wiki-sprint/shared';
 import type { PlayerId, Rng, SessionState } from '@wiki-sprint/shared';
 import { generateCode, uniqueName } from './codes.js';
+import { JourneyLog } from './journey.js';
 
 type Room = {
   state: SessionState;
   secrets: Map<PlayerId, string>;
+  /** The most recent round as it can be replayed; goes with the room. */
+  journeys: JourneyLog;
   createdAt: number;
   lastActivityAt: number;
 };
@@ -48,6 +51,7 @@ export class RoomStore {
     this.rooms.set(code, {
       state: createSession(code, { id: playerId, name }, now),
       secrets: new Map([[playerId, secret]]),
+      journeys: new JourneyLog(),
       createdAt: now,
       lastActivityAt: now,
     });
@@ -82,6 +86,10 @@ export class RoomStore {
 
   get(code: string): SessionState | undefined {
     return this.rooms.get(code)?.state;
+  }
+
+  journeys(code: string): JourneyLog | undefined {
+    return this.rooms.get(code)?.journeys;
   }
 
   update(code: string, fn: (s: SessionState) => SessionState): boolean {

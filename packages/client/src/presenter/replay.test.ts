@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { PlayerView, RoundOutcome, RouteRecord, TeamId } from '@wiki-sprint/shared';
 import { t } from '../text/id';
-import { lastTick, laneTags, replayGroups, replaySummary, visibleRoute } from './replay';
+import {
+  journeyPlayer,
+  lastTick,
+  laneTags,
+  replayGroups,
+  replaySummary,
+  visibleRoute,
+} from './replay';
 import type { ReplayLane } from './replay';
 
 const PAIR = { start: 'Alfa', target: 'Zeta' };
@@ -184,6 +191,33 @@ describe('replayGroups', () => {
   it('gives nothing for a relay that never left the start', () => {
     const o = outcome({}, { mode: 'estafet', relayRoute: record(['Alfa']), success: false });
     expect(replayGroups(o, [player('a')])).toEqual([]);
+  });
+});
+
+describe('journeyPlayer', () => {
+  it('is the player of a lane with at least one step', () => {
+    const lanes = lanesOf(outcome({ a: ['Alfa', 'Beta'], b: ['Alfa'] }), [
+      player('a'),
+      player('b'),
+    ]);
+    expect(lanes.map(journeyPlayer)).toEqual(['a', null]);
+  });
+
+  it('is nobody on a relay lane, which is a shared article', () => {
+    const relay = outcome({}, { mode: 'estafet', relayRoute: record(['Alfa', 'Beta']) });
+    expect(lanesOf(relay, [player('a')]).map(journeyPlayer)).toEqual([null]);
+    const teams = outcome(
+      {},
+      {
+        mode: 'tim-lawan-tim',
+        teamRoutes: { a: record(['Alfa', 'Beta']), b: record(['Alfa', 'Gama']) },
+        teams: { a: 'a', b: 'b' },
+      },
+    );
+    expect(lanesOf(teams, [player('a', 'a'), player('b', 'b')]).map(journeyPlayer)).toEqual([
+      null,
+      null,
+    ]);
   });
 });
 

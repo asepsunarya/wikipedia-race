@@ -366,9 +366,39 @@ bersama di proyektor atau TV.
 | Lobi | Kode ruang berukuran besar, kode QR dan tautan undangan, daftar pemain yang sudah masuk, pengaturan |
 | Pembukaan ronde | Artikel awal dan tujuan, kesulitan, hitung mundur |
 | Bermain | Timer, artikel tujuan, papan semua pemain; di Estafet artikel bersama, siapa yang bergiliran, sisa waktu giliran, dan saran; di Estafet antar-tim dua kolom tim, masing-masing dengan judul artikel sekarang (minimal 28 px), rute sejauh ini, siapa yang bergiliran dan sisa waktunya, dan jumlah langkah |
-| Hasil ronde | Hasil menurut mode, rute setiap pemain (di Estafet antar-tim satu jalur per tim), klasemen atau skor tim |
+| Hasil ronde | Hasil menurut mode, rute setiap pemain (di Estafet antar-tim satu jalur per tim), klasemen atau skor tim; atas pilihan host, tayangan ulang perjalanan satu pemain |
 | Hasil akhir | Pemenang atau skor tim |
 
+- **Tayangan ulang perjalanan.** Di hasil ronde, tiap jalur pemain di
+  tayangan ulang rute punya tombol "Tonton perjalanan". Host menekannya dan
+  layar presenter memutar ulang seluruh ronde pemain itu di tempat tayangan
+  ulang rute: tiap artikel yang ia buka tampil, digulir seperti ia
+  menggulirnya, tautan yang ia klik ditandai sebentar, lalu artikel berikutnya
+  terbuka, sampai artikel terakhirnya.
+  - Hanya ada di mode yang memberi tiap pemain artikelnya sendiri: Balapan,
+    Tim Lawan Waktu, dan Tim Lawan Tim (Serentak). Estafet dan Estafet
+    antar-tim tidak berubah. Pemain yang tidak melangkah tidak punya tombol.
+  - Layar menampilkan artikel pemain itu (permukaan baca putih, huruf serif,
+    tautan tidak bisa diklik), avatar dan namanya, "Langkah n dari m", judul
+    yang sudah dilewati, dan tombol "Putar ulang" dan "Tutup". "Tutup" kembali
+    ke tayangan ulang rute.
+  - Lebih cepat dari aslinya: jeda tanpa gerakan dipotong menjadi paling lama
+    0,6 detik, lalu seluruh perjalanan dipercepat (tidak pernah diperlambat)
+    sampai lamanya sekitar 30 detik. Tiap artikel tampil minimal 1,2 detik dan
+    tanda tautan 0,7 detik; kalau jumlah artikelnya membuat waktu minimal itu
+    saja melebihi 30 detik, tayangan berjalan selama waktu minimal itu.
+    Langkah Kembali membuka artikel sebelumnya tanpa tanda. Artikel tanpa
+    posisi baca yang terekam tampil dari atas selama waktu minimalnya. Dengan
+    `prefers-reduced-motion` gulirannya melompat, tidak meluncur.
+  - Kalau perjalanan tidak bisa diambil atau sebuah artikel gagal dimuat,
+    layar menampilkan pesan singkat dengan "Tutup"; tayangan ulang rute tetap
+    bisa dipakai. Meninggalkan hasil ronde menutup tayangan.
+  - Ini satu-satunya saat layar presenter menampilkan isi artikel pemain, dan
+    hanya **setelah** ronde selesai, ketika semua rute sudah terbuka untuk
+    seisi ruangan. Selama ronde berjalan layar presenter tidak pernah
+    menampilkan isi artikel pemain (artikel bersama Estafet tetap seperti di
+    atas). Server menyimpan rekaman hanya untuk ronde terakhir; lihat
+    ADR-0006.
 - Dirancang untuk layar lebar (1280×720 ke atas) dan terbaca dari beberapa
   meter: artikel tujuan, timer, dan nama pemain berukuran besar.
 - Kalau host presenter terputus melewati masa tenggang, peran host pindah
@@ -779,6 +809,9 @@ pemain 2–8, `durationMinutes` 10, tag `wikipedia`, `multiplayer`, `online`,
    Posisi baca untuk menonton langsung mengikuti aturan yang sama: tidak
    pernah sampai ke pemain Balapan yang masih berjalan, ke tim lawan, atau ke
    ruang lain, dan pengirimnya tidak bisa dipalsukan (uji lewat soket).
+   Rekaman perjalanan (langkah berwaktu dan posisi baca) hanya diberikan
+   lewat `replay:journey` di tahap hasil ronde, kepada anggota ruang itu
+   saja, dan tidak pernah ikut di `view` (uji lewat soket).
 8. **Kesulitan:** `pools.json` berisi minimal 30 pasangan per kesulitan yang
    memenuhi ambang dan aturan "tidak bertaut langsung"; di Professional server
    menolak langkah Kembali dan pasangannya berasal dari kelompok berbeda.

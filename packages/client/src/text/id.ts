@@ -272,6 +272,17 @@ export const t = {
     shortestLine: (names: string, steps: number) => `Rute terpendek: ${names}, ${steps} langkah.`,
     longestLine: (name: string, steps: number) => `Paling berliku: ${name}, ${steps} langkah.`,
   },
+  journey: {
+    heading: 'Tayangan ulang perjalanan',
+    watch: 'Tonton perjalanan',
+    watchOf: (name: string) => `Tonton perjalanan ${name}`,
+    pane: (name: string) => `Artikel yang dibuka ${name}`,
+    close: 'Tutup',
+    loading: 'Memuat perjalanan…',
+    failed: 'Perjalanan ini tidak bisa ditayangkan.',
+    articleFailed: 'Artikel gagal dimuat, jadi tayangan dihentikan.',
+    done: 'Tayangan ulang perjalanan selesai.',
+  },
   final: {
     heading: 'Hasil akhir',
     winner: (names: string) => `Juara: ${names}`,

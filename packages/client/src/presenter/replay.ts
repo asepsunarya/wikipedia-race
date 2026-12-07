@@ -47,6 +47,14 @@ function playerLanes(outcome: RoundOutcome, players: PlayerView[]): ReplayLane[]
   });
 }
 
+/**
+ * The player whose own journey a lane can show: a player's lane with at least one step. A relay
+ * lane is a shared article, not one player's, so it has none.
+ */
+export function journeyPlayer(lane: ReplayLane): PlayerId | null {
+  return lane.tone !== null && laneSteps(lane) > 0 ? lane.key : null;
+}
+
 /** The team relay: one lane per team, named after the team and marked in its colour. */
 function teamRelayLanes(teamRoutes: NonNullable<RoundOutcome['teamRoutes']>): ReplayLane[] {
   return TEAMS.map((team) => ({

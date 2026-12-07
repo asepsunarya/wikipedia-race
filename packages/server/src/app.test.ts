@@ -6,16 +6,26 @@ import type { AddressInfo } from 'node:net';
 import { io } from 'socket.io-client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  JOURNEY_POSITIONS_MAX,
   MAX_STEPS_PER_ROUND,
   ROOM_IDLE_MS,
   ROOM_MAX_AGE_MS,
   WATCH_SCROLL,
+  journeySchema,
 } from '@wiki-sprint/shared';
-import type { Ack, ClientView, JoinAck, SessionSettings } from '@wiki-sprint/shared';
+import type {
+  Ack,
+  ClientView,
+  JoinAck,
+  Journey,
+  JourneyAck,
+  SessionSettings,
+} from '@wiki-sprint/shared';
 import { T0 } from '@wiki-sprint/shared/testkit';
 import { buildApp } from './app';
 import { MAX_ROOMS } from './rooms/room-store';
 import {
+  JOURNEY_RATE_LIMIT,
   MAX_QUEUED_PACKETS,
   RATE_LIMIT_MESSAGES,
   SCROLL_RATE_LIMIT,
@@ -31,7 +41,7 @@ const POOLS = loadPools(
 );
 
 type Client = {
-  emit(name: string, payload: unknown): Promise<Ack | JoinAck>;
+  emit(name: string, payload: unknown): Promise<Ack | JoinAck | JourneyAck>;
   /** Sends without asking for an answer, as the reading position is sent. */
   send(name: string, payload: unknown): void;
   next(event: string): Promise<unknown>;
@@ -135,7 +145,9 @@ describe('app', () => {
     const nextView = (): Promise<ClientView> => next('view') as Promise<ClientView>;
     const client: Client = {
       emit: (name, payload) =>
-        new Promise((resolve) => socket.emit(name, payload, (ack: Ack | JoinAck) => resolve(ack))),
+        new Promise((resolve) =>
+          socket.emit(name, payload, (ack: Ack | JoinAck | JourneyAck) => resolve(ack)),
+        ),
       send: (name, payload) => void socket.emit(name, payload),
       next,
       nextView,
@@ -1110,6 +1122,289 @@ describe('app', () => {
       third.send(WATCH_SCROLL, AT);
       await settled();
       expect([scrolls(host), scrolls(guest)]).toEqual([[], []]);
+    });
+  });
+
+  describe('journey replay', () => {
+    const AT = { step: 0, block: 3, offset: 0.25 };
+    let third: Client;
+    let target: string;
+
+    beforeEach(async () => {
+      third = await connect();
+      await third.emit('room:join', { code, name: 'Citra' });
+      await host.viewWhere((v) => v.players.length === 3);
+    });
+
+    async function play(): Promise<void> {
+      expect(await host.emit('host:start', {})).toEqual({ ok: true });
+      await third.viewWhere((v) => v.phase === 'intro');
+      clock.now += 5_000;
+      app.tick();
+      target = (await third.viewWhere((v) => v.phase === 'playing')).round!.pair.target;
+    }
+
+    async function endRound(): Promise<void> {
+      expect(await host.emit('host:endRound', {})).toEqual({ ok: true });
+      await third.viewWhere((v) => v.phase === 'round-result');
+    }
+
+    /** The server has taken every reading position once a later message of each client is answered. */
+    async function settled(): Promise<void> {
+      for (const client of clients) await client.emit('player:watch', null);
+    }
+
+    const kept = (): number => app.rooms.journeys(code)!.positionCount(guestId);
+
+    async function journeyOf(client: Client, playerId: string): Promise<Journey> {
+      const ack = (await client.emit('replay:journey', { playerId })) as JourneyAck;
+      if (!ack.ok) throw new Error(`journey refused: ${ack.reason}`);
+      return ack.journey;
+    }
+
+    it('times the steps and the reading positions of a round and gives them to any member after it', async () => {
+      await play();
+      clock.now += 1_000;
+      guest.send(WATCH_SCROLL, AT);
+      await settled();
+      clock.now += 2_000;
+      expect(await guest.emit('move', { via: 'link', toTitle: 'Beta', round: 0, step: 0 })).toEqual(
+        {
+          ok: true,
+        },
+      );
+      clock.now += 500;
+      guest.send(WATCH_SCROLL, { step: 1, block: 9, offset: 0.5 });
+      await settled();
+      clock.now += 1_500;
+      expect(await guest.emit('move', { via: 'back', round: 0, step: 1 })).toEqual({ ok: true });
+      clock.now += 1_000;
+      expect(await guest.emit('move', { via: 'link', toTitle: target, round: 0, step: 2 })).toEqual(
+        {
+          ok: true,
+        },
+      );
+      await endRound();
+      const start = app.rooms.get(code)!.history[0]!.pair.start;
+      const journey = await journeyOf(third, guestId);
+      expect(journey).toEqual({
+        steps: [
+          { title: start, atMs: 0 },
+          { title: 'Beta', atMs: 3_000 },
+          { title: start, atMs: 5_000, back: true },
+          { title: target, atMs: 6_000 },
+        ],
+        positions: [
+          { ...AT, atMs: 1_000 },
+          { step: 1, atMs: 3_500, block: 9, offset: 0.5 },
+        ],
+      });
+      expect(journeySchema.safeParse(journey).success).toBe(true);
+      expect(await journeyOf(host, guestId)).toEqual(journey);
+      expect(await journeyOf(guest, guestId)).toEqual(journey);
+    });
+
+    it('records while nobody is watching, and nothing reaches the views', async () => {
+      await play();
+      guest.send(WATCH_SCROLL, AT);
+      await settled();
+      expect(kept()).toBe(1);
+      expect(host.received(WATCH_SCROLL)).toEqual([]);
+      await endRound();
+      const result = await host.viewWhere((v) => v.phase === 'round-result');
+      expect(JSON.stringify([result, app.rooms.get(code)])).not.toContain('"block"');
+    });
+
+    it('keeps only positions for the step the sender is really on', async () => {
+      await play();
+      guest.send(WATCH_SCROLL, { ...AT, step: 1 });
+      guest.send(WATCH_SCROLL, { ...AT, step: 7 });
+      await settled();
+      expect(kept()).toBe(0);
+      await guest.emit('move', { via: 'link', toTitle: 'Beta', round: 0, step: 0 });
+      guest.send(WATCH_SCROLL, AT);
+      guest.send(WATCH_SCROLL, { ...AT, step: 1 });
+      await settled();
+      await endRound();
+      expect((await journeyOf(host, guestId)).positions).toEqual([{ ...AT, step: 1, atMs: 0 }]);
+    });
+
+    it('keeps nothing from someone who is not racing, or outside a playing round', async () => {
+      guest.send(WATCH_SCROLL, AT);
+      await host.emit('host:start', {});
+      await third.viewWhere((v) => v.phase === 'intro');
+      guest.send(WATCH_SCROLL, AT);
+      await settled();
+      expect(kept()).toBe(0);
+      clock.now += 5_000;
+      app.tick();
+      target = (await third.viewWhere((v) => v.phase === 'playing')).round!.pair.target;
+      stranger.send(WATCH_SCROLL, AT);
+      for (const bad of [{ ...AT, offset: 2 }, { ...AT, block: -1 }, null])
+        guest.send(WATCH_SCROLL, bad);
+      await guest.emit('move', { via: 'link', toTitle: target, round: 0, step: 0 });
+      guest.send(WATCH_SCROLL, { ...AT, step: 1 });
+      await settled();
+      expect(kept()).toBe(0);
+      await endRound();
+      guest.send(WATCH_SCROLL, { ...AT, step: 1 });
+      await settled();
+      expect((await journeyOf(host, guestId)).positions).toEqual([]);
+    });
+
+    it(`keeps at most ${JOURNEY_POSITIONS_MAX} positions of a player in a round`, async () => {
+      await play();
+      for (let sent = 0; sent < JOURNEY_POSITIONS_MAX + SCROLL_RATE_LIMIT;) {
+        clock.now += RATE_LIMIT_WINDOW_MS;
+        for (let burst = 0; burst < SCROLL_RATE_LIMIT; burst++, sent++)
+          guest.send(WATCH_SCROLL, { ...AT, block: sent });
+        await guest.emit('player:watch', null);
+      }
+      expect(kept()).toBe(JOURNEY_POSITIONS_MAX);
+      await endRound();
+      const { positions } = await journeyOf(host, guestId);
+      expect(positions).toHaveLength(JOURNEY_POSITIONS_MAX);
+      expect(positions.at(-1)).toMatchObject({ block: JOURNEY_POSITIONS_MAX - 1 });
+    });
+
+    it('drops the recording when the next round starts', async () => {
+      await play();
+      guest.send(WATCH_SCROLL, AT);
+      await guest.emit('move', { via: 'link', toTitle: 'Beta', round: 0, step: 0 });
+      await endRound();
+      expect(kept()).toBe(1);
+      expect(await host.emit('host:next', {})).toEqual({ ok: true });
+      expect(kept()).toBe(0);
+      await third.viewWhere((v) => v.phase === 'intro');
+      clock.now += 5_000;
+      app.tick();
+      await third.viewWhere((v) => v.phase === 'playing');
+      await endRound();
+      const start = app.rooms.get(code)!.history[1]!.pair.start;
+      expect(await journeyOf(host, guestId)).toEqual({
+        steps: [{ title: start, atMs: 0 }],
+        positions: [],
+      });
+    });
+
+    it('drops the recording when the session is played again from the lobby', async () => {
+      await host.emit('host:settings', { settings: settingsWith(null, 1) });
+      await play();
+      guest.send(WATCH_SCROLL, AT);
+      await settled();
+      await endRound();
+      expect(kept()).toBe(1);
+      expect(await host.emit('host:finish', {})).toEqual({ ok: true });
+      expect(kept()).toBe(0);
+    });
+
+    it('goes with the room when it closes', async () => {
+      await play();
+      guest.send(WATCH_SCROLL, AT);
+      await settled();
+      for (const client of [host, guest, third]) client.disconnect();
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      clock.now += ROOM_IDLE_MS;
+      app.sweep();
+      expect(app.rooms.journeys(code)).toBeUndefined();
+    });
+
+    it('refuses a journey in every phase but the round result', async () => {
+      const ask = () => guest.emit('replay:journey', { playerId: guestId });
+      const refused = { ok: false, reason: 'wrong-phase' };
+      expect(await ask()).toEqual(refused);
+      await host.emit('host:settings', { settings: settingsWith(null, 1) });
+      await host.emit('host:start', {});
+      await third.viewWhere((v) => v.phase === 'intro');
+      expect(await ask()).toEqual(refused);
+      clock.now += 5_000;
+      app.tick();
+      await third.viewWhere((v) => v.phase === 'playing');
+      expect(await ask()).toEqual(refused);
+      await endRound();
+      expect(await ask()).toMatchObject({ ok: true });
+      await host.emit('host:finish', {});
+      clock.now += RATE_LIMIT_WINDOW_MS;
+      expect(await ask()).toEqual(refused);
+    });
+
+    it('refuses a player the round did not have, and anyone outside the room', async () => {
+      const other = (await stranger.emit('room:create', { name: 'Dewi' })) as JoinAck & {
+        ok: true;
+      };
+      const outsider = await connect();
+      await play();
+      await endRound();
+      for (const playerId of ['nobody', other.playerId])
+        expect(await host.emit('replay:journey', { playerId })).toEqual({
+          ok: false,
+          reason: 'unknown-player',
+        });
+      expect(await outsider.emit('replay:journey', { playerId: guestId })).toEqual({
+        ok: false,
+        reason: 'not-in-room',
+      });
+      // Dewi sits in another room, which is in its lobby; Bimo's round is not hers to ask about.
+      expect(await stranger.emit('replay:journey', { playerId: guestId })).toEqual({
+        ok: false,
+        reason: 'wrong-phase',
+      });
+      expect(await stranger.emit('host:start', {})).toEqual({ ok: true });
+      clock.now += 5_000;
+      app.tick();
+      await stranger.viewWhere((v) => v.phase === 'playing');
+      expect(await stranger.emit('host:endRound', {})).toEqual({ ok: true });
+      clock.now += RATE_LIMIT_WINDOW_MS;
+      expect(await stranger.emit('replay:journey', { playerId: guestId })).toEqual({
+        ok: false,
+        reason: 'unknown-player',
+      });
+    });
+
+    it('has no journey in a relay round, where no player has an article of their own', async () => {
+      await host.emit('host:settings', { settings: { ...settingsWith(null), mode: 'estafet' } });
+      await play();
+      await endRound();
+      expect(await host.emit('replay:journey', { playerId: guestId })).toEqual({
+        ok: false,
+        reason: 'unknown-player',
+      });
+    });
+
+    it('validates the request', async () => {
+      await play();
+      await endRound();
+      for (const bad of [
+        {},
+        { playerId: '' },
+        { playerId: 7 },
+        { playerId: 'x'.repeat(65) },
+        null,
+      ]) {
+        clock.now += RATE_LIMIT_WINDOW_MS;
+        expect(await host.emit('replay:journey', bad)).toEqual({
+          ok: false,
+          reason: 'invalid-message',
+        });
+      }
+    });
+
+    it(`answers ${JOURNEY_RATE_LIMIT} journeys a second and counts them in the message budget`, async () => {
+      await play();
+      await endRound();
+      clock.now += RATE_LIMIT_WINDOW_MS;
+      const ask = () => host.emit('replay:journey', { playerId: guestId });
+      for (let asked = 0; asked < JOURNEY_RATE_LIMIT; asked++)
+        expect(await ask()).toMatchObject({ ok: true });
+      expect(await ask()).toEqual({ ok: false, reason: 'rate-limited' });
+      for (let sent = JOURNEY_RATE_LIMIT; sent < RATE_LIMIT_MESSAGES; sent++)
+        expect(await host.emit('player:watch', null)).toEqual({
+          ok: false,
+          reason: 'invalid-message',
+        });
+      expect(await host.emit('player:watch', null)).toEqual({ ok: false, reason: 'rate-limited' });
+      clock.now += RATE_LIMIT_WINDOW_MS;
+      expect(await ask()).toMatchObject({ ok: true });
     });
   });
 

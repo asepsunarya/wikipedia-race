@@ -5,6 +5,8 @@ import type {
   ClientMessageName,
   ClientView,
   JoinAck,
+  Journey,
+  JourneyAck,
   PlayerId,
   ScrollMessage,
 } from '@wiki-sprint/shared';
@@ -48,6 +50,11 @@ export type SessionStore = {
     payload: unknown,
     opts?: { quiet?: boolean; explain?: (reason: FailureReason) => string },
   ): Promise<ClientAck>;
+  /**
+   * Asks for one player's journey through the round whose result is showing; null when it
+   * cannot be had. No notice is shown: whoever asked says so in its own place.
+   */
+  journeyOf(playerId: PlayerId): Promise<Journey | null>;
   resume(): Promise<void>;
   /** Says a relay move came after the turn had passed; the notice goes when that turn is over. */
   explainTurnOver(): void;
@@ -172,6 +179,13 @@ export const useSession = create<SessionStore>()((set, get) => {
       if (!ack.ok && ack.reason === 'room-not-found') leaveRoom(ack.reason, currentRoom(), null);
       else if (!ack.ok && !opts.quiet) set({ notice: (opts.explain ?? noticeText)(ack.reason) });
       return ack;
+    },
+
+    async journeyOf(playerId) {
+      const ack = await request<JourneyAck>(activeSocket(), 'replay:journey', { playerId });
+      if (ack.ok) return ack.journey;
+      if (ack.reason === 'room-not-found') leaveRoom(ack.reason, currentRoom(), null);
+      return null;
     },
 
     async resume() {

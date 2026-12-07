@@ -30,6 +30,7 @@ import type {
   ClientView,
   EngineResult,
   JoinAck,
+  JourneyAck,
   Move,
   PlayerId,
   Rng,
@@ -49,6 +50,11 @@ export const TICK_MS = 250;
 export const MAX_QUEUED_PACKETS = 256;
 /** Reading positions a connection may send per window; a client sends about four a second. */
 export const SCROLL_RATE_LIMIT = 8;
+/**
+ * Journeys a connection may ask for per window, inside its message budget: a journey is far
+ * larger than any other answer, and a host asks for one with a button.
+ */
+export const JOURNEY_RATE_LIMIT = 2;
 
 type ClientEvents = Record<
   ClientMessageName | typeof WATCH_SCROLL,
@@ -61,7 +67,10 @@ type Data<N extends ClientMessageName> = z.infer<(typeof clientMessages)[N]>;
 function engineMove(data: Data<'move'>): Move {
   return data.via === 'link' ? { via: 'link', toTitle: data.toTitle } : { via: 'back' };
 }
-type RoomMessage = Exclude<ClientMessageName, 'room:create' | 'room:join' | 'room:resume'>;
+type RoomMessage = Exclude<
+  ClientMessageName,
+  'room:create' | 'room:join' | 'room:resume' | 'replay:journey'
+>;
 type Binding = { code: string; playerId: PlayerId };
 
 export type TransportDeps = {
@@ -259,7 +268,10 @@ export function attachTransport(
     return startRound(state, actorId, pair, now(), rng);
   }
 
-  function handleRoomMessage(socket: GameSocket, name: RoomMessage, data: unknown): Ack {
+  /** The room a socket sits in as it is now, or why it has none. */
+  function roomOf(
+    socket: GameSocket,
+  ): { ok: true; binding: Binding; state: SessionState } | { ok: false; reason: AckReason } {
     const binding = bindings.get(socket);
     if (binding === undefined)
       return { ok: false, reason: closedRoom.has(socket) ? 'room-not-found' : 'not-in-room' };
@@ -267,6 +279,42 @@ export function attachTransport(
     if (state === undefined) return { ok: false, reason: 'room-not-found' };
     if (!state.players.some((p) => p.id === binding.playerId))
       return { ok: false, reason: 'not-in-room' };
+    return { ok: true, binding, state };
+  }
+
+  /** How long the round being played has run; null when no round is being played. */
+  function roundClock(state: SessionState): number | null {
+    const startedAt = state.phase === 'playing' ? state.round?.startedAt : null;
+    return startedAt == null ? null : now() - startedAt;
+  }
+
+  /**
+   * Keeps the journey log in step with a room message that went through: a player's own step
+   * is timed, and a room that is neither playing nor showing a round's result has no round to
+   * replay, so the log of the round before is dropped.
+   */
+  function logJourney(
+    binding: Binding,
+    name: RoomMessage,
+    data: unknown,
+    before: SessionState,
+    after: SessionState,
+  ): void {
+    const log = rooms.journeys(binding.code);
+    if (log === undefined) return;
+    if (after.phase !== 'playing' && after.phase !== 'round-result') {
+      log.clear();
+      return;
+    }
+    const atMs = roundClock(before);
+    if (name === 'move' && atMs !== null && before.round?.travelers[binding.playerId] !== undefined)
+      log.moved(binding.playerId, atMs, (data as Data<'move'>).via === 'back');
+  }
+
+  function handleRoomMessage(socket: GameSocket, name: RoomMessage, data: unknown): Ack {
+    const room = roomOf(socket);
+    if (!room.ok) return room;
+    const { binding, state } = room;
     if (name === 'move') {
       const { round, step } = data as Data<'move'>;
       if (!moveIsCurrent(state, binding.playerId, round, step))
@@ -275,8 +323,23 @@ export function attachTransport(
     const result = runInRoom(binding, name, data, state);
     if (!result.ok) return { ok: false, reason: result.reason };
     rooms.update(binding.code, () => result.state);
+    logJourney(binding, name, data, state, result.state);
     broadcastSoon(binding.code);
     return { ok: true };
+  }
+
+  /**
+   * One player's journey through the round whose result is showing. Routes are public to the
+   * whole room by then, so any member may ask; nothing in the room changes.
+   */
+  function handleJourney(socket: GameSocket, data: Data<'replay:journey'>): JourneyAck {
+    const room = roomOf(socket);
+    if (!room.ok) return room;
+    if (room.state.phase !== 'round-result') return { ok: false, reason: 'wrong-phase' };
+    const record = room.state.history.at(-1)?.routes[data.playerId];
+    const log = rooms.journeys(room.binding.code);
+    if (record === undefined || log === undefined) return { ok: false, reason: 'unknown-player' };
+    return { ok: true, journey: log.journey(data.playerId, record.route) };
   }
 
   /**
@@ -284,6 +347,8 @@ export function attachTransport(
    * The sender is the socket's own seat, whatever the payload says. A recipient must be given
    * that player's article by the view right now, and have no race of their own to read for.
    * Anything else is dropped without an answer; nothing here touches the room's state.
+   * A position for the step the sender is really on is also kept for the journey replay,
+   * whether or not anyone is watching.
    */
   function relayScroll(socket: GameSocket, payload: unknown): void {
     const binding = bindings.get(socket);
@@ -292,6 +357,10 @@ export function attachTransport(
     if (state === undefined || !isRacing(state, binding.playerId)) return;
     const parsed = scrollSchema.safeParse(payload);
     if (!parsed.success) return;
+    const atMs = roundClock(state);
+    const steps = (state.round?.travelers[binding.playerId]?.route.length ?? 0) - 1;
+    if (atMs !== null && parsed.data.step === steps)
+      rooms.journeys(binding.code)?.read(binding.playerId, atMs, parsed.data);
     const event = { ...parsed.data, playerId: binding.playerId };
     for (const [viewerId, viewer] of sockets.get(binding.code) ?? []) {
       if (viewerId === binding.playerId || isRacing(state, viewerId)) continue;
@@ -340,7 +409,11 @@ export function attachTransport(
     return { ok: true };
   }
 
-  function handle(socket: GameSocket, name: ClientMessageName, payload: unknown): Ack | JoinAck {
+  function handle(
+    socket: GameSocket,
+    name: ClientMessageName,
+    payload: unknown,
+  ): Ack | JoinAck | JourneyAck {
     const parsed = clientMessages[name].safeParse(payload);
     if (!parsed.success) return { ok: false, reason: 'invalid-message' };
     switch (name) {
@@ -353,6 +426,8 @@ export function attachTransport(
           socket,
           parsed.data as { code: string; playerId: string; secret: string },
         );
+      case 'replay:journey':
+        return handleJourney(socket, parsed.data as Data<'replay:journey'>);
       default:
         return handleRoomMessage(socket, name, parsed.data);
     }
@@ -370,18 +445,25 @@ export function attachTransport(
 
   io.on('connection', (socket) => {
     const sent: number[] = [];
+    const journeys: number[] = [];
     delivery.watch(socket);
     socket.emit('hello', { apiContact: deps.apiContact });
     for (const name of MESSAGE_NAMES) {
       socket.on(name, (payload: unknown, ack?: unknown) => {
-        const reply = typeof ack === 'function' ? (ack as (r: Ack | JoinAck) => void) : () => {};
+        const reply =
+          typeof ack === 'function' ? (ack as (r: Ack | JoinAck | JourneyAck) => void) : () => {};
         const at = now();
         while (sent.length > 0 && sent[0]! <= at - RATE_LIMIT_WINDOW_MS) sent.shift();
-        if (sent.length >= RATE_LIMIT_MESSAGES) {
+        while (journeys.length > 0 && journeys[0]! <= at - RATE_LIMIT_WINDOW_MS) journeys.shift();
+        const tooMany =
+          sent.length >= RATE_LIMIT_MESSAGES ||
+          (name === 'replay:journey' && journeys.length >= JOURNEY_RATE_LIMIT);
+        if (tooMany) {
           reply({ ok: false, reason: 'rate-limited' satisfies AckReason });
           return;
         }
         sent.push(at);
+        if (name === 'replay:journey') journeys.push(at);
         reply(guarded(name, () => handle(socket, name, payload)));
       });
     }

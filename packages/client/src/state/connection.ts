@@ -6,6 +6,7 @@ import type {
   AckReason,
   ClientMessageName,
   JoinAck,
+  JourneyAck,
   ScrollMessage,
   ServerEvents,
 } from '@wiki-sprint/shared';
@@ -33,7 +34,7 @@ export function openSocket(baseUri: string): GameSocket {
 }
 
 /** Sends one message and waits for its ack; never queues a message while disconnected. */
-export async function request<Reply extends Ack | JoinAck>(
+export async function request<Reply extends Ack | JoinAck | JourneyAck>(
   socket: GameSocket,
   name: ClientMessageName,
   payload: unknown,

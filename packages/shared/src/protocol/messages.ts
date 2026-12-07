@@ -119,6 +119,28 @@ export type ScrollMessage = z.infer<typeof scrollSchema>;
 /** A reading position as the server passes it on, stamped with the player it came from. */
 export type ScrollEvent = ScrollMessage & { playerId: PlayerId };
 
+/** Reading positions kept of one player in one round; further ones are dropped. */
+export const JOURNEY_POSITIONS_MAX = 1_500;
+
+const elapsedSchema = z.number().int().min(0);
+
+/**
+ * One player's round as it can be replayed once the round is over: every article they opened,
+ * the start article first, and where they were reading, both timed from the start of the round.
+ * `back` marks an article reached with Back, not by a link.
+ */
+export const journeySchema = z.object({
+  steps: z
+    .array(z.object({ title: titleSchema, atMs: elapsedSchema, back: z.literal(true).optional() }))
+    .min(1)
+    .max(MAX_STEPS_PER_ROUND + 1),
+  positions: z.array(scrollSchema.extend({ atMs: elapsedSchema })).max(JOURNEY_POSITIONS_MAX),
+});
+
+export type Journey = z.infer<typeof journeySchema>;
+export type JourneyStep = Journey['steps'][number];
+export type JourneyPosition = Journey['positions'][number];
+
 export const clientMessages = {
   'room:create': z.object({ name: nameSchema }),
   'room:join': z.object({ code: codeSchema, name: nameSchema }),
@@ -138,6 +160,7 @@ export const clientMessages = {
   'host:again': z.object({}),
   move: moveSchema,
   'relay:suggest': z.object({ title: titleSchema }),
+  'replay:journey': z.object({ playerId: idSchema }),
 } as const;
 
 export type ClientMessageName = keyof typeof clientMessages;
@@ -155,6 +178,9 @@ export type AckReason =
 export type Ack = { ok: true } | { ok: false; reason: AckReason };
 export type JoinAck =
   { ok: true; code: string; playerId: PlayerId; secret: string } | { ok: false; reason: AckReason };
+
+/** The answer to `replay:journey`: the journey itself, never part of a view. */
+export type JourneyAck = { ok: true; journey: Journey } | { ok: false; reason: AckReason };
 
 export type ServerEvents = {
   hello: (payload: { apiContact: string }) => void;

@@ -101,6 +101,22 @@ describe('session store connection', () => {
     expect(useSession.getState().notice).toBe('Pesan host');
   });
 
+  it('asks for a journey and hands it over, or nothing when it is refused, without a notice', async () => {
+    const journey = { steps: [{ title: 'Alfa', atMs: 0 }], positions: [] };
+    const { startSession, useSession } = await load();
+    let answer: unknown = { ok: true, journey };
+    const fake = fakeSocket(() => answer);
+    startSession(fake.socket);
+    expect(await useSession.getState().journeyOf('p1')).toBeNull();
+    fake.setConnected(true);
+    useSession.setState({ notice: 'Pesan host' });
+    expect(await useSession.getState().journeyOf('p1')).toEqual(journey);
+    expect(fake.sent.at(-1)).toBe('replay:journey');
+    answer = { ok: false, reason: 'wrong-phase' };
+    expect(await useSession.getState().journeyOf('p1')).toBeNull();
+    expect(useSession.getState().notice).toBe('Pesan host');
+  });
+
   it('explains a refusal in the words the caller gives', async () => {
     const { startSession, useSession } = await load();
     const fake = fakeSocket(() => ({ ok: false, reason: 'wrong-phase' }));

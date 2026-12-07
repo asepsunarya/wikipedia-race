@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { MAX_STEPS_PER_ROUND, defaultSettings } from '../engine/defaults';
 import type { RoundConfig } from '../engine/types';
 import {
+  JOURNEY_POSITIONS_MAX,
   SCROLL_BLOCK_MAX,
   clientMessages,
   codeSchema,
+  journeySchema,
   moveSchema,
   nameSchema,
   scrollSchema,
@@ -128,6 +130,7 @@ describe('message schemas', () => {
       'move',
       'player:watch',
       'relay:suggest',
+      'replay:journey',
       'room:create',
       'room:join',
       'room:resume',
@@ -174,5 +177,69 @@ describe('scrollSchema', () => {
       block: 2,
       offset: 0.5,
     });
+  });
+});
+
+describe('replay:journey', () => {
+  const request = clientMessages['replay:journey'];
+
+  it('names one player and nothing else', () => {
+    expect(request.parse({ playerId: 'p1', code: 'ZZZZ' })).toEqual({ playerId: 'p1' });
+  });
+
+  it('refuses a request without a usable player id', () => {
+    for (const bad of [{}, { playerId: '' }, { playerId: 'x'.repeat(65) }, { playerId: 7 }, null])
+      expect(request.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+  });
+});
+
+describe('journeySchema', () => {
+  const position = { step: 0, atMs: 250, block: 2, offset: 0.5 };
+  const journey = {
+    steps: [
+      { title: 'Alfa', atMs: 0 },
+      { title: 'Beta', atMs: 4_000 },
+      { title: 'Alfa', atMs: 6_500, back: true },
+    ],
+    positions: [position],
+  };
+
+  it('accepts the steps of a round with the positions read on them', () => {
+    expect(journeySchema.parse(journey)).toEqual(journey);
+    expect(
+      journeySchema.safeParse({ steps: [{ title: 'Alfa', atMs: 0 }], positions: [] }).success,
+    ).toBe(true);
+  });
+
+  it('refuses a journey without its start article, or with a malformed step or position', () => {
+    for (const bad of [
+      { ...journey, steps: [] },
+      { ...journey, steps: [{ title: '', atMs: 0 }] },
+      { ...journey, steps: [{ title: 'Alfa', atMs: -1 }] },
+      { ...journey, steps: [{ title: 'Alfa', atMs: 0, back: false }] },
+      { ...journey, positions: [{ ...position, atMs: 0.5 }] },
+      { ...journey, positions: [{ ...position, offset: 2 }] },
+      { ...journey, positions: [{ step: 0, block: 2, offset: 0.5 }] },
+      { steps: journey.steps },
+    ])
+      expect(journeySchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+  });
+
+  it('holds no more than a round can have: its steps and the capped positions', () => {
+    const steps = (count: number) => Array.from({ length: count }, () => journey.steps[0]!);
+    const positions = (count: number) => Array.from({ length: count }, () => position);
+    expect(
+      journeySchema.safeParse({
+        steps: steps(MAX_STEPS_PER_ROUND + 1),
+        positions: positions(JOURNEY_POSITIONS_MAX),
+      }).success,
+    ).toBe(true);
+    expect(
+      journeySchema.safeParse({ ...journey, steps: steps(MAX_STEPS_PER_ROUND + 2) }).success,
+    ).toBe(false);
+    expect(
+      journeySchema.safeParse({ ...journey, positions: positions(JOURNEY_POSITIONS_MAX + 1) })
+        .success,
+    ).toBe(false);
   });
 });
