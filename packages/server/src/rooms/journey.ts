@@ -6,6 +6,20 @@ const FIELDS = 4;
 const OFFSET_SCALE = 1_000;
 const FIRST_POSITIONS = 64;
 
+/**
+ * Reading positions one room keeps of a round, over all its players: what twenty players may
+ * fill at the full cap each, about half a megabyte. A larger room shares it out.
+ */
+export const ROOM_POSITIONS_BUDGET = 20 * JOURNEY_POSITIONS_MAX;
+
+/** How many reading positions are kept of each player in a round with this many participants. */
+export function positionsCap(participants: number): number {
+  return Math.min(
+    JOURNEY_POSITIONS_MAX,
+    Math.floor(ROOM_POSITIONS_BUDGET / Math.max(participants, 1)),
+  );
+}
+
 type Track = {
   /** When each step after the start was made, and whether it was Back. */
   moves: { atMs: number; back: boolean }[];
@@ -31,12 +45,21 @@ export class JourneyLog {
     this.track(playerId).moves.push({ atMs: elapsed(atMs), back });
   }
 
-  /** Keeps a reading position; false once the player's round is full and it was dropped. */
-  read(playerId: PlayerId, atMs: number, position: ScrollMessage): boolean {
+  /**
+   * Keeps a reading position; false once the player's round is full and it was dropped. `cap`
+   * is how many are kept of one player, never more than the protocol's own limit.
+   */
+  read(
+    playerId: PlayerId,
+    atMs: number,
+    position: ScrollMessage,
+    cap: number = JOURNEY_POSITIONS_MAX,
+  ): boolean {
     const track = this.track(playerId);
-    if (track.count >= JOURNEY_POSITIONS_MAX) return false;
+    const limit = Math.min(cap, JOURNEY_POSITIONS_MAX);
+    if (track.count >= limit) return false;
     if (track.count * FIELDS === track.packed.length) {
-      const room = Math.min(Math.max(track.count * 2, FIRST_POSITIONS), JOURNEY_POSITIONS_MAX);
+      const room = Math.min(Math.max(track.count * 2, FIRST_POSITIONS), limit);
       const grown = new Int32Array(room * FIELDS);
       grown.set(track.packed);
       track.packed = grown;

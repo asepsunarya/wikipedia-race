@@ -15,7 +15,7 @@ import { ClockIcon } from './icons';
 
 // Articles stay cached while the page is open, so Back and revisits are quick.
 export const articles = createArticleCache((title) =>
-  fetchArticle(title, { apiContact: useSession.getState().apiContact }),
+  fetchArticle(title, { apiContact: useSession.getState().apiContact, random: Math.random }),
 );
 
 // Hints are looked up by the player's own browser, the way it loads the articles themselves.

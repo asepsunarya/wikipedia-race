@@ -1,6 +1,8 @@
+import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import type { ClientView, PlayerId, RoundView } from '@wiki-sprint/shared';
 import { Avatar } from '../components/Avatar';
+import { SCREEN_ROWS } from '../components/Crowd';
 import { BannedLine } from '../components/reader';
 import { useSession } from '../state/store';
 import { t } from '../text/id';
@@ -22,6 +24,8 @@ export function Watching({
   round,
   targetId,
   onSwitch,
+  candidates,
+  onPick,
   clock,
   children,
 }: {
@@ -30,11 +34,20 @@ export function Watching({
   targetId: PlayerId;
   /** Moves to another player; null when there is nobody else to watch. */
   onSwitch: (() => void) | null;
+  /** Everyone this screen may watch; with more than eight, one is picked by name from a list. */
+  candidates: PlayerId[];
+  onPick: (playerId: PlayerId) => void;
   clock: ReactNode;
   children: ReactNode;
 }) {
   const route = useSession((s) => s.seen.routes[targetId]) ?? NO_ROUTE;
   const reading = useSession((s) => s.reading[targetId]);
+  const follow = useSession((s) => s.follow);
+  // The server passes on the reading positions of the one player this screen shows.
+  useEffect(() => {
+    follow(targetId);
+    return () => follow(null);
+  }, [follow, targetId]);
   const seat = view.players.findIndex((p) => p.id === targetId);
   const name = view.players[seat]?.name ?? '';
   const row = round.board.find((r) => r.playerId === targetId);
@@ -54,6 +67,23 @@ export function Watching({
           <button type="button" className="btn btn-secondary btn-small" onClick={onSwitch}>
             {t.watch.switch}
           </button>
+        )}
+        {candidates.length > SCREEN_ROWS && (
+          <label className="watch-pick">
+            <span className="label">{t.watch.choose}</span>
+            <select
+              className="field"
+              value={targetId}
+              data-testid="watch-pick"
+              onChange={(event) => onPick(event.target.value)}
+            >
+              {candidates.map((id) => (
+                <option key={id} value={id}>
+                  {view.players.find((p) => p.id === id)?.name ?? ''}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
         <div className="watch-goal">
           <p className="watch-target">

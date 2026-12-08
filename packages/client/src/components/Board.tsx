@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ReactNode, Ref } from 'react';
 import type { BoardRow, PlayerView } from '@wiki-sprint/shared';
 import { t } from '../text/id';
+import { FoldFoot, boardCounts, foldRows, isCrowd, rankedBoard } from './Crowd';
 import { CheckIcon } from './icons';
 import { TEAMS, TeamHead, TeamMarker, arrivedText, teamRows } from './Team';
 
@@ -84,7 +85,9 @@ export function BoardArticle({
  * The players' board: steps and arrival, and each player's article where the view gives it.
  * `articleLabel` shows, after that label, only where the players still underway are.
  * `byTeam` groups the rows under the two teams. Docked, it collapses into a bar at the bottom
- * of small screens and sits in the side column on wide ones.
+ * of small screens and sits in the side column on wide ones. In a crowd the rows are ranked,
+ * the viewer's own row comes first, the bar counts arrivals instead of naming everyone, and
+ * the list is folded until it is asked for.
  */
 export function Board({
   rows,
@@ -109,11 +112,21 @@ export function Board({
 }) {
   const [open, setOpen] = useState(false);
   const name = (id: string): string => playerName(players, id);
+  const [unfolded, setUnfolded] = useState(false);
+  const crowd = isCrowd(rows.length);
+  const ordered = crowd ? rankedBoard(rows) : rows;
+  const fold = (teamRows: BoardRow[]) =>
+    foldRows(teamRows, unfolded, {
+      screen: false,
+      isOwn: (row) => row.playerId === youId,
+      pinOwn: 'first',
+    });
   const groups = byTeam
-    ? TEAMS.map((team) => ({ team, rows: teamRows(rows, players, team) }))
-    : [{ team: null, rows }];
+    ? TEAMS.map((team) => ({ team, rows: teamRows(ordered, players, team) }))
+    : [{ team: null, rows: ordered }];
+  const folds = groups.map((group) => fold(group.rows));
   const boardRow = (row: BoardRow) => (
-    <tr key={row.playerId}>
+    <tr key={row.playerId} className={crowd && row.playerId === youId ? 'is-own' : undefined}>
       <td className={showArticles ? 'board-name-cell w-full' : 'w-full wrap-anywhere'}>
         <span className="font-medium wrap-anywhere">{name(row.playerId)}</span>
         {row.playerId === youId && <span className="text-muted"> {t.lobby.youTag}</span>}
@@ -162,23 +175,32 @@ export function Board({
                     <span className="sr-only">{arrivedText(group.rows)}</span>
                   </span>
                 ))
-              : rows.map((row) =>
-                  row.arrived ? (
-                    <span
-                      key={row.playerId}
-                      className="inline-flex items-center gap-1 text-go"
-                      data-testid="summary-arrived"
-                    >
-                      <CheckIcon />
-                      <span className="sr-only">{t.board.arrived}</span>
-                      {name(row.playerId)} <span className="num">{row.steps}</span>
-                    </span>
-                  ) : (
-                    <span key={row.playerId}>
-                      {name(row.playerId)} <span className="num">{row.steps}</span>
-                    </span>
-                  ),
-                )}
+              : crowd
+                ? [
+                    <span key="count" data-testid="summary-count">
+                      <span className="num" aria-hidden="true">
+                        {rows.filter((row) => row.arrived).length}/{rows.length}
+                      </span>
+                      <span className="sr-only">{arrivedText(rows)}</span>
+                    </span>,
+                  ]
+                : rows.map((row) =>
+                    row.arrived ? (
+                      <span
+                        key={row.playerId}
+                        className="inline-flex items-center gap-1 text-go"
+                        data-testid="summary-arrived"
+                      >
+                        <CheckIcon />
+                        <span className="sr-only">{t.board.arrived}</span>
+                        {name(row.playerId)} <span className="num">{row.steps}</span>
+                      </span>
+                    ) : (
+                      <span key={row.playerId}>
+                        {name(row.playerId)} <span className="num">{row.steps}</span>
+                      </span>
+                    ),
+                  )}
           </span>
           <span className="text-sm font-medium underline">
             {open ? t.board.hide : t.board.show}
@@ -187,6 +209,11 @@ export function Board({
       )}
       <div className="board-body">
         <h2 className="panel-tag board-heading">{t.board.heading}</h2>
+        {crowd && (
+          <p className="hint crowd-counts" data-testid="board-counts">
+            {boardCounts(rows)}
+          </p>
+        )}
         <table className="ruled">
           <thead>
             <tr>
@@ -197,9 +224,9 @@ export function Board({
               <th scope="col">{t.board.status}</th>
             </tr>
           </thead>
-          {groups.map((group) =>
+          {groups.map((group, index) =>
             group.team === null ? (
-              <tbody key="all">{group.rows.map(boardRow)}</tbody>
+              <tbody key="all">{folds[index]!.shown.map(boardRow)}</tbody>
             ) : (
               <tbody key={group.team} data-testid={`board-team-${group.team}`}>
                 <tr className="board-team-head">
@@ -207,11 +234,23 @@ export function Board({
                     <TeamHead team={group.team} aside={arrivedText(group.rows)} />
                   </th>
                 </tr>
-                {group.rows.map(boardRow)}
+                {folds[index]!.shown.map(boardRow)}
               </tbody>
             ),
           )}
         </table>
+        <FoldFoot
+          className="mt-3"
+          fold={{
+            shown: [],
+            rest: folds.reduce((sum, each) => sum + each.rest, 0),
+            foldable: folds.some((each) => each.foldable),
+            crowd,
+            open: unfolded,
+            total: rows.length,
+            toggle: () => setUnfolded(!unfolded),
+          }}
+        />
         {children}
       </div>
     </section>

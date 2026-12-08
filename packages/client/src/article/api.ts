@@ -2,6 +2,21 @@ const API_URL = 'https://id.wikipedia.org/w/api.php';
 const RETRY_DELAYS_MS = [1000, 2000, 4000];
 const SEARCH_LIMIT = '8';
 const MAX_RETRY_AFTER_MS = 10_000;
+/** A wait asked for by Retry-After is stretched by up to this much, so a room does not return as one. */
+const RETRY_AFTER_JITTER_MS = 1_000;
+/** Above this many players a room spreads its first load of a round's start article. */
+export const START_JITTER_MIN_PLAYERS = 20;
+/** The longest a browser in such a room waits before that first load; the intro lasts longer. */
+export const START_JITTER_MAX_MS = 3_000;
+
+/**
+ * How long this browser waits before it loads the start article of a round: nothing in a room
+ * of up to 20, a random moment in a larger one, where everyone asking Wikipedia for the same
+ * article at once, often from one office address, is what gets a room throttled.
+ */
+export function startJitterMs(players: number, random: () => number): number {
+  return players > START_JITTER_MIN_PLAYERS ? Math.floor(random() * START_JITTER_MAX_MS) : 0;
+}
 /** Seconds the browser and Wikipedia's caches may keep a parsed article; a reload reads it there. */
 const ARTICLE_CACHE_SEC = '3600';
 
@@ -21,6 +36,11 @@ export type ApiDeps = {
   apiContact: string;
   fetchImpl?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
+  /**
+   * Spreads the waits between attempts: each backoff lasts between once and twice its length,
+   * and a Retry-After up to a second longer. Without it the waits are exact.
+   */
+  random?: () => number;
   signal?: AbortSignal;
 };
 
@@ -91,7 +111,12 @@ async function callApi(params: Record<string, string>, deps: ApiDeps): Promise<A
 
     if (attempt >= RETRY_DELAYS_MS.length) throw failure;
     if (retryAfter !== null && retryAfter > MAX_RETRY_AFTER_MS) throw failure;
-    await sleep(retryAfter ?? RETRY_DELAYS_MS[backoffStep++]!);
+    const jitter = deps.random?.() ?? 0;
+    if (retryAfter !== null) await sleep(retryAfter + Math.floor(jitter * RETRY_AFTER_JITTER_MS));
+    else {
+      const backoff = RETRY_DELAYS_MS[backoffStep++]!;
+      await sleep(backoff + Math.floor(jitter * backoff));
+    }
   }
 }
 

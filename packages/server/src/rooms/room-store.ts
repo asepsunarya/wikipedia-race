@@ -1,6 +1,6 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { ROOM_IDLE_MS, ROOM_MAX_AGE_MS, addPlayer, createSession, tick } from '@wiki-sprint/shared';
-import type { PlayerId, Rng, SessionState } from '@wiki-sprint/shared';
+import type { Capacity, PlayerId, Rng, SessionState } from '@wiki-sprint/shared';
 import { generateCode, uniqueName } from './codes.js';
 import { JourneyLog } from './journey.js';
 
@@ -23,7 +23,8 @@ export type CreateResult =
 
 export type JoinResult =
   | { ok: true; code: string; playerId: PlayerId; secret: string }
-  | { ok: false; reason: 'room-not-found' | 'room-full' };
+  | { ok: false; reason: 'room-not-found' }
+  | { ok: false; reason: 'room-full'; capacity: Capacity };
 
 const SECRET_BYTES = 16;
 
@@ -71,7 +72,8 @@ export class RoomStore {
       room.state.players.map((p) => p.name),
     );
     const added = addPlayer(room.state, { id: playerId, name: uniqued }, now, this.deps.rng);
-    if (!added.ok) return { ok: false, reason: 'room-full' };
+    if (!added.ok)
+      return { ok: false, reason: 'room-full', capacity: room.state.settings.capacity };
     const secret = newSecret();
     room.state = added.state;
     room.secrets.set(playerId, secret);

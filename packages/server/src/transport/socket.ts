@@ -42,6 +42,7 @@ import type {
   SessionState,
 } from '@wiki-sprint/shared';
 import type { HistoryRecorder } from '../history/recorder.js';
+import { positionsCap } from '../rooms/journey.js';
 import type { RoomStore } from '../rooms/room-store.js';
 import { pickPair } from '../pools/pools.js';
 import type { Pools } from '../pools/pools.js';
@@ -53,6 +54,13 @@ export const RATE_LIMIT_MESSAGES = 20;
 export const RATE_LIMIT_WINDOW_MS = 1_000;
 /** How often the server ticks rounds and sends what a burst of messages left owed. */
 export const TICK_MS = 250;
+/** A room with more members than this is a crowd: its broadcasts are spaced further apart. */
+export const CROWD_MEMBERS_MIN = 20;
+/**
+ * How far apart the broadcasts of a crowd are. One broadcast builds and sends a view per member,
+ * so a hundred racers clicking would otherwise cost four such rounds a second.
+ */
+export const CROWD_BROADCAST_MS = 1_000;
 /** Packets a connection may hold unsent; an honest client holds a handful, one that never reads more. */
 export const MAX_QUEUED_PACKETS = 256;
 /** Reading positions a connection may send per window; a client sends about four a second. */
@@ -83,7 +91,7 @@ function engineMove(data: Data<'move'>): Move {
 }
 type RoomMessage = Exclude<
   ClientMessageName,
-  'room:create' | 'room:join' | 'room:resume' | 'replay:journey'
+  'room:create' | 'room:join' | 'room:resume' | 'replay:journey' | 'watch:follow'
 >;
 type Binding = { code: string; playerId: PlayerId };
 /** What a room message came to: the engine's answer, or a refusal only the server can give. */
@@ -125,6 +133,8 @@ export function attachTransport(
   /** When each room was last sent, and the rooms whose change waits for the next tick. */
   const sentAt = new Map<string, number>();
   const owed = new Set<string>();
+  /** Per room, whose reading positions each member's screen is showing right now. */
+  const following = new Map<string, Map<PlayerId, PlayerId>>();
   const observed = new Map<
     string,
     { phase: SessionState['phase']; rounds: number; mode: string; players: number }
@@ -166,13 +176,41 @@ export function attachTransport(
   }
 
   /**
-   * A change made by a message goes out at once unless the room was sent within the last tick;
-   * then the next tick sends it, so a burst of messages costs one view per tick, not one each.
+   * How far apart a room's broadcasts are: a tick, or longer for a crowd. A room for at most
+   * twenty players is never a crowd, whatever screens it has: the modes played by turns live
+   * there, and a turn must reach the next player without the wait.
    */
-  function broadcastSoon(code: string): void {
+  function broadcastGap(state: SessionState): number {
+    const crowd =
+      state.settings.capacity > CROWD_MEMBERS_MIN && state.players.length > CROWD_MEMBERS_MIN;
+    return crowd ? CROWD_BROADCAST_MS : TICK_MS;
+  }
+
+  /**
+   * A change made by a message goes out at once unless the room was sent within its gap; then a
+   * later tick sends it, so a burst of messages costs one view per gap, not one each. In a
+   * crowd the gap is long, so whoever made the change gets their own view without the wait.
+   */
+  function broadcastSoon(code: string, actor?: GameSocket): void {
+    const state = rooms.get(code);
     const last = sentAt.get(code);
-    if (last !== undefined && now() - last < TICK_MS) owed.add(code);
-    else broadcast(code);
+    if (state === undefined || last === undefined || now() - last >= broadcastGap(state)) {
+      broadcast(code);
+      return;
+    }
+    owed.add(code);
+    const playerId = actor === undefined ? undefined : bindings.get(actor)?.playerId;
+    if (actor !== undefined && playerId !== undefined && broadcastGap(state) > TICK_MS)
+      delivery.send(actor, () => selectView(state, playerId, now()));
+  }
+
+  /** Whether a room owed a broadcast may have it now: a crowd waits out its gap. */
+  function due(code: string): boolean {
+    const state = rooms.get(code);
+    const last = sentAt.get(code);
+    if (state === undefined || last === undefined) return true;
+    const gap = broadcastGap(state);
+    return gap === TICK_MS || now() - last >= gap;
   }
 
   function currentView(socket: GameSocket): ClientView | null {
@@ -184,7 +222,7 @@ export function attachTransport(
   }
 
   function flush(changed: Iterable<string>, failed: (code: string, error: unknown) => void): void {
-    for (const code of new Set([...changed, ...owed])) {
+    for (const code of new Set([...changed, ...[...owed].filter(due)])) {
       try {
         recordHistory(code);
         broadcast(code);
@@ -218,6 +256,7 @@ export function attachTransport(
     const members = sockets.get(binding.code);
     if (members?.get(binding.playerId) !== socket) return;
     members.delete(binding.playerId);
+    following.get(binding.code)?.delete(binding.playerId);
     if (rooms.update(binding.code, (s) => setConnected(s, binding.playerId, false, now())))
       broadcastSoon(binding.code);
   }
@@ -242,6 +281,7 @@ export function attachTransport(
     observed.delete(code);
     sentAt.delete(code);
     owed.delete(code);
+    following.delete(code);
     deps.history?.forget(code);
     log.info({ code, mode: last?.mode, players: last?.players }, 'room.closed');
   }
@@ -409,7 +449,24 @@ export function attachTransport(
     rooms.update(binding.code, () => result.state);
     logJourney(binding, name, data, state, result.state);
     recordHistory(binding.code);
-    broadcastSoon(binding.code);
+    // A new phase is news for the whole room at once; anything else can wait for the room's gap.
+    if (result.state.phase !== state.phase) broadcast(binding.code);
+    else broadcastSoon(binding.code, socket);
+    return { ok: true };
+  }
+
+  /**
+   * Notes whose reading positions a member's screen shows, so that only those are passed on to
+   * it. What the member may see is decided when a position arrives, not here.
+   */
+  function handleFollow(socket: GameSocket, data: Data<'watch:follow'>): Ack {
+    const room = roomOf(socket);
+    if (!room.ok) return room;
+    const { code, playerId } = room.binding;
+    const followed = following.get(code) ?? new Map<PlayerId, PlayerId>();
+    if (data.playerId === null) followed.delete(playerId);
+    else followed.set(playerId, data.playerId);
+    following.set(code, followed);
     return { ok: true };
   }
 
@@ -428,9 +485,11 @@ export function attachTransport(
   }
 
   /**
-   * Passes a racing player's reading position on to whoever may watch them, and to nobody else.
-   * The sender is the socket's own seat, whatever the payload says. A recipient must be given
-   * that player's article by the view right now, and have no race of their own to read for.
+   * Passes a racing player's reading position on to whoever is watching them and may, and to
+   * nobody else. The sender is the socket's own seat, whatever the payload says. A recipient
+   * must have said this is the player on its screen, be given that player's article by the view
+   * right now, and have no race of their own to read for. A screen shows one player at a time,
+   * so a position goes to its watchers only, however many members the room has.
    * Anything else is dropped without an answer; nothing here touches the room's state.
    * A position for the step the sender is really on is also kept for the journey replay,
    * whether or not anyone is watching.
@@ -445,13 +504,22 @@ export function attachTransport(
     const atMs = roundClock(state);
     const steps = (state.round?.travelers[binding.playerId]?.route.length ?? 0) - 1;
     if (atMs !== null && parsed.data.step === steps)
-      rooms.journeys(binding.code)?.read(binding.playerId, atMs, parsed.data);
+      rooms
+        .journeys(binding.code)
+        ?.read(
+          binding.playerId,
+          atMs,
+          parsed.data,
+          positionsCap(state.round?.participants.length ?? 0),
+        );
     const event = { ...parsed.data, playerId: binding.playerId };
-    for (const [viewerId, viewer] of sockets.get(binding.code) ?? []) {
-      if (viewerId === binding.playerId || isRacing(state, viewerId)) continue;
+    const members = sockets.get(binding.code);
+    for (const [viewerId, targetId] of following.get(binding.code) ?? []) {
+      if (targetId !== binding.playerId || viewerId === binding.playerId) continue;
+      if (isRacing(state, viewerId)) continue;
       // A watcher who is not reading misses a position; the next one replaces it anyway.
       if (canSeeArticleOf(state, viewerId, binding.playerId))
-        viewer.volatile.emit(WATCH_SCROLL, event);
+        members?.get(viewerId)?.volatile.emit(WATCH_SCROLL, event);
     }
   }
 
@@ -469,7 +537,7 @@ export function attachTransport(
     const joined = rooms.join(data.code, data.name, signedIn.get(socket));
     if (!joined.ok) return joined;
     bind(socket, joined.code, joined.playerId);
-    broadcastSoon(joined.code);
+    broadcastSoon(joined.code, socket);
     return joined;
   }
 
@@ -492,7 +560,7 @@ export function attachTransport(
     const userId = signedIn.get(socket);
     if (userId !== undefined) rooms.linkUser(data.code, data.playerId, userId);
     rooms.update(data.code, (s) => setConnected(s, data.playerId, true, now()));
-    broadcastSoon(data.code);
+    broadcastSoon(data.code, socket);
     return { ok: true };
   }
 
@@ -515,6 +583,8 @@ export function attachTransport(
         );
       case 'replay:journey':
         return handleJourney(socket, parsed.data as Data<'replay:journey'>);
+      case 'watch:follow':
+        return handleFollow(socket, parsed.data as Data<'watch:follow'>);
       default:
         return handleRoomMessage(socket, name, parsed.data);
     }

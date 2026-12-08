@@ -2,6 +2,7 @@ import { normalizeTitle, sameTitle } from '../titles/titles.js';
 import type {
   ArticlePair,
   BackRule,
+  Capacity,
   Difficulty,
   Mode,
   ResolvedRoundConfig,
@@ -10,7 +11,11 @@ import type {
   TeamPlay,
 } from './types.js';
 
-export const MAX_PLAYERS = 8;
+/** The room sizes a host may choose: how many players a room seats. */
+export const CAPACITY_OPTIONS = [8, 20, 50, 100] as const;
+export const DEFAULT_CAPACITY: Capacity = 8;
+/** The largest room in which players take turns; a relay with a crowd leaves most of it waiting. */
+export const TURN_BASED_CAPACITY_MAX: Capacity = 20;
 /** Devices that may be a presenter screen in one room, the host's own included. */
 export const MAX_PRESENTERS = 3;
 export const INTRO_MS = 5_000;
@@ -45,6 +50,18 @@ export function isTeamRelay(settings: { mode: Mode; teamPlay: TeamPlay }): boole
 /** A shared position moved one turn at a time: Estafet, and each team in the team relay. */
 export function playsByTurns(settings: { mode: Mode; teamPlay: TeamPlay }): boolean {
   return settings.mode === 'estafet' || isTeamRelay(settings);
+}
+
+export function isCapacity(value: unknown): value is Capacity {
+  return (CAPACITY_OPTIONS as readonly unknown[]).includes(value);
+}
+
+/** Whether a room of this size may play this mode: the relays stop at 20 players. */
+export function capacityAllowed(
+  settings: { mode: Mode; teamPlay: TeamPlay },
+  capacity: Capacity,
+): boolean {
+  return !playsByTurns(settings) || capacity <= TURN_BASED_CAPACITY_MAX;
 }
 
 export function defaultTimerSec(
@@ -90,6 +107,7 @@ export function defaultSettings(): SessionSettings {
     teamPlay: 'serentak',
     theme: null,
     hints: true,
+    capacity: DEFAULT_CAPACITY,
   };
 }
 

@@ -1,5 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
-import { ArticleError, fetchArticle, linkingTo, searchTitles, type ApiDeps } from './api';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  ArticleError,
+  START_JITTER_MAX_MS,
+  START_JITTER_MIN_PLAYERS,
+  fetchArticle,
+  linkingTo,
+  searchTitles,
+  startJitterMs,
+  type ApiDeps,
+} from './api';
 
 const json = (body: unknown, init?: ResponseInit) =>
   new Response(JSON.stringify(body), {
@@ -249,5 +258,73 @@ describe('linkingTo', () => {
     await expect(linkingTo(['Beta'], 'Zeta', deps(fetchImpl))).rejects.toMatchObject({
       kind: 'bad-response',
     });
+  });
+});
+
+describe('retrying in a crowd', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const article = () =>
+    json({ parse: { title: 'Beta', displaytitle: 'Beta', text: '<p>Beta</p>' } });
+
+  it('spreads the backoff by up to its own length, a different wait for each device', async () => {
+    const sleeps: number[] = [];
+    const fetchImpl = mockFetch(async () => new Response('slow down', { status: 429 }));
+    await expect(
+      fetchArticle('Beta', {
+        ...deps(fetchImpl),
+        sleep: async (ms) => void sleeps.push(ms),
+        random: () => 0.5,
+      }),
+    ).rejects.toBeInstanceOf(ArticleError);
+    expect(sleeps).toEqual([1500, 3000, 6000]);
+  });
+
+  it('never waits less than Retry-After asks, and adds up to a second to it', async () => {
+    const sleeps: number[] = [];
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response('', { status: 429, headers: { 'Retry-After': '4' } }))
+      .mockResolvedValueOnce(article());
+    await fetchArticle('Beta', {
+      ...deps(fetchImpl),
+      sleep: async (ms) => void sleeps.push(ms),
+      random: () => 0.25,
+    });
+    expect(sleeps).toEqual([4250]);
+  });
+
+  it('waits on the real clock: Retry-After first, then the jittered backoff', async () => {
+    vi.useFakeTimers();
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response('', { status: 429, headers: { 'Retry-After': '2' } }))
+      .mockRejectedValueOnce(new TypeError('offline'))
+      .mockResolvedValueOnce(article());
+    const loaded = fetchArticle('Beta', {
+      apiContact: 'https://booster.id',
+      fetchImpl,
+      random: () => 0.5,
+    });
+    await vi.advanceTimersByTimeAsync(2_499);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    // The network error takes the first backoff: 1 s and half as much again.
+    await vi.advanceTimersByTimeAsync(1_499);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    await expect(loaded).resolves.toMatchObject({ title: 'Beta' });
+  });
+
+  it('starts at once in a room of up to twenty, and at a random moment in a larger one', () => {
+    expect(startJitterMs(8, () => 0.9)).toBe(0);
+    expect(startJitterMs(START_JITTER_MIN_PLAYERS, () => 0.9)).toBe(0);
+    expect(startJitterMs(START_JITTER_MIN_PLAYERS + 1, () => 0.5)).toBe(START_JITTER_MAX_MS / 2);
+    expect(startJitterMs(100, () => 0)).toBe(0);
+    expect(startJitterMs(100, () => 0.999)).toBeLessThan(START_JITTER_MAX_MS);
   });
 });

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { PlayerId, PlayerView, RoundOutcome } from '@wiki-sprint/shared';
 import { Avatar } from '../components/Avatar';
+import { SCREEN_ROWS } from '../components/Crowd';
 import { TeamHead, TeamMarker } from '../components/Team';
 import { t } from '../text/id';
 import { JourneyReplay } from './JourneyReplay';
@@ -124,6 +125,8 @@ function Lane({
  * The round's routes replayed on the big screen, one step for every lane at a time, then the
  * shortest and the most winding route marked. With reduced motion everything shows at once.
  * A player's lane opens that player's journey, which takes the replay's place until it is closed.
+ * With more than eight lanes the replay shows the first eight in finishing order, shared evenly
+ * between the teams when there are teams, and counts the rest beneath.
  */
 export function RouteReplay({
   outcome,
@@ -138,8 +141,13 @@ export function RouteReplay({
   const shell = useRef<HTMLDivElement>(null);
   const [journeyOf, setJourneyOf] = useState<PlayerId | null>(null);
   const [closed, setClosed] = useState<PlayerId | null>(null);
-  const groups = replayGroups(outcome, players);
+  const every = replayGroups(outcome, players);
+  const all = every.flatMap((group) => group.lanes);
+  const perGroup = all.length > SCREEN_ROWS ? Math.floor(SCREEN_ROWS / every.length) : all.length;
+  const groups = every.map((group) => ({ ...group, lanes: group.lanes.slice(0, perGroup) }));
   const lanes = groups.flatMap((group) => group.lanes);
+  const total = (team: ReplayLane['team']) =>
+    every.find((group) => group.team === team)?.lanes ?? [];
   const end = lastTick(lanes);
   const shownTick = reduced ? end : Math.min(tick, end);
   const finished = shownTick >= end;
@@ -173,7 +181,7 @@ export function RouteReplay({
     setClosed(null);
     setJourneyOf(playerId);
   };
-  const tags = finished ? laneTags(lanes) : {};
+  const tags = finished ? laneTags(all) : {};
   const skip = () => {
     setTick(end);
     restart.current?.focus();
@@ -212,8 +220,8 @@ export function RouteReplay({
                   <TeamHead
                     team={group.team}
                     aside={t.teams.arrived(
-                      group.lanes.filter((lane) => lane.arrived).length,
-                      group.lanes.length,
+                      total(group.team).filter((lane) => lane.arrived).length,
+                      total(group.team).length,
                     )}
                   />
                 </h3>
@@ -229,11 +237,16 @@ export function RouteReplay({
                   />
                 ))}
               </ul>
+              {total(group.team).length > group.lanes.length && (
+                <p className="crowd-rest" data-testid="crowd-rest">
+                  {t.crowd.others(total(group.team).length - group.lanes.length)}
+                </p>
+              )}
             </div>
           ))}
         </div>
         <p className="sr-only" role="status" data-testid="replay-summary">
-          {finished ? replaySummary(lanes, tags) : ''}
+          {finished ? replaySummary(all, tags) : ''}
         </p>
       </section>
     </div>

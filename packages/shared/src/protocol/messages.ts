@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import {
   BANNED_MAX,
+  CAPACITY_OPTIONS,
+  DEFAULT_CAPACITY,
   MAX_STEPS_PER_ROUND,
   ROUND_COUNT_MAX,
   TIMER_MAX_SEC,
@@ -11,7 +13,7 @@ import {
 import { THEME_ID_MAX_CHARS } from '../engine/themes.js';
 import type { ThemeInfo } from '../engine/themes.js';
 import type { ClientView } from '../engine/view.js';
-import type { PlayerId, RejectReason } from '../engine/types.js';
+import type { Capacity, PlayerId, RejectReason } from '../engine/types.js';
 import { normalizeTitle, sameTitle } from '../titles/titles.js';
 
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -96,6 +98,8 @@ export const settingsSchema = z
     theme: z.string().min(1).max(THEME_ID_MAX_CHARS).nullable().default(null),
     // Settings written before hints existed have no such field and mean hints are allowed.
     hints: z.boolean().default(true),
+    // Settings written before rooms had a size have no such field and mean the room of 8.
+    capacity: z.literal(CAPACITY_OPTIONS).default(DEFAULT_CAPACITY),
   })
   .refine((settings) => settings.rounds.length === settings.roundCount, {
     message: 'rounds must have one entry per round',
@@ -146,7 +150,7 @@ export type ScrollMessage = z.infer<typeof scrollSchema>;
 /** A reading position as the server passes it on, stamped with the player it came from. */
 export type ScrollEvent = ScrollMessage & { playerId: PlayerId };
 
-/** Reading positions kept of one player in one round; further ones are dropped. */
+/** Reading positions kept of one player in one round at most; further ones are dropped. */
 export const JOURNEY_POSITIONS_MAX = 1_500;
 
 const elapsedSchema = z.number().int().min(0);
@@ -190,6 +194,8 @@ export const clientMessages = {
   'hint:request': hintSchema,
   'relay:suggest': z.object({ title: titleSchema }),
   'replay:journey': z.object({ playerId: idSchema }),
+  /** Whose reading positions this screen shows right now; null when it shows nobody's. */
+  'watch:follow': z.object({ playerId: idSchema.nullable() }),
 } as const;
 
 export type ClientMessageName = keyof typeof clientMessages;
@@ -207,8 +213,10 @@ export type AckReason =
   /** The session's theme was deleted, or no longer has enough articles to draw from. */
   | 'theme-unavailable';
 export type Ack = { ok: true } | { ok: false; reason: AckReason };
+/** A join refused because the room is full also says how many players that room seats. */
 export type JoinAck =
-  { ok: true; code: string; playerId: PlayerId; secret: string } | { ok: false; reason: AckReason };
+  | { ok: true; code: string; playerId: PlayerId; secret: string }
+  | { ok: false; reason: AckReason; capacity?: Capacity };
 
 /** The answer to `replay:journey`: the journey itself, never part of a view. */
 export type JourneyAck = { ok: true; journey: Journey } | { ok: false; reason: AckReason };

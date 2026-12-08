@@ -25,7 +25,7 @@ export function PresenterChoice({ view }: { view: ClientView }) {
     const ack = await send('host:presenter', { on: use === 'present' }, { quiet: true });
     if (ack.ok) return;
     setPending(null);
-    setNotice(presenterNoticeText(ack.reason));
+    setNotice(presenterNoticeText(ack.reason, view.settings.capacity));
   }
 
   return (

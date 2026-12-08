@@ -40,6 +40,10 @@ export type SessionStore = {
   reading: Record<PlayerId, ScrollMessage>;
   /** Live watching: the articles this screen has seen each visible player on in the round. */
   seen: Sightings;
+  /** Live watching: the player this screen shows, as the server was last told; null for nobody. */
+  following: PlayerId | null;
+  /** Tells the server whose reading positions this screen shows, so only those are sent to it. */
+  follow(playerId: PlayerId | null): void;
   /** Tells the server where this player is reading; nothing comes back. */
   reportReading(message: ScrollMessage): void;
   createRoom(name: string): Promise<void>;
@@ -142,6 +146,9 @@ export const useSession = create<SessionStore>()((set, get) => {
   async function enter(ack: ClientJoinAck, name: string): Promise<void> {
     if (!ack.ok) {
       fail(ack.reason);
+      // A full room says how many it seats, so the notice can too.
+      if (ack.reason === 'room-full' && 'capacity' in ack && ack.capacity !== undefined)
+        set({ notice: t.notice.roomFullOf(ack.capacity) });
       return;
     }
     saveCredentials({ code: ack.code, playerId: ack.playerId, secret: ack.secret });
@@ -162,6 +169,13 @@ export const useSession = create<SessionStore>()((set, get) => {
     invite: null,
     reading: NO_READING,
     seen: NO_SIGHTINGS,
+    following: null,
+
+    follow(playerId) {
+      if (get().following === playerId) return;
+      set({ following: playerId });
+      if (socket !== null) void request<Ack>(socket, 'watch:follow', { playerId });
+    },
 
     reportReading(message) {
       if (socket !== null) reportScroll(socket, message);
@@ -202,6 +216,9 @@ export const useSession = create<SessionStore>()((set, get) => {
       const ack = await request<Ack>(activeSocket(), 'room:resume', credentials);
       if (ack.ok) {
         set({ invite: null });
+        // A new connection starts without it: the server is told again whom this screen shows.
+        const playerId = get().following;
+        if (playerId !== null) void request<Ack>(activeSocket(), 'watch:follow', { playerId });
         return;
       }
       if (ack.reason !== 'offline') leaveRoom(ack.reason, credentials.code, credentials.code);

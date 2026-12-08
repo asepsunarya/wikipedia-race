@@ -105,6 +105,7 @@ describe('settings draft', () => {
       teamPlay: 'serentak',
       theme: { id: 'bawaan:makanan', name: 'Makanan & Minuman' },
       hints: false,
+      capacity: 20,
       rounds: [
         {
           difficulty: 'easy',
@@ -138,6 +139,7 @@ describe('settings draft', () => {
       teamPlay: 'serentak',
       theme: 'bawaan:makanan',
       hints: false,
+      capacity: 20,
       rounds: [
         { difficulty: 'easy', timerSec: null, pair: null, back: 'ikut', banned: [] },
         {

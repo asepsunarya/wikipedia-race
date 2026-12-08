@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { MAX_PLAYERS } from '@wiki-sprint/shared';
 import type { ClientView, PlayerView } from '@wiki-sprint/shared';
 import { CopyLink } from '../components/CopyLink';
+import { FoldFoot, useFold } from '../components/Crowd';
 import { InviteAddress } from '../components/InviteAddress';
 import { PresenterChoice } from '../components/PresenterChoice';
 import { QrCode } from '../components/QrCode';
@@ -56,10 +56,21 @@ function RoomPanel({ code }: { code: string }) {
   );
 }
 
-function PlayerRow({ player, view, tone }: { player: PlayerView; view: ClientView; tone: number }) {
+function PlayerRow({
+  player,
+  view,
+  tone,
+  marked,
+}: {
+  player: PlayerView;
+  view: ClientView;
+  tone: number;
+  /** In a crowd the viewer's own row stands out. */
+  marked: boolean;
+}) {
   const self = player.id === view.you.id;
   return (
-    <tr data-testid="player">
+    <tr data-testid="player" className={marked ? 'is-own' : undefined}>
       <td className="w-full">
         <Avatar name={player.name} tone={tone} />
         <span className="font-medium wrap-anywhere">{player.name}</span>
@@ -83,30 +94,51 @@ function PlayerRow({ player, view, tone }: { player: PlayerView; view: ClientVie
 function PlayersPanel({ view }: { view: ClientView }) {
   const setTeam = useSetTeam();
   const players = view.players.filter((p) => p.role === 'player');
+  // In a crowd the list is folded and the viewer's own row comes first.
+  const fold = useFold(players, {
+    screen: false,
+    isOwn: (player) => player.id === view.you.id,
+    pinOwn: 'first',
+  });
+  const watching = players.filter((p) => p.watching).length;
   return (
     <section className="panel" aria-labelledby="players-heading">
       <h2 id="players-heading" className="panel-tag">
         {t.lobby.playersHeading}
       </h2>
       <p className="num count-pill panel-corner" data-testid="player-count">
-        {players.length}/{MAX_PLAYERS}
+        {players.length}/{view.settings.capacity}
       </p>
       {view.settings.mode === 'tim-lawan-tim' ? (
         <TeamColumns view={view} onSetTeam={setTeam} />
       ) : (
-        <table className="ruled player-table">
-          <thead className="sr-only">
-            <tr>
-              <th scope="col">{t.lobby.playerColumn}</th>
-              <th scope="col">{t.lobby.actionColumn}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {players.map((player, index) => (
-              <PlayerRow key={player.id} player={player} view={view} tone={index} />
-            ))}
-          </tbody>
-        </table>
+        <>
+          {fold.crowd && watching > 0 && (
+            <p className="hint crowd-counts" data-testid="lobby-counts">
+              {t.crowd.watching(watching)}
+            </p>
+          )}
+          <table className={`ruled player-table${fold.crowd ? ' is-crowd' : ''}`}>
+            <thead className="sr-only">
+              <tr>
+                <th scope="col">{t.lobby.playerColumn}</th>
+                <th scope="col">{t.lobby.actionColumn}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {fold.shown.map((player) => (
+                <PlayerRow
+                  key={player.id}
+                  player={player}
+                  view={view}
+                  tone={players.indexOf(player)}
+                  marked={fold.crowd && player.id === view.you.id}
+                />
+              ))}
+            </tbody>
+          </table>
+          <FoldFoot fold={fold} className="mt-3" />
+        </>
       )}
       <ScreenList view={view} />
     </section>

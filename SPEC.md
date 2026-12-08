@@ -11,7 +11,8 @@ retrospective, dihosting di games.booster.id. Pemain berpindah dari satu
 artikel Wikipedia bahasa Indonesia ke artikel tujuan hanya dengan mengeklik
 tautan di dalam artikel.
 
-**Pemain:** 2 sampai 8 rekan kerja dalam satu ruangan (retro Booster
+**Pemain:** 2 sampai 8 rekan kerja dalam satu ruangan, atau sampai 100 orang
+bila host memperbesar kapasitas ruang (lihat "Kapasitas ruang"), (retro Booster
 berlangsung tatap muka), masing-masing di perangkatnya sendiri (ponsel atau
 laptop). Salah satunya menjadi host, yang bisa menjadikan perangkatnya layar
 bersama di proyektor atau TV lewat mode presenter.
@@ -492,8 +493,8 @@ ke ruang.
 - Satu ruang paling banyak punya 3 layar presenter, termasuk perangkat host
   kalau host memakainya.
 - Layar presenter tidak ikut bermain dan tidak dihitung sebagai pemain: tidak
-  masuk batas 8 pemain, tim, urutan giliran, syarat ronde, skor, maupun
-  riwayat permainan. Penonton tetap dihitung dalam batas 8 seperti
+  masuk kapasitas ruang, tim, urutan giliran, syarat ronde, skor, maupun
+  riwayat permainan. Penonton tetap dihitung dalam kapasitas seperti
   sebelumnya. Karena perangkat tamu bergabung dulu sebagai pemain, ruang harus
   punya kursi kosong saat ia bergabung; setelah ditunjuk, kursinya bebas lagi.
   Mengembalikan layar menjadi pemain butuh kursi kosong; di Tim Lawan Tim ia
@@ -891,10 +892,10 @@ lobi → pembukaan ronde → bermain → hasil ronde → (ronde berikutnya) → 
   sudah cukup untuk masuk.
 - Lobi menampilkan kode QR dari tautan undangan, supaya pemain bisa masuk
   dengan memindai dari ponsel.
-- Satu ruang paling banyak 8 orang, belum termasuk layar presenter (paling
-  banyak 3). Orang
-  kesembilan mendapat pesan bahwa
-  ruang penuh.
+- Satu ruang paling banyak berisi pemain sebanyak kapasitasnya (8 bila host
+  tidak mengubahnya; lihat "Kapasitas ruang"), belum termasuk layar presenter
+  (paling banyak 3). Orang berikutnya mendapat pesan bahwa ruang penuh, yang
+  menyebut kapasitas itu.
 - **Menonton:** pemain boleh menandai dirinya menonton di lobi atau di antara
   ronde; host juga boleh menandai pemain lain. Penonton tidak dihitung dalam
   syarat ronde maupun skor.
@@ -909,6 +910,77 @@ lobi → pembukaan ronde → bermain → hasil ronde → (ronde berikutnya) → 
   paling lama berada di ruang.
 - Ruang hanya disimpan di memori server dan dihapus setelah 30 menit tanpa
   kegiatan. Server yang dimulai ulang menghapus semua ruang.
+
+### Kapasitas ruang
+
+- Pengaturan **Kapasitas ruang** punya empat pilihan: 8 pemain (bawaan), 20,
+  50, dan 100. Host memilihnya di lobi dan boleh mengubahnya di antara ronde.
+  Pengaturan lama tanpa nilai ini dibaca sebagai 8.
+- Kapasitas menggantikan batas 8 di semua tempat: bergabung, mengembalikan
+  layar presenter menjadi pemain, penghitung "3/8" di lobi, dan pesan ruang
+  penuh.
+- Kapasitas tidak bisa lebih kecil daripada jumlah pemain yang sudah ada di
+  ruang (penonton ikut dihitung, layar presenter tidak). Mesin menolaknya
+  dengan `capacity-below-players`; klien mematikan pilihannya dan menyebut
+  jumlah pemain yang ada.
+- **Batas mode.** Estafet dan Tim Lawan Tim dengan cara main estafet hanya
+  untuk kapasitas 8 dan 20: di ruang yang lebih besar giliran satu orang
+  terlalu jarang datang. Mesin menolak kedua arah dengan
+  `capacity-mode-limit`: memilih mode bergiliran di ruang 50 atau 100, dan
+  memperbesar kapasitas di atas 20 saat mode bergiliran terpilih. Klien
+  mematikan pilihan yang tidak boleh dan menulis satu baris alasannya:
+  "Estafet hanya untuk ruang sampai 20 pemain."
+- Tim Lawan Tim membagi pemain seimbang berapa pun jumlahnya: selisih
+  anggota dua tim paling banyak satu, dan yang bergabung belakangan masuk ke
+  tim yang lebih sedikit.
+- Urutan peringkat tidak berubah: poin, lalu ronde yang selesai, lalu jumlah
+  langkah; yang sama di ketiganya berbagi peringkat dan tampil menurut
+  urutan bergabung, sehingga hasilnya selalu sama untuk masukan yang sama.
+
+#### Tampilan ruang besar
+
+Ruang berisi sampai 8 pemain tampil persis seperti sebelumnya. Di atas itu:
+
+- **Layar presenter** tidak menambah tinggi halaman karena jumlah pemain.
+  Daftar yang lebih dari 8 pemain hanya menampilkan 8 teratas (4 per tim; 3
+  per kolom bila tiap baris juga memuat artikel) dan satu baris ringkasan:
+  "dan 38 pemain lain", di papan ditambah berapa yang masih jalan atau
+  terputus. Papan saat ronde berjalan diurutkan: yang sampai lebih dulu,
+  lalu yang masih jalan, lalu yang terputus. Lobi menampilkan 16 nama yang
+  terakhir bergabung dalam dua kolom (2 nama per tim di Tim Lawan Tim) dan
+  jumlah sisanya. Tayangan ulang rute memutar 8 rute pertama menurut urutan
+  sampai, dengan "Tonton perjalanan" untuk yang tampil. Urutan giliran
+  Estafet menampilkan 8 giliran berikutnya. Nama dan angka tetap minimal
+  28 px pada 1280×720.
+- **Ponsel** menggulung daftar seperti biasa. Sampai 20 pemain semua baris
+  tampil. Di atas 20, daftar dilipat: 10 baris teratas, baris pemain itu
+  sendiri (ditandai, dengan peringkatnya; di lobi, papan, dan daftar pemain
+  ronde berikutnya barisnya ditaruh paling atas), dan tombol "Lihat semua N
+  pemain" yang membuka seluruh daftar beserta tombol host di tiap baris.
+  Papan dan hasil ronde memuat ringkasan hitungan, misalnya "37 dari 50
+  sudah sampai".
+- Penonton yang boleh memilih dari lebih dari 8 pemain mendapat daftar
+  "Pilih pemain" di samping tombol ganti pemain.
+
+#### Beban ruang besar
+
+- Tampilan tetap dihitung per anggota oleh `selectView`. Di ruang berisi lebih
+  dari 20 anggota server menyiarkan paling sering sekali per detik (ruang
+  lain: tiap 250 ms seperti sebelumnya); pengirim pesan tetap langsung
+  menerima balasan dan tampilannya sendiri, dan pergantian fase langsung
+  disiarkan ke semua.
+- Posisi baca (`watch:scroll`) hanya diteruskan ke layar yang sedang
+  menonton pemain itu. Layar menyebut siapa yang ditontonnya lewat pesan
+  `watch:follow`.
+- Rekaman perjalanan dibatasi 30.000 posisi per ruang: tiap pemain mendapat
+  1.500 posisi sampai 20 peserta ronde, 600 di ronde berisi 50, 300 di ronde
+  berisi 100.
+- Pengambilan artikel yang gagal diulang dengan jeda yang diacak (jeda
+  ditambah sampai sepanjang jeda itu sendiri; `Retry-After` dihormati dan
+  ditambah sampai 1 detik), dan tombol "Coba lagi" tetap ada. Artikel awal
+  diambil lebih dulu selama hitung mundur; di ruang berisi lebih dari 20
+  pemain tiap perangkat memulainya pada saat acak dalam 3 detik pertama,
+  supaya permintaan ke Wikipedia tidak serentak.
 
 ### Akun dan penyimpanan
 
@@ -1303,7 +1375,7 @@ pemain 2–8, `durationMinutes` 10, tag `wikipedia`, `multiplayer`, `online`,
     presenter dan mengembalikannya, di lobi dan di antara ronde; selain host
     tidak ada yang bisa, termasuk untuk dirinya sendiri (`not-host`); paling
     banyak 3 layar per ruang; layar tamu menerima tampilan presenter, tidak
-    ikut ronde, tim, atau giliran, dan tidak masuk batas 8 pemain; semua
+    ikut ronde, tim, atau giliran, dan tidak masuk kapasitas ruang; semua
     tindakan yang mengubah ruang dari layar tamu ditolak `not-host`; tampilan
     pemain lain tidak berubah (uji pada mesin, server, dan satu alur dengan
     host di ponsel 390 px dan layar tamu 1280×720).

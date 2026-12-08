@@ -247,6 +247,7 @@ function PresenterRelay({
         </div>
         <div className="panel p-relay-panel">
           <RelayPanel
+            screen
             relay={relay}
             players={view.players}
             youId={view.you.id}

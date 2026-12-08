@@ -6,6 +6,7 @@ import type { SessionResult } from './scoring.js';
 import type {
   ArticlePair,
   BackRule,
+  Capacity,
   Difficulty,
   Mode,
   Phase,
@@ -55,11 +56,15 @@ export type SettingsView = {
   theme: { id: string; name: string } | null;
   /** Balapan only: whether a player may take a hint; kept, unused, in the other modes. */
   hints: boolean;
+  /** How many players the room seats. */
+  capacity: Capacity;
 };
 export type BoardRow = {
   playerId: PlayerId;
   steps: number;
   arrived: boolean;
+  /** The order of arrival, the first to arrive being 1; null while underway. */
+  place: number | null;
   dropped: boolean;
   /** Balapan: the player took this round's hint. Which link it was is never in a view. */
   hinted: boolean;
@@ -168,20 +173,19 @@ function outcomesView(state: SessionState): RoundOutcome[] {
   return [];
 }
 
-export function selectView(state: SessionState, viewerId: PlayerId, now: number): ClientView {
-  const viewer = state.players.find((p) => p.id === viewerId);
-  const round = ROUND_PHASES.includes(state.phase) ? state.round : null;
-  const isHost = viewerId === state.hostId;
-  const role = viewer?.role ?? 'player';
-  const participating =
-    round !== null
-      ? round.participants.includes(viewerId)
-      : role === 'player' && viewer?.watching === false && viewer.disconnectedAt === null;
-  return {
-    serverNow: now,
-    code: state.code,
-    phase: state.phase,
-    you: { id: viewerId, isHost, role, participating },
+/** What every viewer of one state is given alike. */
+type SharedView = Pick<ClientView, 'players' | 'startBlocked' | 'outcomes' | 'session'>;
+
+/**
+ * The shared part of the views of one state, worked out once however many members the state is
+ * sent to. A state is never changed in place, so what was derived from it stays true.
+ */
+const sharedViews = new WeakMap<SessionState, SharedView>();
+
+function sharedView(state: SessionState): SharedView {
+  const known = sharedViews.get(state);
+  if (known !== undefined) return known;
+  const shared: SharedView = {
     players: state.players.map((p) => ({
       id: p.id,
       name: p.name,
@@ -191,16 +195,41 @@ export function selectView(state: SessionState, viewerId: PlayerId, now: number)
       watching: p.watching,
       team: p.team,
     })),
-    settings: settingsView(state, isHost),
     startBlocked: startBlockedReason(state),
-    round: round === null ? null : roundView(state, round, viewerId),
     outcomes: outcomesView(state),
     session: sessionResult(state),
+  };
+  sharedViews.set(state, shared);
+  return shared;
+}
+
+export function selectView(state: SessionState, viewerId: PlayerId, now: number): ClientView {
+  const viewer = state.players.find((p) => p.id === viewerId);
+  const round = ROUND_PHASES.includes(state.phase) ? state.round : null;
+  const isHost = viewerId === state.hostId;
+  const role = viewer?.role ?? 'player';
+  const participating =
+    round !== null
+      ? round.participants.includes(viewerId)
+      : role === 'player' && viewer?.watching === false && viewer.disconnectedAt === null;
+  const shared = sharedView(state);
+  return {
+    serverNow: now,
+    code: state.code,
+    phase: state.phase,
+    you: { id: viewerId, isHost, role, participating },
+    players: shared.players,
+    settings: settingsView(state, isHost),
+    startBlocked: shared.startBlocked,
+    round: round === null ? null : roundView(state, round, viewerId),
+    outcomes: shared.outcomes,
+    session: shared.session,
   };
 }
 
 function settingsView(state: SessionState, isHost: boolean): SettingsView {
-  const { mode, roundCount, perRound, rounds, turnSec, teamPlay, theme, hints } = state.settings;
+  const { mode, roundCount, perRound, rounds, turnSec, teamPlay, theme, hints, capacity } =
+    state.settings;
   const roundView = (config: RoundConfig): RoundConfigView => ({
     difficulty: config.difficulty,
     timerSec: config.timerSec,
@@ -221,6 +250,7 @@ function settingsView(state: SessionState, isHost: boolean): SettingsView {
     teamPlay,
     theme: theme === null ? null : { id: theme, name: state.themeName ?? theme },
     hints,
+    capacity,
   };
 }
 
@@ -250,10 +280,12 @@ function roundView(state: SessionState, round: RoundState, viewerId: PlayerId): 
             const route = traveler?.route ?? [];
             const own = id === viewerId;
             const arrived = traveler?.arrivedAt != null;
+            const place = round.arrivals.indexOf(id);
             return {
               playerId: id,
               steps: Math.max(route.length - 1, 0),
               arrived,
+              place: place === -1 ? null : place + 1,
               dropped: round.dropped.includes(id),
               hinted: round.hinted.includes(id),
               current: canSeeArticleOf(state, viewerId, id)

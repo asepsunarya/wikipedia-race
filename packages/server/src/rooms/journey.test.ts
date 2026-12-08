@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { JOURNEY_POSITIONS_MAX, journeySchema } from '@wiki-sprint/shared';
-import { JourneyLog } from './journey';
+import { JourneyLog, ROOM_POSITIONS_BUDGET, positionsCap } from './journey';
 
 const AT = { step: 0, block: 3, offset: 0.25 };
 
@@ -67,5 +67,24 @@ describe('JourneyLog', () => {
       ],
       positions: [],
     });
+  });
+
+  it('shares one budget of reading positions among the players of a large round', () => {
+    expect([1, 8, 20].map(positionsCap)).toEqual([1_500, 1_500, 1_500]);
+    expect([50, 100].map(positionsCap)).toEqual([600, 300]);
+    expect(positionsCap(0)).toBe(JOURNEY_POSITIONS_MAX);
+    for (const players of [8, 20, 21, 50, 100])
+      expect(players * positionsCap(players)).toBeLessThanOrEqual(ROOM_POSITIONS_BUDGET);
+  });
+
+  it('drops positions past the cap it is given, never past the protocol limit', () => {
+    const log = new JourneyLog();
+    const cap = positionsCap(100);
+    for (let i = 0; i < cap; i += 1) expect(log.read('p1', i, AT, cap)).toBe(true);
+    expect(log.read('p1', cap, AT, cap)).toBe(false);
+    expect(log.positionCount('p1')).toBe(cap);
+    expect(journeySchema.safeParse(log.journey('p1', ['Alfa'])).success).toBe(true);
+    for (let i = 0; i < JOURNEY_POSITIONS_MAX + 5; i += 1) log.read('p2', i, AT, 10_000);
+    expect(log.positionCount('p2')).toBe(JOURNEY_POSITIONS_MAX);
   });
 });

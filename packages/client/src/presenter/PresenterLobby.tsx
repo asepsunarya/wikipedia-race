@@ -1,7 +1,7 @@
-import { MAX_PLAYERS } from '@wiki-sprint/shared';
 import type { ClientView } from '@wiki-sprint/shared';
 import { Avatar } from '../components/Avatar';
 import { CopyLink } from '../components/CopyLink';
+import { SCREEN_CHIPS, SCREEN_ROWS } from '../components/Crowd';
 import { InviteAddress } from '../components/InviteAddress';
 import { PresenterChoice } from '../components/PresenterChoice';
 import { QrCode } from '../components/QrCode';
@@ -14,11 +14,16 @@ import { inviteUrl } from '../state/invite';
 import { t } from '../text/id';
 import { PresenterNotice } from './PresenterNotice';
 
+// The lobby's teams stand one under the other in a narrow panel: two names each fit a screen.
+const LOBBY_TEAM_ROWS = 2;
+
 /** The lobby on the big screen: how to join, who is in, and the host's controls. */
 export function PresenterLobby({ view }: { view: ClientView }) {
   const setTeam = useSetTeam();
   const link = inviteUrl(view.code, document.baseURI);
   const players = view.players.filter((p) => p.role === 'player');
+  // More than eight names do not fit as rows: the newest to join show as chips, the rest as a count.
+  const chips = players.length > SCREEN_ROWS ? players.slice(-SCREEN_CHIPS) : null;
   return (
     <div className="shell p-lobby">
       <h1 className="sr-only">
@@ -59,13 +64,36 @@ export function PresenterLobby({ view }: { view: ClientView }) {
             {t.lobby.playersHeading}
           </h2>
           <p className="num p-count" data-testid="player-count">
-            {players.length}/{MAX_PLAYERS}
+            {players.length}/{view.settings.capacity}
           </p>
         </div>
         {view.settings.mode === 'tim-lawan-tim' ? (
-          <TeamColumns view={view} onSetTeam={setTeam} />
+          <TeamColumns view={view} onSetTeam={setTeam} screenRows={LOBBY_TEAM_ROWS} />
         ) : players.length === 0 ? (
           <p className="p-hint">{t.presenter.noPlayers}</p>
+        ) : chips !== null ? (
+          <>
+            {players.length > chips.length && (
+              <p className="label p-chips-label">{t.crowd.latest}</p>
+            )}
+            <ul className="p-chips" data-testid="player-chips">
+              {chips.map((player) => (
+                <li key={player.id} data-testid="player" title={player.name}>
+                  <span
+                    className={`p-name p-chip-name${player.connected ? '' : ' is-away'}`}
+                    data-testid="presenter-name"
+                  >
+                    {player.name}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {players.length > chips.length && (
+              <p className="crowd-rest" data-testid="crowd-rest">
+                {t.crowd.others(players.length - chips.length)}
+              </p>
+            )}
+          </>
         ) : (
           <ul className="p-list">
             {players.map((player, index) => (

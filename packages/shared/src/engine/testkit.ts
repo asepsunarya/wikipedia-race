@@ -19,11 +19,14 @@ export function seqRng(values: number[] = [0]): Rng {
 export function lobby(names: string[], settings: Partial<SessionSettings> = {}): SessionState {
   const [first, ...others] = names;
   if (first === undefined) throw new Error('lobby needs at least one name');
+  const merged = { ...defaultSettings(), ...settings };
   let state = createSession('TEST', { id: first.toLowerCase(), name: first }, T0);
+  // The room is as large as the settings say before anyone is seated in it.
+  state = { ...state, settings: { ...state.settings, capacity: merged.capacity } };
   others.forEach((name, i) => {
     state = ok(addPlayer(state, { id: name.toLowerCase(), name }, T0 + i + 1, seqRng())).state;
   });
-  return { ...state, settings: { ...defaultSettings(), ...settings } };
+  return { ...state, settings: merged };
 }
 
 export function ok<R extends { ok: boolean }>(result: R): Extract<R, { ok: true }> {

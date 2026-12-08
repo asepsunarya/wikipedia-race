@@ -27,6 +27,7 @@ describe('defaults', () => {
       teamPlay: 'serentak',
       theme: null,
       hints: true,
+      capacity: 8,
     });
   });
 

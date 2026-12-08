@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GRACE_MS, INTRO_MS, MAX_PLAYERS, MAX_PRESENTERS, defaultSettings } from './defaults';
+import { GRACE_MS, INTRO_MS, DEFAULT_CAPACITY, MAX_PRESENTERS, defaultSettings } from './defaults';
 import { endRoundNow, finishSession, playAgain, startRound, tick } from './round';
 import {
   addPlayer,
@@ -183,12 +183,12 @@ describe('a presenter seat is not a player', () => {
   });
 
   it('does not count against the player limit, and needs a free seat to play again', () => {
-    const names = ['H', ...Array.from({ length: MAX_PLAYERS - 1 }, (_, i) => `P${i}`)];
+    const names = ['H', ...Array.from({ length: DEFAULT_CAPACITY - 1 }, (_, i) => `P${i}`)];
     let s = lobby(names);
     expect(addPlayer(s, { id: 'x', name: 'X' }, T0, seqRng())).toMatchObject({ ok: false });
     s = ok(designate(s, 'h', 'p0')).state;
     s = ok(addPlayer(s, { id: 'x', name: 'X' }, T0, seqRng())).state;
-    expect(s.players).toHaveLength(MAX_PLAYERS + 1);
+    expect(s.players).toHaveLength(DEFAULT_CAPACITY + 1);
     expect(addPlayer(s, { id: 'y', name: 'Y' }, T0, seqRng())).toEqual({
       ok: false,
       reason: 'room-full',
@@ -197,7 +197,7 @@ describe('a presenter seat is not a player', () => {
   });
 
   it('a watcher still counts against the player limit', () => {
-    const names = ['H', ...Array.from({ length: MAX_PLAYERS - 1 }, (_, i) => `P${i}`)];
+    const names = ['H', ...Array.from({ length: DEFAULT_CAPACITY - 1 }, (_, i) => `P${i}`)];
     const s = ok(setWatching(lobby(names), 'h', 'p0', true)).state;
     expect(addPlayer(s, { id: 'x', name: 'X' }, T0, seqRng())).toEqual({
       ok: false,

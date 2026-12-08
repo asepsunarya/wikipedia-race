@@ -421,6 +421,8 @@ function Spectator({ view, round }: { view: ClientView; round: RoundView }) {
             ? () => setChosen(pickTarget(candidates, Math.random, target))
             : null
         }
+        candidates={candidates}
+        onPick={setChosen}
         clock={round.endsAt !== null && <Timer endsAt={round.endsAt} />}
       >
         <div className="panel">{board}</div>

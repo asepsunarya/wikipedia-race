@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_PLAYERS, GRACE_MS, INTRO_MS } from './defaults';
+import { DEFAULT_CAPACITY, GRACE_MS, INTRO_MS } from './defaults';
 import { endRoundNow, startBlockedReason, startRound, tick } from './round';
 import { addPlayer, setConnected, setPresenter, setWatching } from './session';
 import { sessionResult, standings } from './scoring';
@@ -107,7 +107,7 @@ describe('presenter', () => {
   });
 
   it('asking for the role the host already has changes nothing, even in a full room', () => {
-    const names = ['H', ...Array.from({ length: MAX_PLAYERS - 1 }, (_, i) => `P${i}`)];
+    const names = ['H', ...Array.from({ length: DEFAULT_CAPACITY - 1 }, (_, i) => `P${i}`)];
     const full = lobby(names);
     expect(ok(setPresenter(full, 'h', false, seqRng())).state).toBe(full);
     const shown = ok(setPresenter(lobby(['H', 'A']), 'h', true, seqRng())).state;

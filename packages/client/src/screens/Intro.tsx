@@ -1,11 +1,40 @@
+import { useEffect, useRef } from 'react';
 import type { ClientView, RoundView } from '@wiki-sprint/shared';
+import { startJitterMs } from '../article/api';
+import { articles } from '../components/reader';
 import { useRemainingMs } from '../state/clock';
 import { t } from '../text/id';
 import { TeamColumns, useSetTeam } from './lobby/TeamColumns';
 
+/**
+ * Loads the round's start article while the intro counts down, so it is there when the clock
+ * starts: the clock is the server's and does not wait for a slow load. The load goes through
+ * the cache the reader uses; a failure is left for the reader to show and retry. In a crowd
+ * each browser waits a random moment first.
+ */
+function usePrefetchedStart(title: string, players: number, reads: boolean): void {
+  // The wait is drawn once per round, whoever joins or leaves the room meanwhile.
+  const wait = useRef({ title: '', ms: 0 });
+  if (wait.current.title !== title)
+    wait.current = { title, ms: startJitterMs(players, Math.random) };
+  useEffect(() => {
+    if (!reads) return;
+    const timer = setTimeout(
+      () => void articles.get(title).catch(() => undefined),
+      wait.current.ms,
+    );
+    return () => clearTimeout(timer);
+  }, [title, reads]);
+}
+
 export function Intro({ view, round }: { view: ClientView; round: RoundView }) {
   const left = Math.ceil(useRemainingMs(round.introEndsAt) / 1000);
   const setTeam = useSetTeam();
+  usePrefetchedStart(
+    round.pair.start,
+    view.players.length,
+    view.you.participating || round.relay !== null,
+  );
   const lastRound = round.index === view.settings.roundCount - 1;
   return (
     <div className="shell screen-grid">

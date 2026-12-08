@@ -85,6 +85,7 @@ function settingsWith(timerSec: number | null, roundCount = 3): SessionSettings 
     teamPlay: 'serentak',
     theme: null,
     hints: true,
+    capacity: 8,
   };
 }
 
@@ -1313,6 +1314,9 @@ describe('app', () => {
       };
       [screenId, screenSecret] = [joined.playerId, joined.secret];
       hostId = (await host.viewWhere((v) => v.players.length === 3)).you.id;
+      // Every screen says it shows the guest, so only what a screen may see decides what it gets.
+      for (const client of [host, screen])
+        expect(await client.emit('watch:follow', { playerId: guestId })).toEqual({ ok: true });
     });
 
     async function designate(): Promise<ClientView> {
@@ -1653,6 +1657,9 @@ describe('app', () => {
       };
       thirdId = joined.playerId;
       hostId = (await host.viewWhere((v) => v.players.length === 3)).you.id;
+      // Every screen says it shows the guest, so only what a screen may see decides what it gets.
+      for (const client of [host, guest, third])
+        expect(await client.emit('watch:follow', { playerId: guestId })).toEqual({ ok: true });
     });
 
     async function play(): Promise<ClientView> {
@@ -1699,6 +1706,8 @@ describe('app', () => {
       };
       const visitor = await connect();
       await visitor.emit('room:join', { code: other.code, name: 'Eko' });
+      for (const client of [stranger, visitor])
+        await client.emit('watch:follow', { playerId: guestId });
       const { round } = await play();
       await arrive(host, round!.pair.target);
       expect(await stranger.emit('host:start', {})).toEqual({ ok: true });
@@ -1745,6 +1754,7 @@ describe('app', () => {
         [seat.playerId, 'b'],
       ])
         expect(await host.emit('team:set', { targetId: id, team })).toEqual({ ok: true });
+      await fourth.emit('watch:follow', { playerId: guestId });
       const { round } = await play();
       await arrive(host, round!.pair.target);
       await arrive(third, round!.pair.target);

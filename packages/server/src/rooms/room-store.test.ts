@@ -71,7 +71,11 @@ describe('RoomStore', () => {
     expect(rooms.join('ZZZZ', 'X')).toEqual({ ok: false, reason: 'room-not-found' });
     const { code } = open(rooms, 'P1');
     for (let i = 2; i <= 8; i++) rooms.join(code, `P${i}`);
-    expect(rooms.join(code, 'P9')).toEqual({ ok: false, reason: 'room-full' });
+    expect(rooms.join(code, 'P9')).toEqual({
+      ok: false,
+      reason: 'room-full',
+      capacity: 8,
+    });
   });
 
   it('gives each room a distinct code', () => {

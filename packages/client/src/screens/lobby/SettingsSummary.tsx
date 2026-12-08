@@ -30,6 +30,10 @@ export function SettingsSummary({ settings }: { settings: SettingsView }) {
             {settings.roundCount}
           </dd>
         </div>
+        <div>
+          <dt className="label">{t.settings.capacity}</dt>
+          <dd data-testid="summary-capacity">{t.settings.capacityOption(settings.capacity)}</dd>
+        </div>
         {settings.mode === 'balapan' && (
           <div>
             <dt className="label">{t.settings.hints}</dt>

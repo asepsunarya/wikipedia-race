@@ -2008,6 +2008,12 @@
     cursor: not-allowed;
   }
 
+  /* A choice the room cannot take right now; the line under the tray says why. */
+  .segment:has(input:disabled:not(:checked)) {
+    opacity: 0.45;
+    text-decoration: line-through;
+  }
+
   .segment:has(input:disabled:checked) {
     background: var(--color-line);
     box-shadow: none;
@@ -4488,5 +4494,129 @@
       z-index: 10;
       border-radius: 0 0 32px 32px;
     }
+  }
+}
+
+/*
+ * Rooms of more than eight. A phone in a crowd folds its lists, keeps the viewer's own row in
+ * sight and sums the rest up in one line; a presenter screen shows the top rows and a count.
+ */
+@layer components {
+  .crowd-counts {
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+
+  .crowd-rest {
+    padding-block: 8px;
+    font-weight: 700;
+    color: var(--color-muted);
+  }
+
+  .crowd-toggle {
+    width: 100%;
+  }
+
+  /* The viewer's own row in a long list: a blue bar down its left edge. */
+  .ruled tr.is-own > td:first-child,
+  .ruled tr.is-own > th:first-child,
+  .ruled tbody.is-own > tr > :first-child,
+  .team-row.is-own,
+  .route-item.is-own {
+    border-left: 5px solid var(--color-blue);
+  }
+
+  .ruled tr.is-own > td,
+  .ruled tr.is-own > th,
+  .ruled tbody.is-own > tr > *,
+  .team-row.is-own,
+  .route-item.is-own {
+    background: var(--color-mint);
+  }
+
+  .team-row.is-own,
+  .route-item.is-own {
+    padding-left: 12px;
+  }
+
+  /* The bar takes its width from the cell's own padding, so the columns stay where they were. */
+  .ruled tr.is-own > td:first-child,
+  .ruled tr.is-own > th:first-child,
+  .ruled tbody.is-own > tr > :first-child {
+    padding-left: 5px;
+  }
+
+  .player-table tr.is-own > td:first-child {
+    padding-left: 57px;
+  }
+
+  /* A crowd's lobby rows are lower, so more of the room shows at once. */
+  .player-table.is-crowd td {
+    height: 48px;
+  }
+
+  .watch-pick {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+}
+
+@layer presenter {
+  .presenter .crowd-rest {
+    padding-block: clamp(6px, 0.8vw, 16px) 0;
+    font-size: var(--p-name);
+    line-height: 1.2;
+  }
+
+  .p-board-rest {
+    grid-column: 1 / -1;
+  }
+
+  /* A crowd's board keeps its names large and gives up row height, so the count line fits. */
+  .presenter .p-board.is-crowd .ruled td {
+    height: var(--p-row);
+    padding-block: 2px;
+  }
+
+  .p-board.is-crowd .step-badge {
+    font-size: 0.8em;
+  }
+
+  .presenter .ruled tfoot td.crowd-rest {
+    height: auto;
+    border-bottom: 0;
+  }
+
+  /* Lobby names of a big room: two columns of single lines, cut where a name runs long. */
+  .p-chips {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 clamp(16px, 1.6vw, 32px);
+  }
+
+  .p-chips li {
+    min-width: 0;
+    padding-block: clamp(3px, 0.35vw, 8px);
+    border-bottom: 3px dotted var(--color-line);
+  }
+
+  .p-chip-name {
+    display: block;
+    overflow: hidden;
+    font-size: var(--p-name);
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .p-chip-name.is-away {
+    color: var(--color-muted);
+    text-decoration: line-through;
+  }
+
+  .p-chips-label {
+    padding-top: clamp(6px, 0.6vw, 12px);
   }
 }

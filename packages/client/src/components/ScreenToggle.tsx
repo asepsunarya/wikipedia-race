@@ -22,6 +22,7 @@ export function canSetScreen(view: ClientView, player: PlayerView): boolean {
 /** Makes a member's device a presenter screen, or seats that member as a player again. */
 export function ScreenToggle({ player }: { player: PlayerView }) {
   const send = useSession((s) => s.send);
+  const capacity = useSession((s) => s.view?.settings.capacity);
   const shown = player.role === 'presenter';
   return (
     <button
@@ -32,7 +33,7 @@ export function ScreenToggle({ player }: { player: PlayerView }) {
         void send(
           'host:presenter',
           { targetId: player.id, on: !shown },
-          { explain: screenNoticeText },
+          { explain: (reason) => screenNoticeText(reason, capacity) },
         )
       }
     >

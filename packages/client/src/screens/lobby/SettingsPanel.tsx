@@ -1,11 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import {
+  CAPACITY_OPTIONS,
   ROUND_COUNT_MAX,
   TURN_SEC_OPTIONS,
+  capacityAllowed,
   isUserThemeId,
   playsByTurns,
 } from '@wiki-sprint/shared';
 import type {
+  Capacity,
   ClientView,
   Mode,
   RoundConfig,
@@ -42,7 +45,8 @@ type SegmentedProps<V extends string> = {
   legend: string;
   name: string;
   value: V;
-  options: { value: V; label: string }[];
+  /** An option the room cannot take right now is shown, but cannot be chosen. */
+  options: { value: V; label: string; disabled?: boolean }[];
   disabled?: boolean;
   columns4?: boolean;
   onChange: (value: V) => void;
@@ -68,7 +72,7 @@ export function Segmented<V extends string>({
               name={name}
               value={option.value}
               checked={value === option.value}
-              disabled={disabled}
+              disabled={disabled === true || option.disabled === true}
               onChange={() => onChange(option.value)}
             />
             {option.label}
@@ -247,6 +251,9 @@ function SettingsForm({ view }: { view: ClientView }) {
   // such as a pair whose check outlasted a view, so it reads them here rather than from its render.
   const held = useRef(view.settings);
   const waiting = useRef(0);
+  const seated = view.players.filter((p) => p.role === 'player').length;
+  const seatedRef = useRef(seated);
+  seatedRef.current = seated;
 
   function keep(next: SessionSettings | null): void {
     draftRef.current = next;
@@ -296,10 +303,12 @@ function SettingsForm({ view }: { view: ClientView }) {
     setInFlight(waiting.current);
     if (ack.ok) return;
     keep(null);
-    setNotice(settingsNoticeText(ack.reason));
+    setNotice(settingsNoticeText(ack.reason, seatedRef.current));
   }
 
   const settings = draft === null ? view.settings : previewView(draft, [...themes, ...picked]);
+  // A room past 20 has no relay to offer; a line under the modes says why.
+  const crowded = !capacityAllowed({ mode: 'estafet', teamPlay: 'serentak' }, settings.capacity);
   const roundOptions = Array.from(
     { length: ROUND_COUNT_MAX - Math.max(played, 1) + 1 },
     (_, i) => Math.max(played, 1) + i,
@@ -321,14 +330,28 @@ function SettingsForm({ view }: { view: ClientView }) {
       )}
       <div className="mt-2 grid gap-5">
         {!between && (
-          <Segmented
-            legend={t.settings.mode}
-            name={`${id}-mode`}
-            value={settings.mode}
-            options={MODES.map((mode) => ({ value: mode, label: t.modes[mode] }))}
-            columns4
-            onChange={(mode) => void change((s) => withMode(s, mode))}
-          />
+          <div>
+            <Segmented
+              legend={t.settings.mode}
+              name={`${id}-mode`}
+              value={settings.mode}
+              options={MODES.map((mode) => ({
+                value: mode,
+                label: t.modes[mode],
+                disabled: !capacityAllowed(
+                  { mode, teamPlay: mode === 'tim-lawan-tim' ? settings.teamPlay : 'serentak' },
+                  settings.capacity,
+                ),
+              }))}
+              columns4
+              onChange={(mode) => void change((s) => withMode(s, mode))}
+            />
+            {crowded && (
+              <p className="hint mt-1" data-testid="mode-reason">
+                {t.settings.capacityTurnBased}
+              </p>
+            )}
+          </div>
         )}
         {!between && settings.mode === 'tim-lawan-tim' && (
           <div data-testid="team-play">
@@ -339,6 +362,7 @@ function SettingsForm({ view }: { view: ClientView }) {
               options={TEAM_PLAYS.map((teamPlay) => ({
                 value: teamPlay,
                 label: t.teamPlays[teamPlay],
+                disabled: !capacityAllowed({ mode: settings.mode, teamPlay }, settings.capacity),
               }))}
               onChange={(teamPlay) => void change((s) => ({ ...s, teamPlay }))}
             />
@@ -359,6 +383,32 @@ function SettingsForm({ view }: { view: ClientView }) {
             void change((s) => ({ ...s, theme: theme.id }));
           }}
         />
+        <div data-testid="capacity">
+          <Segmented<`${Capacity}`>
+            legend={t.settings.capacity}
+            name={`${id}-capacity`}
+            value={`${settings.capacity}`}
+            options={CAPACITY_OPTIONS.map((capacity) => ({
+              value: `${capacity}` as const,
+              label: t.settings.capacityOption(capacity),
+              disabled: capacity < seated || !capacityAllowed(settings, capacity),
+            }))}
+            columns4
+            onChange={(value) =>
+              void change((s) => ({ ...s, capacity: Number(value) as Capacity }))
+            }
+          />
+          {playsByTurns(settings) && (
+            <p className="hint mt-1" data-testid="capacity-reason">
+              {t.settings.capacityTurnBased}
+            </p>
+          )}
+          {seated > CAPACITY_OPTIONS[0] && (
+            <p className="hint mt-1" data-testid="capacity-players">
+              {t.settings.capacityBelowPlayers(seated)}
+            </p>
+          )}
+        </div>
         <div className="round-controls">
           <div>
             <label htmlFor={`${id}-count`} className="label block">

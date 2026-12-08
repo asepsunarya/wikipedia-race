@@ -1,4 +1,10 @@
-import { MAX_PLAYERS, MAX_PRESENTERS, defaultSettings, isEndpoint } from './defaults.js';
+import {
+  MAX_PRESENTERS,
+  capacityAllowed,
+  defaultSettings,
+  isCapacity,
+  isEndpoint,
+} from './defaults.js';
 import { assignTeams, smallerTeam } from './teams.js';
 import type { ThemeLookup } from './themes.js';
 import type {
@@ -33,6 +39,11 @@ export function createSession(
   };
 }
 
+/** The players who hold a seat; presenter screens hold none. */
+export function seatedCount(state: SessionState): number {
+  return state.players.filter((p) => p.role === 'player').length;
+}
+
 function newPlayer(player: { id: PlayerId; name: string }, now: number): Player {
   return {
     id: player.id,
@@ -52,8 +63,7 @@ export function addPlayer(
   // Part of the common signature: seating a latecomer needs no randomness.
   _rng: Rng,
 ): EngineResult {
-  if (state.players.filter((p) => p.role === 'player').length >= MAX_PLAYERS)
-    return { ok: false, reason: 'room-full' };
+  if (seatedCount(state) >= state.settings.capacity) return { ok: false, reason: 'room-full' };
   const seated = newPlayer(player, now);
   const team = state.settings.mode === 'tim-lawan-tim' ? smallerTeam(state.players) : null;
   return { ok: true, state: { ...state, players: [...state.players, { ...seated, team }] } };
@@ -128,7 +138,7 @@ export function designatePresenter(
   if (on && target.disconnectedAt !== null) return { ok: false, reason: 'inactive' };
   if (on && state.players.filter((p) => p.role === 'presenter').length >= MAX_PRESENTERS)
     return { ok: false, reason: 'presenter-limit' };
-  if (!on && state.players.filter((p) => p.role === 'player').length >= MAX_PLAYERS)
+  if (!on && seatedCount(state) >= state.settings.capacity)
     return { ok: false, reason: 'room-full' };
   const returningTeam =
     !on && state.settings.mode === 'tim-lawan-tim' ? smallerTeam(state.players) : null;
@@ -164,8 +174,15 @@ export function updateSettings(
   if (theme === undefined) return { ok: false, reason: 'invalid-settings' };
   if (bansAnEndpoint(requested, state.history.length))
     return { ok: false, reason: 'banned-endpoint' };
+  const settings = withTeamPlay(requested);
+  if (!isCapacity(settings.capacity)) return { ok: false, reason: 'invalid-settings' };
+  // A room never seats fewer than are in it, and the relays never play with a crowd.
+  if (settings.capacity < seatedCount(state))
+    return { ok: false, reason: 'capacity-below-players' };
+  if (!capacityAllowed(settings, settings.capacity))
+    return { ok: false, reason: 'capacity-mode-limit' };
   const themed = { ...state, themeName: theme?.name ?? null };
-  return applySettings(themed, withTeamPlay(requested), rng);
+  return applySettings(themed, settings, rng);
 }
 
 /**

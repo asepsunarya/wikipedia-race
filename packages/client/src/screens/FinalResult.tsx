@@ -7,72 +7,90 @@ import type {
   StandingRow,
 } from '@wiki-sprint/shared';
 import { playerName } from '../components/Board';
+import { FoldFoot, useFold } from '../components/Crowd';
 import { TEAMS, TeamLabel, TeamMarker } from '../components/Team';
 import { formatClock } from '../state/clock';
 import { useSession } from '../state/store';
 import { t } from '../text/id';
 
-/** Standings as a ruled table; `full` adds the tie-breaker columns. */
+/** Players a verdict line names before it counts the rest. */
+const NAMED_WINNERS = 3;
+
+/**
+ * Standings as a ruled table; `full` adds the tie-breaker columns. A long table is folded: a
+ * presenter screen (`screen`) shows the top rows and counts the rest, a phone in a crowd shows
+ * the top rows and, with its rank, the row of the viewer (`youId`), until all are asked for.
+ */
 export function StandingsTable({
   rows,
   players,
   full = false,
+  youId,
+  screen = false,
 }: {
   rows: StandingRow[];
   players: PlayerView[];
   full?: boolean;
+  youId?: string;
+  screen?: boolean;
 }) {
+  const fold = useFold(rows, { screen, isOwn: (row) => row.playerId === youId });
+  const rowClass = (row: StandingRow): string | undefined =>
+    [
+      ...(row.rank === 1 && row.points > 0 ? ['is-first'] : []),
+      ...(fold.crowd && row.playerId === youId ? ['is-own'] : []),
+    ].join(' ') || undefined;
   return (
-    <table className="ruled" data-testid="standings">
-      <thead>
-        <tr>
-          <th scope="col" className="w-12 sm:w-24">
-            <span className="sm:hidden" aria-hidden="true">
-              {t.final.rankShort}
-            </span>
-            <span className="max-sm:sr-only">{t.final.rank}</span>
-          </th>
-          <th scope="col">{t.final.player}</th>
-          {full && (
-            <>
-              <th scope="col" className="pr-4 text-right">
-                {t.final.rounds}
-              </th>
-              <th scope="col" className="pr-4 text-right">
-                {t.final.steps}
-              </th>
-            </>
-          )}
-          <th scope="col" className="text-right">
-            {t.final.points}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr
-            key={row.playerId}
-            className={row.rank === 1 && row.points > 0 ? 'is-first' : undefined}
-          >
-            <td>
-              <span className="num rank-badge">{row.rank}</span>
-            </td>
-            <td className="w-full font-medium wrap-anywhere">
-              {playerName(players, row.playerId)}
-            </td>
+    <>
+      <table className="ruled" data-testid="standings">
+        <thead>
+          <tr>
+            <th scope="col" className="w-12 sm:w-24">
+              <span className="sm:hidden" aria-hidden="true">
+                {t.final.rankShort}
+              </span>
+              <span className="max-sm:sr-only">{t.final.rank}</span>
+            </th>
+            <th scope="col">{t.final.player}</th>
             {full && (
               <>
-                <td className="num pr-4 text-right">{row.roundsCompleted}</td>
-                <td className="num pr-4 text-right">{row.totalSteps}</td>
+                <th scope="col" className="pr-4 text-right">
+                  {t.final.rounds}
+                </th>
+                <th scope="col" className="pr-4 text-right">
+                  {t.final.steps}
+                </th>
               </>
             )}
-            <td className="text-right" data-testid="points">
-              <span className="num points-pill">{row.points}</span>
-            </td>
+            <th scope="col" className="text-right">
+              {t.final.points}
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {fold.shown.map((row) => (
+            <tr key={row.playerId} className={rowClass(row)}>
+              <td>
+                <span className="num rank-badge">{row.rank}</span>
+              </td>
+              <td className="w-full font-medium wrap-anywhere">
+                {playerName(players, row.playerId)}
+              </td>
+              {full && (
+                <>
+                  <td className="num pr-4 text-right">{row.roundsCompleted}</td>
+                  <td className="num pr-4 text-right">{row.totalSteps}</td>
+                </>
+              )}
+              <td className="text-right" data-testid="points">
+                <span className="num points-pill">{row.points}</span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <FoldFoot fold={fold} className="mt-3" />
+    </>
   );
 }
 
@@ -284,7 +302,16 @@ export function FinalResult({ view }: { view: ClientView }) {
         </h1>
         {winners.length > 0 && (
           <Verdict>
-            <span className="target-sign">{t.final.winner(winners.join(', '))}</span>
+            <span className="target-sign">
+              {t.final.winner(
+                winners.length > NAMED_WINNERS
+                  ? t.crowd.winners(
+                      winners.slice(0, NAMED_WINNERS).join(', '),
+                      winners.length - NAMED_WINNERS,
+                    )
+                  : winners.join(', '),
+              )}
+            </span>
           </Verdict>
         )}
         {notice !== null && (
@@ -303,7 +330,13 @@ export function FinalResult({ view }: { view: ClientView }) {
           />
         ) : (
           <div className="result-table final-table mt-8">
-            <StandingsTable rows={rows} players={view.players} full />
+            <StandingsTable
+              rows={rows}
+              players={view.players}
+              full
+              youId={view.you.id}
+              screen={view.you.role === 'presenter'}
+            />
           </div>
         )}
       </section>

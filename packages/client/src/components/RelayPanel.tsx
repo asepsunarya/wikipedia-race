@@ -3,6 +3,7 @@ import type { ClientView, PlayerId, PlayerView, RelayView } from '@wiki-sprint/s
 import { remainingMs, useLocalNow } from '../state/clock';
 import { t } from '../text/id';
 import { playerName } from './Board';
+import { SCREEN_ROWS } from './Crowd';
 
 // From here on the turn's seconds show in the stop colour.
 const LAST_TURN_SECONDS = 5;
@@ -70,7 +71,9 @@ const HINTS: Record<RelayRole, string | null> = {
 /**
  * The relay beside the shared article: the turn, the suggestions and the turn order. Only the
  * holder can pick a suggestion; everyone else sees the list as it stands. `nameTestId` marks
- * the players' names, for screens that check their size.
+ * the players' names, for screens that check their size. A presenter screen (`screen`) with more
+ * than eight in the relay shows the eight whose turns come next, the holder first, and the
+ * eight newest suggestions, and counts the rest.
  */
 export function RelayPanel({
   relay,
@@ -79,6 +82,7 @@ export function RelayPanel({
   clockOffsetMs,
   access,
   nameTestId,
+  screen = false,
 }: {
   relay: RelayView;
   players: PlayerView[];
@@ -86,9 +90,17 @@ export function RelayPanel({
   clockOffsetMs: number;
   access: RelayAccess;
   nameTestId?: string;
+  screen?: boolean;
 }) {
   const id = useId();
   const hint = HINTS[access.role];
+  const folded = screen && relay.turnOrder.length > SCREEN_ROWS;
+  const from = Math.max(0, relay.turnOrder.indexOf(relay.turnPlayerId));
+  const order = folded
+    ? [...relay.turnOrder.slice(from), ...relay.turnOrder.slice(0, from)].slice(0, SCREEN_ROWS)
+    : relay.turnOrder;
+  const suggestions = folded ? relay.suggestions.slice(-SCREEN_ROWS) : relay.suggestions;
+  const unseen = relay.suggestions.length - suggestions.length;
   return (
     <div className="relay-panel">
       <TurnSign
@@ -103,7 +115,7 @@ export function RelayPanel({
         </h2>
         {hint !== null && <p className="hint mt-1">{hint}</p>}
         <ul className="relay-suggestions" data-testid="suggestions">
-          {relay.suggestions.map((suggestion) => {
+          {suggestions.map((suggestion) => {
             const own = suggestion.playerId === youId;
             const name = playerName(players, suggestion.playerId);
             const by = (
@@ -141,13 +153,14 @@ export function RelayPanel({
         {relay.suggestions.length === 0 && (
           <p className="relay-empty text-muted">{t.relay.noSuggestions}</p>
         )}
+        {unseen > 0 && <p className="crowd-rest">{t.crowd.moreSuggestions(unseen)}</p>}
       </section>
       <section aria-labelledby={`${id}-order`}>
         <h2 id={`${id}-order`} className="label">
           {t.relay.order}
         </h2>
         <ol className="relay-order">
-          {relay.turnOrder.map((playerId) => (
+          {order.map((playerId) => (
             <li key={playerId} aria-current={playerId === relay.turnPlayerId ? 'step' : undefined}>
               <span className="relay-name" data-testid={nameTestId}>
                 {playerName(players, playerId)}
@@ -156,6 +169,11 @@ export function RelayPanel({
             </li>
           ))}
         </ol>
+        {folded && (
+          <p className="crowd-rest" data-testid="crowd-rest">
+            {t.crowd.others(relay.turnOrder.length - order.length)}
+          </p>
+        )}
       </section>
     </div>
   );

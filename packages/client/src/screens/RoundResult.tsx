@@ -3,6 +3,8 @@ import { articleUrl } from '@wiki-sprint/shared';
 import type { ClientView, PlayerId, RoundOutcome, RoundScore, TeamId } from '@wiki-sprint/shared';
 import { Avatar } from '../components/Avatar';
 import { HintTag, playerName } from '../components/Board';
+import { FoldFoot, SCREEN_ROWS, foldRows, useFold } from '../components/Crowd';
+import type { FoldOptions } from '../components/Crowd';
 import { PresenterChoice } from '../components/PresenterChoice';
 import { ScreenList, ScreenToggle, canSetScreen } from '../components/ScreenToggle';
 import { TEAMS, TeamHead, TeamMarker } from '../components/Team';
@@ -41,6 +43,20 @@ function scoreOrder(outcome: RoundOutcome): { id: PlayerId; place: number | null
   ];
 }
 
+/** How a list of this round's players folds on the viewer's screen, their own row kept in sight. */
+function playerFold(view: ClientView): FoldOptions<PlayerId> {
+  return { screen: view.you.role === 'presenter', isOwn: (id) => id === view.you.id };
+}
+
+/** How many of the round's players arrived, said once over a list that does not show them all. */
+function ArrivedLine({ outcome }: { outcome: RoundOutcome }) {
+  return (
+    <p className="hint crowd-counts" data-testid="result-counts">
+      {t.crowd.arrived(outcome.arrivals.length, outcome.participants.length)}
+    </p>
+  );
+}
+
 /** The three parts of a round score, as they add up to it; on the last round, that it doubles. */
 function ScoreParts({ score, doubled }: { score: RoundScore; doubled: boolean }) {
   return (
@@ -62,101 +78,118 @@ function ScoreParts({ score, doubled }: { score: RoundScore; doubled: boolean })
  * made of on a line of their own under the row, so the table fits a phone.
  */
 function PointsTable({ outcome, view }: { outcome: RoundOutcome; view: ClientView }) {
+  const fold = useFold(scoreOrder(outcome), {
+    screen: view.you.role === 'presenter',
+    isOwn: (row) => row.id === view.you.id,
+  });
   return (
-    <table className="ruled score-table" data-testid="round-scores">
-      <thead>
-        <tr>
-          <th scope="col" className="w-12 sm:w-20">
-            <span className="sm:hidden" aria-hidden="true">
-              {t.final.rankShort}
-            </span>
-            <span className="max-sm:sr-only">{t.result.place}</span>
-          </th>
-          <th scope="col">{t.result.player}</th>
-          <th scope="col" className="pr-3 text-right">
-            {t.result.steps}
-          </th>
-          <th scope="col" className="pr-3 text-right">
-            {t.result.time}
-          </th>
-          <th scope="col" className="text-right">
-            {t.result.points}
-          </th>
-        </tr>
-      </thead>
-      {scoreOrder(outcome).map(({ id, place }) => {
-        const score = outcome.scores[id];
-        const arrived = score !== undefined && place !== null;
-        return (
-          <tbody key={id}>
-            <tr className={place === 1 ? 'is-first' : undefined} data-testid="score-row">
-              <td>
-                <span className="num rank-badge">{place ?? '–'}</span>
-              </td>
-              <td className="w-full wrap-anywhere">
-                <span className="score-name font-medium">{playerName(view.players, id)}</span>
-                {outcome.hinted.includes(id) && <HintTag />}
-                {!arrived && <span className="result-note text-muted"> {t.result.notArrived}</span>}
-              </td>
-              <td className="num pr-3 text-right">{outcome.routes[id]?.steps ?? 0}</td>
-              <td className="num pr-3 text-right" data-testid="score-time">
-                {score?.tookMs == null ? (
-                  <>
-                    <span aria-hidden="true">–</span>
-                    <span className="sr-only">{t.result.noTime}</span>
-                  </>
-                ) : (
-                  formatClock(score.tookMs)
-                )}
-              </td>
-              <td className="text-right">
-                <span className="num points-pill" data-testid="round-points">
-                  {outcome.points[id] ?? 0}
-                </span>
-              </td>
-            </tr>
-            {arrived && (
-              <tr className="score-parts-row">
-                <td colSpan={5}>
-                  <ScoreParts score={score} doubled={outcome.multiplier === 2} />
+    <>
+      {(fold.crowd || fold.rest > 0) && <ArrivedLine outcome={outcome} />}
+      <table className="ruled score-table" data-testid="round-scores">
+        <thead>
+          <tr>
+            <th scope="col" className="w-12 sm:w-20">
+              <span className="sm:hidden" aria-hidden="true">
+                {t.final.rankShort}
+              </span>
+              <span className="max-sm:sr-only">{t.result.place}</span>
+            </th>
+            <th scope="col">{t.result.player}</th>
+            <th scope="col" className="pr-3 text-right">
+              {t.result.steps}
+            </th>
+            <th scope="col" className="pr-3 text-right">
+              {t.result.time}
+            </th>
+            <th scope="col" className="text-right">
+              {t.result.points}
+            </th>
+          </tr>
+        </thead>
+        {fold.shown.map(({ id, place }) => {
+          const score = outcome.scores[id];
+          const arrived = score !== undefined && place !== null;
+          return (
+            <tbody key={id} className={fold.crowd && id === view.you.id ? 'is-own' : undefined}>
+              <tr className={place === 1 ? 'is-first' : undefined} data-testid="score-row">
+                <td>
+                  <span className="num rank-badge">{place ?? '–'}</span>
+                </td>
+                <td className="w-full wrap-anywhere">
+                  <span className="score-name font-medium">{playerName(view.players, id)}</span>
+                  {outcome.hinted.includes(id) && <HintTag />}
+                  {!arrived && (
+                    <span className="result-note text-muted"> {t.result.notArrived}</span>
+                  )}
+                </td>
+                <td className="num pr-3 text-right">{outcome.routes[id]?.steps ?? 0}</td>
+                <td className="num pr-3 text-right" data-testid="score-time">
+                  {score?.tookMs == null ? (
+                    <>
+                      <span aria-hidden="true">–</span>
+                      <span className="sr-only">{t.result.noTime}</span>
+                    </>
+                  ) : (
+                    formatClock(score.tookMs)
+                  )}
+                </td>
+                <td className="text-right">
+                  <span className="num points-pill" data-testid="round-points">
+                    {outcome.points[id] ?? 0}
+                  </span>
                 </td>
               </tr>
-            )}
-          </tbody>
-        );
-      })}
-    </table>
+              {arrived && (
+                <tr className="score-parts-row">
+                  <td colSpan={5}>
+                    <ScoreParts score={score} doubled={outcome.multiplier === 2} />
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          );
+        })}
+      </table>
+      <FoldFoot fold={fold} className="mt-3" />
+    </>
   );
 }
 
 /** The cooperative round: who arrived and in how many steps; there are no places or points. */
 function ArrivalTable({ outcome, view }: { outcome: RoundOutcome; view: ClientView }) {
+  const fold = useFold(finishOrder(outcome), playerFold(view));
   return (
-    <table className="ruled">
-      <thead>
-        <tr>
-          <th scope="col">{t.result.player}</th>
-          <th scope="col" className="pr-4 text-right">
-            {t.result.steps}
-          </th>
-          <th scope="col">{t.result.status}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {finishOrder(outcome).map((id) => {
-          const arrived = outcome.arrivals.includes(id);
-          return (
-            <tr key={id}>
-              <td className="w-full font-medium wrap-anywhere">{playerName(view.players, id)}</td>
-              <td className="num pr-4 text-right">{outcome.routes[id]?.steps ?? 0}</td>
-              <td className={`whitespace-nowrap ${arrived ? 'font-medium text-go' : 'text-muted'}`}>
-                {arrived ? t.board.arrived : t.result.notArrived}
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <>
+      {(fold.crowd || fold.rest > 0) && <ArrivedLine outcome={outcome} />}
+      <table className="ruled">
+        <thead>
+          <tr>
+            <th scope="col">{t.result.player}</th>
+            <th scope="col" className="pr-4 text-right">
+              {t.result.steps}
+            </th>
+            <th scope="col">{t.result.status}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {fold.shown.map((id) => {
+            const arrived = outcome.arrivals.includes(id);
+            return (
+              <tr key={id} className={fold.crowd && id === view.you.id ? 'is-own' : undefined}>
+                <td className="w-full font-medium wrap-anywhere">{playerName(view.players, id)}</td>
+                <td className="num pr-4 text-right">{outcome.routes[id]?.steps ?? 0}</td>
+                <td
+                  className={`whitespace-nowrap ${arrived ? 'font-medium text-go' : 'text-muted'}`}
+                >
+                  {arrived ? t.board.arrived : t.result.notArrived}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <FoldFoot fold={fold} className="mt-3" />
+    </>
   );
 }
 
@@ -212,26 +245,40 @@ function RouteTitles({ route }: { route: string[] }) {
 /** Every player's route under their team, as the teams stood in this round. */
 function TeamRoutes({ outcome, view }: { outcome: RoundOutcome; view: ClientView }) {
   const order = finishOrder(outcome);
+  const [unfolded, setUnfolded] = useState(false);
+  // A presenter screen with more than eight players shows four routes of each team.
+  const screen = view.you.role === 'presenter' && order.length > SCREEN_ROWS;
+  const folds = TEAMS.map((team) =>
+    foldRows(
+      order.filter((id) => outcome.teams?.[id] === team),
+      unfolded,
+      { ...playerFold(view), screen, screenRows: SCREEN_ROWS / TEAMS.length },
+    ),
+  );
   return (
     <section className="panel" aria-label={t.result.routesHeading}>
       <h2 className="panel-tag">{t.result.routesHeading}</h2>
       <p className="hint">{t.result.routeHint}</p>
       <div className="team-columns mt-4" data-testid="routes">
         <div className="team-grid">
-          {TEAMS.map((team) => {
+          {TEAMS.map((team, index) => {
             const members = order.filter((id) => outcome.teams?.[id] === team);
             const arrived = members.filter((id) => outcome.arrivals.includes(id)).length;
+            const fold = folds[index]!;
             return (
               <section key={team} data-testid={`routes-team-${team}`}>
                 <h3>
                   <TeamHead team={team} aside={t.teams.arrived(arrived, members.length)} />
                 </h3>
                 <ul>
-                  {members.map((id) => {
+                  {fold.shown.map((id) => {
                     const record = outcome.routes[id];
                     const done = outcome.arrivals.includes(id);
                     return (
-                      <li key={id} className="route-item">
+                      <li
+                        key={id}
+                        className={`route-item${fold.crowd && id === view.you.id ? ' is-own' : ''}`}
+                      >
                         <p className="flex flex-wrap items-baseline justify-between gap-x-4">
                           <span className="font-medium wrap-anywhere">
                             {playerName(view.players, id)}
@@ -250,28 +297,47 @@ function TeamRoutes({ outcome, view }: { outcome: RoundOutcome; view: ClientView
                     );
                   })}
                 </ul>
+                {screen && fold.rest > 0 && (
+                  <p className="crowd-rest" data-testid="crowd-rest">
+                    {t.crowd.others(fold.rest)}
+                  </p>
+                )}
               </section>
             );
           })}
         </div>
+        <FoldFoot
+          className="mt-3"
+          fold={{
+            shown: [],
+            rest: 0,
+            foldable: folds.some((fold) => fold.foldable),
+            crowd: folds.some((fold) => fold.crowd),
+            open: unfolded,
+            total: order.length,
+            toggle: () => setUnfolded(!unfolded),
+          }}
+        />
       </div>
     </section>
   );
 }
 
 function Routes({ outcome, view }: { outcome: RoundOutcome; view: ClientView }) {
+  const fold = useFold(finishOrder(outcome), playerFold(view));
   return (
     <section className="panel" aria-label={t.result.routesHeading}>
       <h2 className="panel-tag">{t.result.routesHeading}</h2>
       <p className="hint">{t.result.routeHint}</p>
       <ul className="route-list mt-3" data-testid="routes">
-        {finishOrder(outcome).map((id) => (
-          <li key={id} className="route-item">
+        {fold.shown.map((id) => (
+          <li key={id} className={`route-item${fold.crowd && id === view.you.id ? ' is-own' : ''}`}>
             <p className="font-medium wrap-anywhere">{playerName(view.players, id)}</p>
             <RouteTitles route={outcome.routes[id]?.route ?? []} />
           </li>
         ))}
       </ul>
+      <FoldFoot fold={fold} className="mt-3" />
     </section>
   );
 }
@@ -410,6 +476,11 @@ function HostActions({ view }: { view: ClientView }) {
 function NextRoundPlayers({ view }: { view: ClientView }) {
   const rows = view.players.filter((p) => canSetWatching(view, p));
   const screens = view.players.filter((p) => p.role === 'presenter');
+  const fold = useFold(rows, {
+    screen: view.you.role === 'presenter',
+    isOwn: (player) => player.id === view.you.id,
+    pinOwn: 'first',
+  });
   if (rows.length === 0 && !screens.some((p) => canSetScreen(view, p))) return null;
   return (
     <section className="panel" aria-labelledby="next-players-heading" data-testid="next-players">
@@ -425,10 +496,14 @@ function NextRoundPlayers({ view }: { view: ClientView }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((player, index) => (
-            <tr key={player.id} data-testid="next-player">
+          {fold.shown.map((player) => (
+            <tr
+              key={player.id}
+              data-testid="next-player"
+              className={fold.crowd && player.id === view.you.id ? 'is-own' : undefined}
+            >
               <td className="w-full">
-                <Avatar name={player.name} tone={index} />
+                <Avatar name={player.name} tone={rows.indexOf(player)} />
                 <span className="p-name font-medium wrap-anywhere">{player.name}</span>
                 <span className="text-muted">
                   {player.id === view.you.id && ` ${t.lobby.youTag}`}
@@ -446,6 +521,7 @@ function NextRoundPlayers({ view }: { view: ClientView }) {
           ))}
         </tbody>
       </table>
+      <FoldFoot fold={fold} className="mt-3" />
       <ScreenList view={view} />
     </section>
   );
@@ -553,7 +629,12 @@ export function RoundResult({ view }: { view: ClientView }) {
           {!cooperative && teams === null && relayRoute === null && (
             <section className="panel" aria-label={t.result.standingsHeading}>
               <h2 className="panel-tag">{t.result.standingsHeading}</h2>
-              <StandingsTable rows={standings} players={view.players} />
+              <StandingsTable
+                rows={standings}
+                players={view.players}
+                youId={view.you.id}
+                screen={presenting}
+              />
             </section>
           )}
           {view.outcomes.length < view.settings.roundCount && <NextRoundPlayers view={view} />}

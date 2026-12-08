@@ -155,7 +155,9 @@ export const t = {
     deviceLegend: 'Perangkat ini',
     playMode: 'Ikut main',
     presenterMode: 'Layar presenter',
-    presenterFull: 'Ruang sudah berisi 8 pemain, jadi perangkat ini tetap jadi layar presenter.',
+    presenterFull: 'Ruang sudah penuh, jadi perangkat ini tetap jadi layar presenter.',
+    presenterFullOf: (capacity: number) =>
+      `Ruang sudah berisi ${capacity} pemain, jadi perangkat ini tetap jadi layar presenter.`,
     makeScreen: 'Jadikan layar',
     makeScreenOf: (name: string) => `Jadikan layar: ${name}`,
     unmakeScreen: 'Kembalikan jadi pemain',
@@ -163,7 +165,9 @@ export const t = {
     screenHelp:
       'Mau layar besar di perangkat lain? Gabungkan perangkat itu ke ruang, lalu tekan Jadikan layar.',
     screenLimit: 'Satu ruang paling banyak punya 3 layar presenter.',
-    screenSeatFull: 'Ruang sudah berisi 8 pemain, jadi perangkat itu tetap jadi layar presenter.',
+    screenSeatFull: 'Ruang sudah penuh, jadi perangkat itu tetap jadi layar presenter.',
+    screenSeatFullOf: (capacity: number) =>
+      `Ruang sudah berisi ${capacity} pemain, jadi perangkat itu tetap jadi layar presenter.`,
     screenWrongPhase: 'Layar presenter hanya bisa diatur di lobi dan di antara ronde.',
     playersHeading: 'Pemain',
     playerColumn: 'Nama',
@@ -213,6 +217,11 @@ export const t = {
     themeAllLoaded: 'Sudah semua.',
     themeGone: 'Tema ini sudah tidak tersedia. Pilih tema lain.',
     roundCount: 'Jumlah ronde',
+    capacity: 'Kapasitas ruang',
+    capacityOption: (players: number) => `${players} pemain`,
+    capacityTurnBased: 'Estafet hanya untuk ruang sampai 20 pemain.',
+    capacityBelowPlayers: (players: number) =>
+      `Sudah ada ${players} pemain di ruang, jadi kapasitas tidak bisa lebih kecil.`,
     arrange: 'Cara mengatur',
     sameForAll: 'Sama untuk semua ronde',
     perRound: 'Atur per ronde',
@@ -296,6 +305,18 @@ export const t = {
     currentArticle: 'Artikel sekarang',
     suggestionCount: (count: number) => `${count} saran`,
   },
+  crowd: {
+    others: (count: number) => `dan ${count} pemain lain`,
+    showAll: (count: number) => `Lihat semua ${count} pemain`,
+    showLess: 'Ringkas daftar',
+    arrived: (arrived: number, total: number) => `${arrived} dari ${total} sudah sampai`,
+    underway: (count: number) => `${count} masih jalan`,
+    dropped: (count: number) => `${count} terputus`,
+    watching: (count: number) => `${count} menonton`,
+    latest: 'Baru bergabung',
+    moreSuggestions: (count: number) => `dan ${count} usulan lain`,
+    winners: (names: string, more: number) => `${names} dan ${more} lainnya`,
+  },
   teams: {
     names: { a: 'Tim A', b: 'Tim B' } satisfies Record<TeamId, string>,
     short: { a: 'A', b: 'B' } satisfies Record<TeamId, string>,
@@ -362,6 +383,7 @@ export const t = {
     heading: 'Menonton langsung',
     nowWatching: 'Ditonton sekarang',
     switch: 'Ganti pemain',
+    choose: 'Pilih pemain',
     route: 'Rute sejauh ini',
     unseen: 'bagian yang tidak terlihat',
     readOnly: 'Kamu hanya menonton. Tautan di artikel tidak bisa diklik.',
@@ -518,7 +540,9 @@ export const t = {
   } satisfies Record<Difficulty, string>,
   notice: {
     roomNotFound: 'Ruang itu sudah tidak ada. Buat ruang baru atau minta tautan baru dari host.',
-    roomFull: 'Ruang sudah penuh (8 pemain). Minta host membuat ruang lain.',
+    roomFull: 'Ruang sudah penuh. Minta host membuat ruang lain.',
+    roomFullOf: (capacity: number) =>
+      `Ruang sudah penuh (${capacity} pemain). Minta host membuat ruang lain.`,
     seatGone: 'Kamu sudah tidak tercatat di ruang itu. Gabung lagi dengan nama dan kode ruang.',
     badName: 'Isi nama panggilan, 1–16 karakter.',
     nameHidden:
@@ -552,8 +576,13 @@ export function lobbyLine(settings: {
   ].join(' · ');
 }
 
-export function settingsNoticeText(reason: FailureReason): string {
+/** `players` is how many are seated, for the refusal that speaks of them. */
+export function settingsNoticeText(reason: FailureReason, players?: number): string {
   switch (reason) {
+    case 'capacity-mode-limit':
+      return t.settings.capacityTurnBased;
+    case 'capacity-below-players':
+      return players === undefined ? t.settings.rejected : t.settings.capacityBelowPlayers(players);
     case 'invalid-settings':
       return t.settings.rejected;
     case 'banned-endpoint':
@@ -583,10 +612,11 @@ export function relayNoticeText(reason: FailureReason): string {
   return reason === 'own-turn' ? t.relay.ownTurn : noticeText(reason);
 }
 
-export function presenterNoticeText(reason: FailureReason): string {
+/** `capacity` is how many players the room seats, when the caller knows it. */
+export function presenterNoticeText(reason: FailureReason, capacity?: number): string {
   switch (reason) {
     case 'room-full':
-      return t.lobby.presenterFull;
+      return capacity === undefined ? t.lobby.presenterFull : t.lobby.presenterFullOf(capacity);
     case 'presenter-limit':
       return t.lobby.screenLimit;
     default:
@@ -595,10 +625,10 @@ export function presenterNoticeText(reason: FailureReason): string {
 }
 
 /** Why a member's device could not be made a presenter screen, or seated as a player again. */
-export function screenNoticeText(reason: FailureReason): string {
+export function screenNoticeText(reason: FailureReason, capacity?: number): string {
   switch (reason) {
     case 'room-full':
-      return t.lobby.screenSeatFull;
+      return capacity === undefined ? t.lobby.screenSeatFull : t.lobby.screenSeatFullOf(capacity);
     case 'presenter-limit':
       return t.lobby.screenLimit;
     case 'wrong-phase':

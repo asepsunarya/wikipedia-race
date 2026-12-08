@@ -705,4 +705,84 @@ describe('SettingsPanel', () => {
       expect(panel.container.textContent).not.toContain('Beta');
     });
   });
+  describe('room capacity', () => {
+    const many = (count: number): string[] => [
+      'Rani',
+      ...Array.from({ length: count - 1 }, (_, i) => `P${i + 1}`),
+    ];
+    const hint = (container: HTMLElement, testId: string) =>
+      container.querySelector(`[data-testid="${testId}"]`)?.textContent;
+
+    it('offers the four sizes with eight chosen, and sends the one the host picks', async () => {
+      const server = fakeServer();
+      const panel = mount(viewWith());
+      const sizes = [8, 20, 50, 100].map((size) => panel.radio(`${size} pemain`));
+      expect(sizes.map((input) => input.checked)).toEqual([true, false, false, false]);
+      expect(sizes.map((input) => input.disabled)).toEqual([false, false, false, false]);
+      expect(hint(panel.container, 'mode-reason')).toBeUndefined();
+      await panel.click(panel.radio('50 pemain'));
+      expect(server.sent.at(-1)!.capacity).toBe(50);
+    });
+
+    it('disables Estafet in a room for more than twenty, and says why in one line', () => {
+      fakeServer();
+      const panel = mount(viewWith({ capacity: 50 }));
+      expect(panel.radio(t.modes.estafet).disabled).toBe(true);
+      expect(panel.radio(t.modes.balapan).disabled).toBe(false);
+      expect(panel.radio(t.modes['tim-lawan-tim']).disabled).toBe(false);
+      expect(hint(panel.container, 'mode-reason')).toBe(
+        'Estafet hanya untuk ruang sampai 20 pemain.',
+      );
+    });
+
+    it('disables the team relay in a room for more than twenty', () => {
+      fakeServer();
+      const panel = mount(viewWith({ capacity: 100, mode: 'tim-lawan-tim' }));
+      expect(panel.radio(t.teamPlays.estafet).disabled).toBe(true);
+      expect(panel.radio(t.teamPlays.serentak).disabled).toBe(false);
+    });
+
+    it('disables the sizes over twenty while the room plays by turns, with the reason', () => {
+      fakeServer();
+      const panel = mount(viewWith({ mode: 'estafet' }));
+      expect([8, 20, 50, 100].map((size) => panel.radio(`${size} pemain`).disabled)).toEqual([
+        false,
+        false,
+        true,
+        true,
+      ]);
+      expect(hint(panel.container, 'capacity-reason')).toBe(
+        'Estafet hanya untuk ruang sampai 20 pemain.',
+      );
+    });
+
+    it('disables the sizes below the players already seated, and says how many there are', () => {
+      fakeServer();
+      const view = selectView(lobby(many(12), { capacity: 50 }), 'rani', T0);
+      const panel = mount(view);
+      expect([8, 20, 50, 100].map((size) => panel.radio(`${size} pemain`).disabled)).toEqual([
+        true,
+        false,
+        false,
+        false,
+      ]);
+      expect(hint(panel.container, 'capacity-players')).toBe(t.settings.capacityBelowPlayers(12));
+    });
+
+    it('shows the reason when the server refuses a size', async () => {
+      const server = fakeServer();
+      const panel = mount(viewWith());
+      await panel.click(panel.radio('20 pemain'));
+      await server.answer({ ok: false, reason: 'capacity-mode-limit' });
+      expect(panel.container.querySelector('[role="alert"]')?.textContent).toBe(
+        'Estafet hanya untuk ruang sampai 20 pemain.',
+      );
+    });
+
+    it('a guest reads the size in the summary', () => {
+      const view = selectView(lobby(['Rani', 'Bimo'], { capacity: 50 }), 'bimo', T0);
+      const panel = mount(view);
+      expect(hint(panel.container, 'summary-capacity')).toContain('50 pemain');
+    });
+  });
 });

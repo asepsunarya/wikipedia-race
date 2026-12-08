@@ -5,6 +5,8 @@ export type Difficulty = 'easy' | 'medium' | 'hard' | 'professional';
 export type TeamId = 'a' | 'b';
 export type Phase = 'lobby' | 'intro' | 'playing' | 'round-result' | 'final';
 export type TurnSec = 10 | 15 | 20 | 30;
+/** How many players a room seats; presenter screens are not counted. */
+export type Capacity = 8 | 20 | 50 | 100;
 /** How the two teams of Tim Lawan Tim play: each player alone, or each team as one relay. */
 export type TeamPlay = 'serentak' | 'estafet';
 export type ArticlePair = { start: string; target: string };
@@ -33,6 +35,7 @@ export type SessionSettings = {
   teamPlay: TeamPlay; // hanya Tim Lawan Tim; mode lain selalu 'serentak'
   theme: string | null; // id tema; null berarti Campuran, daftar pasangan umum
   hints: boolean; // hanya Balapan: pemain boleh meminta satu petunjuk per ronde
+  capacity: Capacity; // kursi pemain di ruang; layar presenter tidak dihitung
 };
 export type Player = {
   id: PlayerId;
@@ -124,6 +127,8 @@ export type RejectReason =
   | 'room-full'
   | 'presenter-limit'
   | 'invalid-settings'
+  | 'capacity-below-players'
+  | 'capacity-mode-limit'
   | 'banned-endpoint'
   | 'no-players'
   | 'team-empty'

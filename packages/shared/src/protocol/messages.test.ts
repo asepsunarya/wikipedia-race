@@ -102,6 +102,25 @@ describe('message schemas', () => {
     );
   });
 
+  it('settingsSchema takes the four room sizes, and 8 for settings written before them', () => {
+    const base = defaultSettings();
+    for (const capacity of [8, 20, 50, 100])
+      expect(settingsSchema.parse({ ...base, capacity }).capacity).toBe(capacity);
+    const older: Partial<typeof base> = { ...base };
+    delete older.capacity;
+    expect(clientMessages['host:settings'].parse({ settings: older }).settings.capacity).toBe(8);
+    for (const bad of [0, 9, 21, 101, 1000, -8, 8.5, '8', null])
+      expect(settingsSchema.safeParse({ ...base, capacity: bad }).success, String(bad)).toBe(false);
+  });
+
+  it('watch:follow names one player, or nobody', () => {
+    const follow = clientMessages['watch:follow'];
+    expect(follow.safeParse({ playerId: 'p1' }).success).toBe(true);
+    expect(follow.safeParse({ playerId: null }).success).toBe(true);
+    for (const bad of [{}, { playerId: '' }, { playerId: 7 }, { playerId: 'x'.repeat(65) }])
+      expect(follow.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+  });
+
   it('settingsSchema allows hints unless told otherwise, also for settings written before them', () => {
     const base = defaultSettings();
     expect(settingsSchema.parse(base).hints).toBe(true);
@@ -174,6 +193,7 @@ describe('message schemas', () => {
       'room:join',
       'room:resume',
       'team:set',
+      'watch:follow',
     ]);
   });
 });
