@@ -156,6 +156,15 @@ export const t = {
     playMode: 'Ikut main',
     presenterMode: 'Layar presenter',
     presenterFull: 'Ruang sudah berisi 8 pemain, jadi perangkat ini tetap jadi layar presenter.',
+    makeScreen: 'Jadikan layar',
+    makeScreenOf: (name: string) => `Jadikan layar: ${name}`,
+    unmakeScreen: 'Kembalikan jadi pemain',
+    unmakeScreenOf: (name: string) => `Kembalikan jadi pemain: ${name}`,
+    screenHelp:
+      'Mau layar besar di perangkat lain? Gabungkan perangkat itu ke ruang, lalu tekan Jadikan layar.',
+    screenLimit: 'Satu ruang paling banyak punya 3 layar presenter.',
+    screenSeatFull: 'Ruang sudah berisi 8 pemain, jadi perangkat itu tetap jadi layar presenter.',
+    screenWrongPhase: 'Layar presenter hanya bisa diatur di lobi dan di antara ronde.',
     playersHeading: 'Pemain',
     playerColumn: 'Nama',
     actionColumn: 'Aksi',
@@ -575,7 +584,28 @@ export function relayNoticeText(reason: FailureReason): string {
 }
 
 export function presenterNoticeText(reason: FailureReason): string {
-  return reason === 'room-full' ? t.lobby.presenterFull : noticeText(reason);
+  switch (reason) {
+    case 'room-full':
+      return t.lobby.presenterFull;
+    case 'presenter-limit':
+      return t.lobby.screenLimit;
+    default:
+      return noticeText(reason);
+  }
+}
+
+/** Why a member's device could not be made a presenter screen, or seated as a player again. */
+export function screenNoticeText(reason: FailureReason): string {
+  switch (reason) {
+    case 'room-full':
+      return t.lobby.screenSeatFull;
+    case 'presenter-limit':
+      return t.lobby.screenLimit;
+    case 'wrong-phase':
+      return t.lobby.screenWrongPhase;
+    default:
+      return noticeText(reason);
+  }
 }
 
 /** Why a name was refused, from the issues of the shared name rule. */

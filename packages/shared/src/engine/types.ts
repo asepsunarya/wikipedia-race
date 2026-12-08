@@ -122,6 +122,7 @@ export type RejectReason =
   | 'wrong-phase'
   | 'unknown-player'
   | 'room-full'
+  | 'presenter-limit'
   | 'invalid-settings'
   | 'banned-endpoint'
   | 'no-players'

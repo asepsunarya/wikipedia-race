@@ -61,8 +61,9 @@ Semua hal lain di dokumen ini, terutama:
    Fastify, Socket.IO).
 9. Game ini orisinal: nama, tampilan, dan teksnya dibuat sendiri, bukan
    tiruan situs balapan wiki yang sudah ada.
-10. Dalam mode presenter, perangkat host menjadi layar bersama dan tidak ikut
-    bermain; host yang ingin ikut main masuk dari perangkat kedua.
+10. Perangkat yang menjadi layar presenter tidak ikut bermain. Layar itu bisa
+    perangkat host sendiri, atau perangkat lain yang bergabung ke ruang dan
+    ditunjuk host; dengan begitu host tetap bisa ikut main dari ponselnya.
 
 ### Goals
 
@@ -70,7 +71,8 @@ Semua hal lain di dokumen ini, terutama:
 - Host bisa mengatur jumlah ronde, kesulitan, timer, dan pasangan artikel.
 - Masuk ruang lewat kode QR, tautan, atau kode, tanpa akun dan tanpa
   instalasi.
-- Mode presenter: layar host bisa dipajang untuk seisi ruangan.
+- Mode presenter: layar host, atau perangkat lain yang ditunjuk host, bisa
+  dipajang untuk seisi ruangan.
 - Nyaman di ponsel selebar 360 px maupun laptop.
 - Pemain yang halamannya termuat ulang kembali ke posisi terakhirnya.
 
@@ -442,27 +444,79 @@ mengirim saran:
 | Tim Lawan Tim | Yang sudah punya tim melihat seperti rekan setimnya; penonton tanpa tim melihat kedua tim seperti lawan |
 | Tim Lawan Tim, Estafet antar-tim | Sama: yang sudah punya tim melihat estafet timnya seperti rekan setim (tanpa giliran); penonton tanpa tim hanya melihat jumlah langkah dan status sampai kedua tim |
 
-Layar presenter selalu diperlakukan sebagai penonton tanpa tim, dengan satu
-pengecualian: di Estafet antar-tim layar presenter menerima, untuk kedua tim,
+Layar presenter (perangkat host maupun perangkat tamu yang ditunjuk host)
+selalu diperlakukan sebagai penonton tanpa tim, dengan satu pengecualian: di Estafet antar-tim layar presenter menerima, untuk kedua tim,
 judul artikel yang sedang dibuka, judul-judul rute sejauh ini, siapa yang
 bergiliran, sisa waktu giliran, jumlah langkah, dan jumlah saran (bukan isi
 saran). Layar itu terlihat seisi ruangan, jadi lewat layar presenter posisi
 tim lawan ikut terlihat; host yang ingin posisi tetap rahasia tidak memajang
 layar presenter di cara main ini.
 
+Karena layar presenter menerima lebih banyak daripada seorang pemain, **hanya
+host yang menentukan perangkat mana yang menjadi layar presenter**. Anggota
+ruang tidak bisa menjadikan perangkatnya sendiri layar presenter: kalau bisa,
+pemain cukup bergabung dari perangkat kedua, memilih peran itu, dan mengintip
+posisi tim lawan. Server menolak permintaan dari siapa pun selain host dengan
+`not-host`, termasuk permintaan untuk diri sendiri. Anggota yang sedang terputus tidak bisa dijadikan layar, supaya kursi dan skornya tidak hilang. Pasangan artikel dan
+artikel terlarang ronde yang belum dimainkan tetap hanya dikirim ke host,
+bukan ke layar presenter tamu.
+
 ### Mode presenter
 
-Retro berlangsung tatap muka, jadi host bisa menjadikan perangkatnya layar
-bersama di proyektor atau TV.
+Retro berlangsung tatap muka, jadi ruang bisa punya layar bersama di
+proyektor atau TV: perangkat host sendiri, atau perangkat lain yang bergabung
+ke ruang.
 
-- Di lobi host memilih **Ikut main** (tampilan pemain biasa) atau **Layar
-  presenter**. Pilihan bisa diganti di lobi dan di antara ronde. Hanya host
-  yang bisa menjadi presenter, dan hanya ada satu layar presenter per ruang.
-- Dalam mode presenter, perangkat host tidak ikut bermain dan tidak dihitung
-  sebagai pemain: tidak masuk batas 8 pemain, syarat ronde, maupun skor. Host
-  yang ingin ikut main masuk sebagai pemain biasa dari perangkat kedua.
-- Semua kendali host tetap ada di layar presenter: pengaturan, Mulai, Akhiri
-  ronde, Ronde berikutnya, Akhiri sesi.
+- **Perangkat host.** Di lobi host memilih untuk perangkatnya sendiri **Ikut
+  main** (tampilan pemain biasa) atau **Layar presenter**.
+- **Perangkat tamu.** Perangkat yang akan menjadi layar bergabung seperti
+  pemain biasa dengan sebuah nama (misalnya "Layar") dan muncul di daftar
+  pemain. Di daftar itu host menekan **Jadikan layar** pada namanya; perangkat
+  itu langsung berganti ke tampilan presenter. **Kembalikan jadi pemain**
+  mengembalikannya ke tampilan pemain. Di dekat pilihan "Perangkat ini" lobi
+  host menampilkan petunjuknya: "Mau layar besar di perangkat lain? Gabungkan
+  perangkat itu ke ruang, lalu tekan Jadikan layar." Dengan cara ini layar
+  berjalan di browser lain sementara host mengatur ruang, dan boleh ikut main,
+  dari perangkatnya sendiri.
+- Hanya host yang menunjuk dan mencabut layar presenter; anggota lain tidak
+  bisa memilih peran itu untuk dirinya (alasannya ada di bagian visibilitas di
+  atas). Semua orang melihat perangkat mana yang menjadi layar: namanya tampil
+  terpisah dari daftar pemain dengan tanda "Layar presenter".
+- Penunjukan bisa diubah di lobi, di antara ronde, dan di hasil akhir; tidak
+  selama pembukaan ronde atau ronde berjalan. Tombolnya ada di daftar pemain
+  lobi dan di daftar "Pemain ronde berikutnya" di hasil ronde. "Jadikan
+  layar" ditawarkan di tampilan pemain host; kalau perangkat host sendiri
+  sedang menjadi layar presenter, di sana hanya ada "Kembalikan jadi pemain"
+  untuk layar tamu (host beralih ke "Ikut main" dulu untuk menunjuk layar
+  baru).
+- Satu ruang paling banyak punya 3 layar presenter, termasuk perangkat host
+  kalau host memakainya.
+- Layar presenter tidak ikut bermain dan tidak dihitung sebagai pemain: tidak
+  masuk batas 8 pemain, tim, urutan giliran, syarat ronde, skor, maupun
+  riwayat permainan. Penonton tetap dihitung dalam batas 8 seperti
+  sebelumnya. Karena perangkat tamu bergabung dulu sebagai pemain, ruang harus
+  punya kursi kosong saat ia bergabung; setelah ditunjuk, kursinya bebas lagi.
+  Mengembalikan layar menjadi pemain butuh kursi kosong; di Tim Lawan Tim ia
+  masuk ke tim yang lebih kecil.
+- **Kendali ruang selalu di perangkat host**, entah host ikut main, menonton,
+  atau perangkatnya sendiri menjadi layar presenter: pengaturan, Mulai, Akhiri
+  ronde, Ronde berikutnya, Akhiri sesi, Main lagi, menonton, susunan tim, dan
+  penunjukan layar. Layar presenter tamu hanya menampilkan: tidak ada satu pun
+  kendali itu di sana, dan server menolaknya dengan `not-host`. Yang ada di
+  setiap layar presenter adalah kendali tampilan yang hanya berlaku di layar
+  itu: "Lewati" dan "Putar ulang" tayangan ulang rute, "Tonton perjalanan",
+  dan "Tutup". Di ponsel host, Akhiri ronde ada di papan (buka "Lihat papan"),
+  dan Ronde berikutnya / Akhiri sesi di akhir halaman hasil ronde.
+- Tampilan host tidak berubah karena ada layar presenter tamu: host yang ikut
+  main atau menonton menerima persis yang diterima pemain atau penonton lain.
+
+| Peran perangkat | Siapa | Ikut ronde | Kendali ruang | Yang diterima |
+|---|---|---|---|---|
+| Pemain | Siapa pun yang bergabung | Ya | Hanya kalau ia host | Tabel pemain di atas |
+| Penonton | Pemain yang ditandai menonton | Tidak | Hanya kalau ia host | Tabel orang yang tidak ikut ronde |
+| Layar presenter host | Host, atas pilihannya sendiri | Tidak | Ya | Tampilan presenter |
+| Layar presenter tamu | Anggota yang ditunjuk host | Tidak | Tidak ada | Tampilan presenter yang sama, tanpa pasangan dan larangan ronde mendatang |
+
 - Layar presenter hanya menampilkan informasi yang boleh dilihat seisi
   ruangan, sesuai tabel di atas. Di Balapan dan Tim Lawan Tim itu berarti
   jumlah langkah dan status sampai; di Tim Lawan Waktu ditambah artikel yang
@@ -480,8 +534,9 @@ bersama di proyektor atau TV.
 | Hasil akhir | Pemenang atau skor tim |
 
 - **Tayangan ulang perjalanan.** Di hasil ronde, tiap jalur pemain di
-  tayangan ulang rute punya tombol "Tonton perjalanan". Host menekannya dan
-  layar presenter memutar ulang seluruh ronde pemain itu di tempat tayangan
+  tayangan ulang rute punya tombol "Tonton perjalanan". Siapa pun yang
+  berdiri di depan layar presenter itu (layar host maupun layar tamu)
+  menekannya dan layar itu memutar ulang seluruh ronde pemain itu di tempat tayangan
   ulang rute: tiap artikel yang ia buka tampil, digulir seperti ia
   menggulirnya, tautan yang ia klik ditandai sebentar, lalu artikel berikutnya
   terbuka, sampai artikel terakhirnya.
@@ -512,8 +567,12 @@ bersama di proyektor atau TV.
 - Dirancang untuk layar lebar (1280×720 ke atas) dan terbaca dari beberapa
   meter: artikel tujuan, timer, dan nama pemain berukuran besar.
 - Kalau host presenter terputus melewati masa tenggang, peran host pindah
-  seperti biasa dan ruang berjalan tanpa layar presenter sampai host baru
-  memilihnya.
+  seperti biasa dan ruang berjalan tanpa layar presenter itu sampai host baru
+  memilihnya. Peran host tidak pernah pindah ke layar presenter tamu.
+- Layar presenter tamu yang terputus mengikuti aturan sambung ulang yang
+  sama: dalam masa tenggang ia kembali ke kursinya sebagai layar presenter;
+  lewat masa tenggang kursinya dihapus, di tahap mana pun. Ronde tidak pernah
+  menunggu layar presenter.
 
 ### Keadaan tepi
 
@@ -832,7 +891,8 @@ lobi → pembukaan ronde → bermain → hasil ronde → (ronde berikutnya) → 
   sudah cukup untuk masuk.
 - Lobi menampilkan kode QR dari tautan undangan, supaya pemain bisa masuk
   dengan memindai dari ponsel.
-- Satu ruang paling banyak 8 orang, belum termasuk layar presenter. Orang
+- Satu ruang paling banyak 8 orang, belum termasuk layar presenter (paling
+  banyak 3). Orang
   kesembilan mendapat pesan bahwa
   ruang penuh.
 - **Menonton:** pemain boleh menandai dirinya menonton di lobi atau di antara
@@ -1085,7 +1145,7 @@ export function applyMove(
 |---|---|---|
 | Unit | Vitest | Mesin aturan tiap mode, skor dan rinciannya, aturan petunjuk, pencarian petunjuk terhadap Wikipedia tiruan, giliran Estafet, syarat akhir ronde, `selectView`, normalisasi judul, penggolongan tautan, pembersihan HTML |
 | Integrasi | Vitest + klien Socket.IO | Buat dan masuk ruang, masa tenggang, pindah host, masuk terlambat, penolakan pesan tidak sah |
-| Alur lengkap | Playwright, 2–3 konteks browser | Satu sesi penuh di tiap mode, satu ronde Balapan dengan petunjuk, pengaturan per ronde, ronde buatan host, muat ulang di tengah ronde, layar 360 px, satu sesi dengan host sebagai layar presenter |
+| Alur lengkap | Playwright, 2–3 konteks browser | Satu sesi penuh di tiap mode, satu ronde Balapan dengan petunjuk, pengaturan per ronde, ronde buatan host, muat ulang di tengah ronde, layar 360 px, satu sesi dengan host sebagai layar presenter, satu ronde dengan host di ponsel dan perangkat tamu sebagai layar presenter |
 | Data | Skrip + Vitest | `pools.json` memenuhi ambang dan jumlah minimal; pasangan tiap tema di `themes.json` tetap di dalam temanya |
 
 - Uji alur lengkap memakai API Wikipedia tiruan dari contoh HTML yang disimpan
@@ -1239,6 +1299,14 @@ pemain 2–8, `durationMinutes` 10, tag `wikipedia`, `multiplayer`, `online`,
     antar-tim, lihat butir 6a); semua kendali host
     berfungsi dari layar presenter; satu sesi penuh bisa dijalankan dengan
     host sebagai presenter (uji alur pada 1280×720).
+16a. **Layar presenter tamu:** host bisa menjadikan anggota lain layar
+    presenter dan mengembalikannya, di lobi dan di antara ronde; selain host
+    tidak ada yang bisa, termasuk untuk dirinya sendiri (`not-host`); paling
+    banyak 3 layar per ruang; layar tamu menerima tampilan presenter, tidak
+    ikut ronde, tim, atau giliran, dan tidak masuk batas 8 pemain; semua
+    tindakan yang mengubah ruang dari layar tamu ditolak `not-host`; tampilan
+    pemain lain tidak berubah (uji pada mesin, server, dan satu alur dengan
+    host di ponsel 390 px dan layar tamu 1280×720).
 17. **Kode QR** di lobi memuat tautan undangan ruang yang sama dengan tombol
     Salin tautan.
 18. `npm test`, `npm run test:e2e`, `npm run lint`, dan `npm run typecheck`

@@ -1,4 +1,4 @@
-import { MAX_PLAYERS, defaultSettings, isEndpoint } from './defaults.js';
+import { MAX_PLAYERS, MAX_PRESENTERS, defaultSettings, isEndpoint } from './defaults.js';
 import { assignTeams, smallerTeam } from './teams.js';
 import type { ThemeLookup } from './themes.js';
 import type {
@@ -83,6 +83,9 @@ export function setWatching(
   if (!state.players.some((p) => p.id === actorId) || !state.players.some((p) => p.id === targetId))
     return { ok: false, reason: 'unknown-player' };
   if (actorId !== targetId && actorId !== state.hostId) return { ok: false, reason: 'not-host' };
+  const actor = state.players.find((p) => p.id === actorId);
+  if (actor?.role === 'presenter' && actorId !== state.hostId)
+    return { ok: false, reason: 'not-host' };
   return {
     ok: true,
     state: {
@@ -92,17 +95,39 @@ export function setWatching(
   };
 }
 
+/** The host's switch for their own device: play along, or be a big screen of the room. */
 export function setPresenter(
   state: SessionState,
   actorId: PlayerId,
   on: boolean,
+  rng: Rng,
+): EngineResult {
+  return designatePresenter(state, actorId, actorId, on, rng);
+}
+
+/**
+ * Makes a member's device a big screen of the room, or seats it as a player again. A presenter
+ * screen is shown more than a player is, so only the host says which devices are one: nobody
+ * can choose it for themselves on a second device and look on from there.
+ */
+export function designatePresenter(
+  state: SessionState,
+  actorId: PlayerId,
+  targetId: PlayerId,
+  on: boolean,
+  // Part of the common signature: taking or leaving a screen seat needs no randomness.
   _rng: Rng,
 ): EngineResult {
   if (actorId !== state.hostId) return { ok: false, reason: 'not-host' };
   if (!WATCH_PHASES.includes(state.phase)) return { ok: false, reason: 'wrong-phase' };
-  const actor = state.players.find((p) => p.id === actorId);
-  if (actor === undefined) return { ok: false, reason: 'unknown-player' };
-  if ((actor.role === 'presenter') === on) return { ok: true, state };
+  const target = state.players.find((p) => p.id === targetId);
+  if (target === undefined) return { ok: false, reason: 'unknown-player' };
+  if ((target.role === 'presenter') === on) return { ok: true, state };
+  // A screen that is gone gives up its seat for good, so a member who may still return is
+  // never turned into one.
+  if (on && target.disconnectedAt !== null) return { ok: false, reason: 'inactive' };
+  if (on && state.players.filter((p) => p.role === 'presenter').length >= MAX_PRESENTERS)
+    return { ok: false, reason: 'presenter-limit' };
   if (!on && state.players.filter((p) => p.role === 'player').length >= MAX_PLAYERS)
     return { ok: false, reason: 'room-full' };
   const returningTeam =
@@ -112,7 +137,7 @@ export function setPresenter(
     state: {
       ...state,
       players: state.players.map((p) =>
-        p.id === actorId
+        p.id === targetId
           ? { ...p, role: on ? 'presenter' : 'player', watching: false, team: returningTeam }
           : p,
       ),

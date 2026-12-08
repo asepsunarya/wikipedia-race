@@ -7,6 +7,7 @@ import { PresenterChoice } from '../components/PresenterChoice';
 import { QrCode } from '../components/QrCode';
 import { Avatar } from '../components/Avatar';
 import { QrIcon } from '../components/icons';
+import { ScreenList, ScreenToggle, canSetScreen } from '../components/ScreenToggle';
 import { WatchToggle, canSetWatching } from '../components/WatchToggle';
 import { inviteUrl } from '../state/invite';
 import { useSession } from '../state/store';
@@ -69,23 +70,13 @@ function PlayerRow({ player, view, tone }: { player: PlayerView; view: ClientVie
         </span>
         {!player.connected && <span className="text-stop"> {t.lobby.disconnectedTag}</span>}
       </td>
-      <td className="text-right">
-        {canSetWatching(view, player) && <WatchToggle player={player} />}
+      <td>
+        <div className="row-actions">
+          {canSetWatching(view, player) && <WatchToggle player={player} />}
+          {canSetScreen(view, player) && <ScreenToggle player={player} />}
+        </div>
       </td>
     </tr>
-  );
-}
-
-/** The host's device when it is the room's big screen: shown apart, it takes no seat. */
-function PresenterNote({ view }: { view: ClientView }) {
-  const presenter = view.players.find((p) => p.role === 'presenter');
-  if (presenter === undefined) return null;
-  return (
-    <p className="mt-4 flex flex-wrap items-baseline gap-x-2" data-testid="presenter-note">
-      <span className="label">{t.lobby.presenterMode}</span>
-      <span className="font-medium wrap-anywhere">{presenter.name}</span>
-      {presenter.isHost && <span className="text-muted">{t.lobby.hostTag}</span>}
-    </p>
   );
 }
 
@@ -117,7 +108,7 @@ function PlayersPanel({ view }: { view: ClientView }) {
           </tbody>
         </table>
       )}
-      <PresenterNote view={view} />
+      <ScreenList view={view} />
     </section>
   );
 }
@@ -168,6 +159,9 @@ export function Lobby({ view }: { view: ClientView }) {
         {view.you.isHost && (
           <div className="panel">
             <PresenterChoice view={view} />
+            <p className="hint mt-3" data-testid="screen-help">
+              {t.lobby.screenHelp}
+            </p>
           </div>
         )}
         <SettingsPanel view={view} />

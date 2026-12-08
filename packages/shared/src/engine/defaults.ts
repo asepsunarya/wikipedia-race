@@ -11,6 +11,8 @@ import type {
 } from './types.js';
 
 export const MAX_PLAYERS = 8;
+/** Devices that may be a presenter screen in one room, the host's own included. */
+export const MAX_PRESENTERS = 3;
 export const INTRO_MS = 5_000;
 export const GRACE_MS = 20_000;
 export const RELAY_LOAD_BUFFER_MS = 2_000;

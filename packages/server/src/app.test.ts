@@ -1299,6 +1299,202 @@ describe('app', () => {
     });
   });
 
+  describe('a guest device as the presenter screen', () => {
+    const AT = { step: 0, block: 3, offset: 0.25 };
+    let screen: Client;
+    let screenId: string;
+    let screenSecret: string;
+    let hostId: string;
+
+    beforeEach(async () => {
+      screen = await connect();
+      const joined = (await screen.emit('room:join', { code, name: 'Layar' })) as JoinAck & {
+        ok: true;
+      };
+      [screenId, screenSecret] = [joined.playerId, joined.secret];
+      hostId = (await host.viewWhere((v) => v.players.length === 3)).you.id;
+    });
+
+    async function designate(): Promise<ClientView> {
+      expect(await host.emit('host:presenter', { on: true, targetId: screenId })).toEqual({
+        ok: true,
+      });
+      return screen.viewWhere((v) => v.you.role === 'presenter');
+    }
+
+    async function play(): Promise<ClientView> {
+      expect(await host.emit('host:start', {})).toEqual({ ok: true });
+      await screen.viewWhere((v) => v.phase === 'intro');
+      clock.now += 5_000;
+      app.tick();
+      return screen.viewWhere((v) => v.phase === 'playing');
+    }
+
+    it('only the host designates it, and each device then gets its own view', async () => {
+      for (const client of [guest, screen]) {
+        for (const targetId of [undefined, screenId, guestId])
+          expect(await client.emit('host:presenter', { on: true, targetId })).toEqual({
+            ok: false,
+            reason: 'not-host',
+          });
+      }
+      expect(await host.emit('host:presenter', { on: true, targetId: 7 })).toEqual({
+        ok: false,
+        reason: 'invalid-message',
+      });
+      expect(await host.emit('host:presenter', { on: true, targetId: 'nobody' })).toEqual({
+        ok: false,
+        reason: 'unknown-player',
+      });
+      const shown = await designate();
+      expect(shown.you).toEqual({
+        id: screenId,
+        isHost: false,
+        role: 'presenter',
+        participating: false,
+      });
+      const own = await host.viewWhere((v) => v.players[2]?.role === 'presenter');
+      expect(own.you).toEqual({ id: hostId, isHost: true, role: 'player', participating: true });
+      const seen = await guest.viewWhere((v) => v.players[2]?.role === 'presenter');
+      expect(seen.players.map((p) => [p.name, p.role, p.isHost])).toEqual([
+        ['Rani', 'player', true],
+        ['Bimo', 'player', false],
+        ['Layar', 'presenter', false],
+      ]);
+      expect(await screen.emit('host:presenter', { on: false, targetId: screenId })).toEqual({
+        ok: false,
+        reason: 'not-host',
+      });
+      expect(await host.emit('host:presenter', { on: false, targetId: screenId })).toEqual({
+        ok: true,
+      });
+      expect((await screen.viewWhere((v) => v.you.role === 'player')).you.participating).toBe(true);
+    });
+
+    it('shows the round without playing it, and changes nothing in the room', async () => {
+      await designate();
+      const settings = (await host.viewWhere((v) => v.players.length === 3)).settings;
+      const refused = { ok: false, reason: 'not-host' };
+      expect(await screen.emit('host:start', {})).toEqual(refused);
+      expect(await screen.emit('host:settings', { settings: settingsWith(60, 2) })).toEqual(
+        refused,
+      );
+      expect(await screen.emit('player:watch', { targetId: guestId, watching: true })).toEqual(
+        refused,
+      );
+      const round = (await play()).round!;
+      expect([round.me, round.board.map((r) => r.playerId)]).toEqual([null, [hostId, guestId]]);
+      expect(await host.emit('host:presenter', { on: false, targetId: screenId })).toEqual({
+        ok: false,
+        reason: 'wrong-phase',
+      });
+      expect(await screen.emit('host:endRound', {})).toEqual(refused);
+      expect(await host.emit('host:endRound', {})).toEqual({ ok: true });
+      await screen.viewWhere((v) => v.phase === 'round-result');
+      expect(await screen.emit('host:next', {})).toEqual(refused);
+      expect(await screen.emit('host:finish', {})).toEqual(refused);
+      expect(await host.emit('host:finish', {})).toEqual({ ok: true });
+      await screen.viewWhere((v) => v.phase === 'final');
+      expect(await screen.emit('host:again', {})).toEqual(refused);
+      expect(await host.emit('host:again', {})).toEqual({ ok: true });
+      const lobby = await screen.viewWhere((v) => v.phase === 'lobby');
+      expect([lobby.you.role, lobby.settings]).toEqual(['presenter', settings]);
+    });
+
+    it('holds at most three screens in a room, the host’s own included', async () => {
+      const more = [await connect(), await connect()];
+      const ids: string[] = [];
+      for (const [i, client] of more.entries()) {
+        const joined = (await client.emit('room:join', { code, name: `Layar ${i + 2}` })) as {
+          playerId: string;
+        };
+        ids.push(joined.playerId);
+      }
+      await designate();
+      expect(await host.emit('host:presenter', { on: true, targetId: ids[0] })).toEqual({
+        ok: true,
+      });
+      expect(await host.emit('host:presenter', { on: true })).toEqual({ ok: true });
+      expect(await host.emit('host:presenter', { on: true, targetId: ids[1] })).toEqual({
+        ok: false,
+        reason: 'presenter-limit',
+      });
+      const view = await host.viewWhere((v) => v.you.role === 'presenter');
+      expect(view.players.filter((p) => p.role === 'presenter')).toHaveLength(3);
+    });
+
+    it('may ask for a journey once the round is over, like any member', async () => {
+      await designate();
+      const target = (await play()).round!.pair.target;
+      guest.send(WATCH_SCROLL, AT);
+      expect(await screen.emit('replay:journey', { playerId: guestId })).toEqual({
+        ok: false,
+        reason: 'wrong-phase',
+      });
+      expect(await guest.emit('move', { via: 'link', toTitle: target, round: 0, step: 0 })).toEqual(
+        { ok: true },
+      );
+      expect(await host.emit('host:endRound', {})).toEqual({ ok: true });
+      await screen.viewWhere((v) => v.phase === 'round-result');
+      const ack = (await screen.emit('replay:journey', { playerId: guestId })) as JourneyAck;
+      expect(ack.ok && ack.journey.steps.map((step) => step.title).at(-1)).toBe(target);
+      clock.now += RATE_LIMIT_WINDOW_MS;
+      expect(await screen.emit('replay:journey', { playerId: screenId })).toEqual({
+        ok: false,
+        reason: 'unknown-player',
+      });
+    });
+
+    it('is passed no reading position in Balapan, not even once a player has arrived', async () => {
+      await designate();
+      const target = (await play()).round!.pair.target;
+      expect(await host.emit('move', { via: 'link', toTitle: target, round: 0, step: 0 })).toEqual({
+        ok: true,
+      });
+      guest.send(WATCH_SCROLL, AT);
+      expect(await host.next(WATCH_SCROLL)).toEqual({ ...AT, playerId: guestId });
+      screen.send(WATCH_SCROLL, AT);
+      for (const client of clients) await client.emit('host:endRound', null);
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      expect(screen.received(WATCH_SCROLL)).toEqual([]);
+      expect(host.received(WATCH_SCROLL)).toEqual([]);
+      expect(app.rooms.journeys(code)!.positionCount(screenId)).toBe(0);
+    });
+
+    it('is passed no reading position of either team in Tim Lawan Tim', async () => {
+      const settings = { ...settingsWith(60, 2), mode: 'tim-lawan-tim' as const };
+      expect(await host.emit('host:settings', { settings })).toEqual({ ok: true });
+      await designate();
+      expect(await host.emit('team:set', { targetId: hostId, team: 'a' })).toEqual({ ok: true });
+      expect(await host.emit('team:set', { targetId: guestId, team: 'b' })).toEqual({ ok: true });
+      await play();
+      host.send(WATCH_SCROLL, AT);
+      guest.send(WATCH_SCROLL, AT);
+      for (const client of clients) await client.emit('host:endRound', null);
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      expect(screen.received(WATCH_SCROLL)).toEqual([]);
+    });
+
+    it('keeps its seat through a reconnect, and the room goes on when it is gone for good', async () => {
+      await designate();
+      await play();
+      screen.disconnect();
+      await host.viewWhere((v) => v.players[2]?.connected === false);
+      const back = await connect();
+      expect(
+        await back.emit('room:resume', { code, playerId: screenId, secret: screenSecret }),
+      ).toEqual({ ok: true });
+      const resumed = await back.viewWhere((v) => v.phase === 'playing');
+      expect(resumed.you).toMatchObject({ role: 'presenter', isHost: false });
+      back.disconnect();
+      await host.viewWhere((v) => v.players[2]?.connected === false);
+      clock.now += 60_000;
+      app.tick();
+      const after = await host.viewWhere((v) => v.players.length === 2);
+      expect([after.phase, after.you.isHost]).toEqual(['playing', true]);
+    });
+  });
+
   it('team:set moves players between teams and gates the start on both teams', async () => {
     expect(await host.emit('team:set', { targetId: guestId, team: 'a' })).toEqual({
       ok: false,
@@ -2021,6 +2217,22 @@ describe('app', () => {
       expect(outcome.scores[guestId].total).toBeGreaterThan(0);
       expect(sessions()[0]!.host_user_id).toBeNull();
       expect(JSON.stringify([sessions(), rounds()])).not.toMatch(/offset|anchor/);
+    });
+
+    it('keeps no player row for a guest device that was the presenter screen', async () => {
+      await restartWithStorage();
+      const screen = await connect();
+      const { playerId } = (await screen.emit('room:join', { code, name: 'Layar' })) as JoinAck & {
+        ok: true;
+      };
+      expect(await host.emit('host:presenter', { on: true, targetId: playerId })).toEqual({
+        ok: true,
+      });
+      expect(await host.emit('host:start', {})).toEqual({ ok: true });
+      await playRound();
+      expect(
+        rows('SELECT display_name FROM game_players ORDER BY rowid').map((r) => r.display_name),
+      ).toEqual(['Rani', 'Bimo']);
     });
 
     it('starts a new session row when the host plays again in the same room', async () => {

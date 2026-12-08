@@ -178,7 +178,8 @@ export const clientMessages = {
   }),
   'player:watch': z.object({ targetId: idSchema, watching: z.boolean() }),
   'team:set': z.object({ targetId: idSchema, team: z.enum(['a', 'b']) }),
-  'host:presenter': z.object({ on: z.boolean() }),
+  /** Without a target the host's own device; with one, the member whose device it is. */
+  'host:presenter': z.object({ on: z.boolean(), targetId: idSchema.optional() }),
   'host:settings': z.object({ settings: settingsSchema }),
   'host:start': z.object({}),
   'host:next': z.object({}),

@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import type { ClientView, PlayerId, PlayerView, TeamId } from '@wiki-sprint/shared';
+import { ScreenToggle, canSetScreen } from '../../components/ScreenToggle';
 import { TEAMS, TeamHead } from '../../components/Team';
 import { WatchToggle, canSetWatching } from '../../components/WatchToggle';
 import { useSession } from '../../state/store';
@@ -35,10 +36,12 @@ function MemberActions({
   const moveSelf = self && lobby;
   const moveOther = !moveSelf && view.you.isHost && (lobby || view.phase === 'round-result');
   const watch = lobby && canSetWatching(view, player);
-  if (!moveSelf && !moveOther && !watch) return null;
+  const screen = lobby && canSetScreen(view, player);
+  if (!moveSelf && !moveOther && !watch && !screen) return null;
   return (
     <div className="team-actions">
       {watch && <WatchToggle player={player} />}
+      {screen && <ScreenToggle player={player} />}
       {(moveSelf || moveOther) && (
         <button
           type="button"

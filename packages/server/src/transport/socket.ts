@@ -6,6 +6,7 @@ import {
   applyMove,
   canSeeArticleOf,
   clientMessages,
+  designatePresenter,
   effectiveRoundConfig,
   endRoundNow,
   finishSession,
@@ -16,7 +17,6 @@ import {
   scrollSchema,
   selectView,
   setConnected,
-  setPresenter,
   setTeam,
   setWatching,
   startBlockedReason,
@@ -268,8 +268,10 @@ export function attachTransport(
           (data as Data<'team:set'>).targetId,
           (data as Data<'team:set'>).team,
         );
-      case 'host:presenter':
-        return setPresenter(state, actor, (data as Data<'host:presenter'>).on, rng);
+      case 'host:presenter': {
+        const { on, targetId } = data as Data<'host:presenter'>;
+        return designatePresenter(state, actor, targetId ?? actor, on, rng);
+      }
       case 'host:settings':
         return changeSettings(state, actor, (data as Data<'host:settings'>).settings);
       case 'host:start':

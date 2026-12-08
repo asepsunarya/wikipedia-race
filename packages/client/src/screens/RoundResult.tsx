@@ -4,6 +4,7 @@ import type { ClientView, PlayerId, RoundOutcome, RoundScore, TeamId } from '@wi
 import { Avatar } from '../components/Avatar';
 import { HintTag, playerName } from '../components/Board';
 import { PresenterChoice } from '../components/PresenterChoice';
+import { ScreenList, ScreenToggle, canSetScreen } from '../components/ScreenToggle';
 import { TEAMS, TeamHead, TeamMarker } from '../components/Team';
 import { WatchToggle, canSetWatching } from '../components/WatchToggle';
 import { useScrollClearance } from '../components/scroll-clearance';
@@ -408,7 +409,8 @@ function HostActions({ view }: { view: ClientView }) {
  */
 function NextRoundPlayers({ view }: { view: ClientView }) {
   const rows = view.players.filter((p) => canSetWatching(view, p));
-  if (rows.length === 0) return null;
+  const screens = view.players.filter((p) => p.role === 'presenter');
+  if (rows.length === 0 && !screens.some((p) => canSetScreen(view, p))) return null;
   return (
     <section className="panel" aria-labelledby="next-players-heading" data-testid="next-players">
       <h2 id="next-players-heading" className="panel-tag">
@@ -434,13 +436,17 @@ function NextRoundPlayers({ view }: { view: ClientView }) {
                 </span>
                 {!player.connected && <span className="text-stop"> {t.lobby.disconnectedTag}</span>}
               </td>
-              <td className="text-right">
-                <WatchToggle player={player} />
+              <td>
+                <div className="row-actions">
+                  <WatchToggle player={player} />
+                  {canSetScreen(view, player) && <ScreenToggle player={player} />}
+                </div>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      <ScreenList view={view} />
     </section>
   );
 }

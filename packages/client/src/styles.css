@@ -685,6 +685,48 @@
     left: 10px;
     translate: 0 -50%;
   }
+
+  /* A row's buttons: one under the other on a phone, so the name keeps its room. */
+  .row-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    padding-block: 6px;
+  }
+
+  .row-actions .btn {
+    white-space: nowrap;
+  }
+
+  @media (min-width: 640px) {
+    .row-actions {
+      flex-direction: row;
+      justify-content: flex-end;
+    }
+  }
+
+  /* The devices that are a presenter screen, under the players they do not sit among. */
+  .screen-list {
+    margin-top: 16px;
+  }
+
+  .screen-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding-block: 6px;
+  }
+
+  .screen-who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+    min-width: 0;
+  }
 }
 
 /* Home: the way in as a big bubble on the sky, the host's choice and the rules beside it. */
@@ -3572,6 +3614,20 @@
 
   .p-row-action {
     margin-left: auto;
+  }
+
+  .p-screen-list {
+    margin-top: 0;
+    border-top: 3px dotted var(--color-line);
+  }
+
+  .p-screen-list li {
+    min-height: var(--p-row);
+  }
+
+  .p-screen-list .screen-tag {
+    font-size: clamp(14px, 1.3vw, 26px);
+    line-height: 1.2;
   }
 
   .p-controls {

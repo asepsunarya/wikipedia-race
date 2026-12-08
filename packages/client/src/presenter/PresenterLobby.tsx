@@ -5,6 +5,7 @@ import { CopyLink } from '../components/CopyLink';
 import { InviteAddress } from '../components/InviteAddress';
 import { PresenterChoice } from '../components/PresenterChoice';
 import { QrCode } from '../components/QrCode';
+import { ScreenList } from '../components/ScreenToggle';
 import { WatchToggle, canSetWatching } from '../components/WatchToggle';
 import { StartPanel } from '../screens/Lobby';
 import { SettingsPanel } from '../screens/lobby/SettingsPanel';
@@ -87,6 +88,7 @@ export function PresenterLobby({ view }: { view: ClientView }) {
             ))}
           </ul>
         )}
+        <ScreenList view={view} big />
       </section>
       <div className="p-settings">
         <SettingsPanel view={view} />

@@ -303,7 +303,7 @@ function Stage({ view }: { view: ClientView }) {
 }
 
 /**
- * The host's device as the room's big screen: titles, board and results, sized to be read
+ * A device as the room's big screen, the host's own or one the host designated: titles, board and results, sized to be read
  * from across the room. Only the relay shows an article, the one the whole team shares; the
  * team relay shows both teams' titles and no article.
  */
