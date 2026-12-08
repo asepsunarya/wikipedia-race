@@ -12,11 +12,14 @@ export type TeamPlay = 'serentak' | 'estafet';
 export type ArticlePair = { start: string; target: string };
 /** Whether Back may be used in a round: as the difficulty says, or the host's own choice. */
 export type BackRule = 'ikut' | 'boleh' | 'tidak';
+/** Whether the browser's find-in-page may be used in a round. */
+export type FindRule = 'boleh' | 'tidak';
 export type RoundConfig = {
   difficulty: Difficulty;
   timerSec: number | null;
   pair: ArticlePair | null;
   back: BackRule;
+  find: FindRule;
   banned: string[]; // judul yang tidak boleh dibuka di ronde ini, paling banyak BANNED_MAX
 };
 export type ResolvedRoundConfig = {
@@ -24,6 +27,7 @@ export type ResolvedRoundConfig = {
   timerSec: number;
   pair: ArticlePair | null;
   backAllowed: boolean;
+  findAllowed: boolean;
   banned: string[];
 };
 export type SessionSettings = {
@@ -36,6 +40,7 @@ export type SessionSettings = {
   theme: string | null; // id tema; null berarti Campuran, daftar pasangan umum
   hints: boolean; // hanya Balapan: pemain boleh meminta satu petunjuk per ronde
   capacity: Capacity; // kursi pemain di ruang; layar presenter tidak dihitung
+  autoAdvance: boolean; // hasil ronde lanjut sendiri setelah AUTO_ADVANCE_MS
 };
 export type Player = {
   id: PlayerId;
@@ -60,6 +65,7 @@ export type RoundState = {
   timerSec: number;
   pair: ArticlePair;
   backAllowed: boolean;
+  findAllowed: boolean; // aturan main saja: pintasan cari dimatikan di layar pemain
   banned: string[]; // larangan yang berlaku: tanpa artikel awal dan tujuan ronde ini
   introEndsAt: number;
   startedAt: number | null;
@@ -107,6 +113,12 @@ export type RoundOutcome = {
   winner: TeamId | 'draw' | null; // Tim Lawan Tim
   teams: Record<PlayerId, TeamId> | null; // Tim Lawan Tim
 };
+/**
+ * The countdown of "Lanjut otomatis" while a round's result shows. `at` is when the session
+ * moves on by itself; null means the countdown is paused, by the host or because the automatic
+ * start was refused, and `refused` then says why.
+ */
+export type AdvanceState = { at: number | null; refused: RejectReason | null };
 export type SessionState = {
   code: string;
   phase: Phase;
@@ -119,6 +131,8 @@ export type SessionState = {
   history: RoundOutcome[];
   relayOrder: PlayerId[];
   usedPairs: string[];
+  /** Only at a round's result with "Lanjut otomatis" on; null everywhere else. */
+  advance: AdvanceState | null;
 };
 export type RejectReason =
   | 'not-host'
@@ -142,7 +156,9 @@ export type RejectReason =
   | 'step-limit'
   | 'banned-article'
   | 'hint-disabled'
-  | 'hint-used';
+  | 'hint-used'
+  /** Given by the server: the session's theme can no longer be drawn from. */
+  | 'theme-unavailable';
 export type EngineResult = { ok: true; state: SessionState } | { ok: false; reason: RejectReason };
 export type Move = { via: 'link'; toTitle: string } | { via: 'back' };
 export type MoveResult =

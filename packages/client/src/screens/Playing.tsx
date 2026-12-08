@@ -14,6 +14,7 @@ import {
   ArticleColumn,
   BannedLine,
   EndRoundButton,
+  FindLine,
   NavProblem,
   Notice,
   Timer,
@@ -84,6 +85,7 @@ function PlayBar({ round, steps }: { round: RoundView; steps: number }) {
         </p>
       </div>
       <BannedLine banned={round.banned} className="shell banned-line" />
+      <FindLine allowed={round.findAllowed} className="shell banned-line" />
     </div>
   );
 }

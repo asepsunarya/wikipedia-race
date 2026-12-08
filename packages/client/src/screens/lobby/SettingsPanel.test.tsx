@@ -2,9 +2,9 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { defaultRoundConfig, defaultSettings, selectView } from '@wiki-sprint/shared';
+import { defaultRoundConfig, defaultSettings, endRoundNow, selectView } from '@wiki-sprint/shared';
 import type { ClientView, SessionSettings, ThemeInfo } from '@wiki-sprint/shared';
-import { T0, lobby } from '@wiki-sprint/shared/testkit';
+import { NOW, T0, lobby, ok, playing } from '@wiki-sprint/shared/testkit';
 import type { ClientAck } from '../../state/connection';
 import { useSession } from '../../state/store';
 import { t } from '../../text/id';
@@ -574,7 +574,7 @@ describe('SettingsPanel', () => {
       const panel = mount(viewWith());
       const hint = () => panel.container.querySelector('[data-testid="back-hint"]')?.textContent;
       const options = [...row(panel.container).querySelectorAll('select')]
-        .at(-1)!
+        .at(2)!
         .querySelectorAll('option');
       expect([...options].map((option) => option.textContent)).toEqual([
         'Ikut kesulitan',
@@ -783,6 +783,186 @@ describe('SettingsPanel', () => {
       const view = selectView(lobby(['Rani', 'Bimo'], { capacity: 50 }), 'bimo', T0);
       const panel = mount(view);
       expect(hint(panel.container, 'summary-capacity')).toContain('50 pemain');
+    });
+  });
+
+  describe('finding in the page', () => {
+    const findHint = (container: HTMLElement) =>
+      container.querySelector('[data-testid="find-hint"]')?.textContent;
+    const findSelect = (container: HTMLElement, position = 1) =>
+      [
+        ...container.querySelector(`[data-testid="round-${position}"]`)!.querySelectorAll('select'),
+      ].at(3)!;
+
+    it('offers Cari di halaman next to Tombol Kembali, allowed unless the host says otherwise', () => {
+      fakeServer();
+      const panel = mount(viewWith());
+      const labels = [
+        ...panel.container.querySelector('[data-testid="round-1"]')!.querySelectorAll('label'),
+      ].map((label) => label.textContent);
+      expect(labels.slice(0, 4)).toEqual([
+        'Kesulitan',
+        'Timer',
+        'Tombol Kembali',
+        'Cari di halaman',
+      ]);
+      const select = findSelect(panel.container);
+      expect([...select.querySelectorAll('option')].map((o) => o.textContent)).toEqual([
+        'Boleh',
+        'Tidak',
+      ]);
+      expect(select.value).toBe('boleh');
+      expect(findHint(panel.container)).toBeUndefined();
+    });
+
+    it('sends the choice for every round, and says what it can and cannot do', async () => {
+      const server = fakeServer();
+      const panel = mount(viewWith());
+      panel.select(t.settings.find, 'tidak');
+      expect(server.sent.at(-1)!.rounds.map((round) => round.find)).toEqual([
+        'tidak',
+        'tidak',
+        'tidak',
+      ]);
+      expect(findHint(panel.container)).toBe(
+        'Pintasan Ctrl+F / Cmd+F dimatikan. Menu cari bawaan browser tidak bisa dikunci.',
+      );
+      const select = findSelect(panel.container);
+      expect(select.getAttribute('aria-describedby')).toBe(
+        panel.container.querySelector('[data-testid="find-hint"]')!.id,
+      );
+      await server.answer({ ok: true });
+      panel.select(t.settings.find, 'boleh');
+      expect(server.sent.at(-1)!.rounds.map((round) => round.find)).toEqual([
+        'boleh',
+        'boleh',
+        'boleh',
+      ]);
+      expect(findHint(panel.container)).toBeUndefined();
+    });
+
+    it('is set round by round in the table, and marks the rounds that forbid it', () => {
+      const server = fakeServer();
+      const rounds = [0, 1, 2].map((i) => ({
+        ...defaultRoundConfig(),
+        find: i === 1 ? ('tidak' as const) : ('boleh' as const),
+      }));
+      const panel = mount(viewWith({ perRound: true, rounds }));
+      const marks = (position: number) =>
+        [
+          ...panel.container
+            .querySelector(`[data-testid="round-${position}"]`)!
+            .querySelectorAll('[data-testid="round-mark"]'),
+        ].map((mark) => mark.textContent);
+      expect([marks(1), marks(2), marks(3)]).toEqual([[], ['Cari: tidak'], []]);
+      expect([1, 2, 3].map((position) => findSelect(panel.container, position).value)).toEqual([
+        'boleh',
+        'tidak',
+        'boleh',
+      ]);
+      expect(panel.container.querySelectorAll('[data-testid="find-hint"]')).toHaveLength(1);
+      act(() => {
+        const select = findSelect(panel.container, 3);
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(
+          select,
+          'tidak',
+        );
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      expect(server.sent.at(-1)!.rounds.map((round) => round.find)).toEqual([
+        'boleh',
+        'tidak',
+        'tidak',
+      ]);
+    });
+  });
+
+  describe('the automatic advance', () => {
+    const block = (container: HTMLElement) =>
+      container.querySelector<HTMLElement>('[data-testid="auto-advance-setting"]')!;
+    const checked = (container: HTMLElement) =>
+      [...block(container).querySelectorAll('label')]
+        .filter((label) => label.querySelector('input')!.checked)
+        .map((label) => label.textContent);
+
+    /** Records every message; all are accepted. */
+    function recordingServer() {
+      const sent: { name: string; payload: unknown }[] = [];
+      const original = useSession.getState().send;
+      useSession.setState({
+        send: (async (name: string, payload: unknown) => {
+          sent.push({ name, payload });
+          return { ok: true };
+        }) as typeof original,
+      });
+      cleanups.push(() => useSession.setState({ send: original }));
+      return sent;
+    }
+
+    /** The host's view of a round's result, with the countdown running unless `auto` is false. */
+    function resultView(auto = true): ClientView {
+      const state = playing(['Rani', 'Bimo'], {
+        settings: { roundCount: 3, perRound: true, autoAdvance: auto },
+      });
+      return selectView(ok(endRoundNow(state, 'rani', NOW)).state, 'rani', NOW);
+    }
+
+    it('is off by default, with both choices and what it does', () => {
+      fakeServer();
+      const panel = mount(viewWith());
+      expect(block(panel.container).querySelector('legend')?.textContent).toBe('Lanjut otomatis');
+      expect(
+        [...block(panel.container).querySelectorAll('label')].map((label) => label.textContent),
+      ).toEqual(['Mati', 'Nyala']);
+      expect(checked(panel.container)).toEqual(['Mati']);
+      expect(block(panel.container).textContent).toContain(
+        'Ronde berikutnya mulai sendiri 20 detik setelah hasil tampil.',
+      );
+    });
+
+    it('sends the choice, in the lobby and between rounds', async () => {
+      const server = fakeServer();
+      const panel = mount(viewWith());
+      await panel.click(block(panel.container).querySelectorAll('input')[1]!);
+      expect(server.sent.at(-1)!.autoAdvance).toBe(true);
+      expect(checked(panel.container)).toEqual(['Nyala']);
+      await server.answer({ ok: true });
+      panel.show(resultView());
+      expect(checked(panel.container)).toEqual(['Nyala']);
+      await panel.click(block(panel.container).querySelectorAll('input')[0]!);
+      expect(server.sent.at(-1)!.autoAdvance).toBe(false);
+    });
+
+    it('a guest reads it in the summary', () => {
+      const guest = (autoAdvance: boolean) =>
+        mount(
+          selectView(lobby(['Rani', 'Bimo'], { autoAdvance }), 'bimo', T0),
+        ).container.querySelector('[data-testid="summary-auto-advance"]')?.textContent;
+      expect(guest(true)).toBe('Nyala');
+      expect(guest(false)).toBe('Mati');
+    });
+
+    it.each([
+      ['the pair picker', () => t.settings.choosePair],
+      ['the banned-article picker', () => t.settings.bannedAdd],
+      ['the theme dialog', () => t.settings.themeChange],
+    ])('pauses the countdown when the host opens %s', async (_name, label) => {
+      const sent = recordingServer();
+      const panel = mount(resultView());
+      await panel.click(panel.button(label()));
+      expect(sent).toEqual([{ name: 'host:advance', payload: { paused: true } }]);
+    });
+
+    it('pauses nothing when there is no countdown to pause', async () => {
+      const sent = recordingServer();
+      const off = mount(resultView(false));
+      await off.click(off.button(t.settings.choosePair));
+      const view = resultView();
+      const paused = mount({ ...view, advance: { at: null, refused: null } });
+      await paused.click(paused.button(t.settings.choosePair));
+      const inLobby = mount(viewWith({ autoAdvance: true, perRound: true }));
+      await inLobby.click(inLobby.button(t.settings.choosePair));
+      expect(sent).toEqual([]);
     });
   });
 });

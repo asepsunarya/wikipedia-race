@@ -141,6 +141,16 @@ describe('session store connection', () => {
     expect(useSession.getState().notice).toBe('Ditolak: wrong-phase');
   });
 
+  it('shows no notice for a refusal the caller has no words for', async () => {
+    const { startSession, useSession } = await load();
+    const fake = fakeSocket(() => ({ ok: false, reason: 'wrong-phase' }));
+    startSession(fake.socket);
+    fake.setConnected(true);
+    useSession.setState({ notice: 'Pesan lama' });
+    await useSession.getState().send('host:next', {}, { explain: () => null });
+    expect(useSession.getState().notice).toBeNull();
+  });
+
   it('resumes before anything else after a reconnect', async () => {
     const { startSession, useSession, saveCredentials } = await load();
     history.replaceState(null, '', '/?room=K7QM');

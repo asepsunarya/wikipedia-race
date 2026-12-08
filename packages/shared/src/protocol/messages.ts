@@ -81,6 +81,8 @@ const roundConfigSchema = z.object({
   // Settings written before these two existed have neither: Back follows the difficulty and
   // nothing is forbidden.
   back: z.enum(['ikut', 'boleh', 'tidak']).default('ikut'),
+  // Settings written before the find rule existed have no such field: finding is allowed.
+  find: z.enum(['boleh', 'tidak']).default('boleh'),
   banned: bannedSchema.default([]),
 });
 
@@ -100,6 +102,8 @@ export const settingsSchema = z
     hints: z.boolean().default(true),
     // Settings written before rooms had a size have no such field and mean the room of 8.
     capacity: z.literal(CAPACITY_OPTIONS).default(DEFAULT_CAPACITY),
+    // Settings written before the automatic advance existed have no such field: it is off.
+    autoAdvance: z.boolean().default(false),
   })
   .refine((settings) => settings.rounds.length === settings.roundCount, {
     message: 'rounds must have one entry per round',
@@ -190,6 +194,8 @@ export const clientMessages = {
   'host:endRound': z.object({}),
   'host:finish': z.object({}),
   'host:again': z.object({}),
+  /** Pauses the countdown of "Lanjut otomatis" at a round's result, or starts it afresh. */
+  'host:advance': z.object({ paused: z.boolean() }),
   move: moveSchema,
   'hint:request': hintSchema,
   'relay:suggest': z.object({ title: titleSchema }),

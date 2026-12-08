@@ -41,6 +41,7 @@ describe('settings draft', () => {
       timerSec: null,
       pair: null,
       back: 'ikut',
+      find: 'boleh',
       banned: [],
     });
     expect(withRoundCount(five, 1).rounds).toHaveLength(1);
@@ -106,6 +107,7 @@ describe('settings draft', () => {
       theme: { id: 'bawaan:makanan', name: 'Makanan & Minuman' },
       hints: false,
       capacity: 20,
+      autoAdvance: true,
       rounds: [
         {
           difficulty: 'easy',
@@ -115,6 +117,7 @@ describe('settings draft', () => {
           pair: null,
           back: 'ikut',
           backAllowed: true,
+          find: 'boleh',
           bannedCount: 0,
           banned: [],
         },
@@ -126,6 +129,7 @@ describe('settings draft', () => {
           pair: { start: 'Alfa', target: 'Zeta' },
           back: 'tidak',
           backAllowed: false,
+          find: 'tidak',
           bannedCount: 1,
           banned: ['Beta'],
         },
@@ -140,13 +144,15 @@ describe('settings draft', () => {
       theme: 'bawaan:makanan',
       hints: false,
       capacity: 20,
+      autoAdvance: true,
       rounds: [
-        { difficulty: 'easy', timerSec: null, pair: null, back: 'ikut', banned: [] },
+        { difficulty: 'easy', timerSec: null, pair: null, back: 'ikut', find: 'boleh', banned: [] },
         {
           difficulty: 'hard',
           timerSec: 90,
           pair: { start: 'Alfa', target: 'Zeta' },
           back: 'tidak',
+          find: 'tidak',
           banned: ['Beta'],
         },
       ],
@@ -164,6 +170,7 @@ describe('settings draft', () => {
       pair: { start: 'Alfa', target: 'Zeta' },
       back: 'ikut',
       backAllowed: true,
+      find: 'boleh',
       bannedCount: 0,
       banned: [],
     });

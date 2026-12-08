@@ -19,6 +19,8 @@ export const TURN_BASED_CAPACITY_MAX: Capacity = 20;
 /** Devices that may be a presenter screen in one room, the host's own included. */
 export const MAX_PRESENTERS = 3;
 export const INTRO_MS = 5_000;
+/** How long a round's result shows before "Lanjut otomatis" moves the session on. */
+export const AUTO_ADVANCE_MS = 20_000;
 export const GRACE_MS = 20_000;
 export const RELAY_LOAD_BUFFER_MS = 2_000;
 export const ROOM_IDLE_MS = 1_800_000;
@@ -75,7 +77,14 @@ export function defaultTimerSec(
 
 /** A round as it is before the host touches it. */
 export function defaultRoundConfig(): RoundConfig {
-  return { difficulty: 'medium', timerSec: null, pair: null, back: 'ikut', banned: [] };
+  return {
+    difficulty: 'medium',
+    timerSec: null,
+    pair: null,
+    back: 'ikut',
+    find: 'boleh',
+    banned: [],
+  };
 }
 
 /**
@@ -108,6 +117,7 @@ export function defaultSettings(): SessionSettings {
     theme: null,
     hints: true,
     capacity: DEFAULT_CAPACITY,
+    autoAdvance: false,
   };
 }
 
@@ -123,6 +133,7 @@ export function effectiveRoundConfig(
       config.timerSec ?? defaultTimerSec(settings.mode, config.difficulty, settings.teamPlay),
     pair: settings.perRound ? config.pair : null,
     backAllowed: backAllowedBy(config),
+    findAllowed: config.find === 'boleh',
     banned: config.banned,
   };
 }

@@ -17,7 +17,14 @@ describe('defaults', () => {
   );
 
   it('defaultSettings matches the spec table', () => {
-    const round = { difficulty: 'medium', timerSec: null, pair: null, back: 'ikut', banned: [] };
+    const round = {
+      difficulty: 'medium',
+      timerSec: null,
+      pair: null,
+      back: 'ikut',
+      find: 'boleh',
+      banned: [],
+    };
     expect(defaultSettings()).toEqual({
       mode: 'balapan',
       roundCount: 3,
@@ -28,6 +35,7 @@ describe('defaults', () => {
       theme: null,
       hints: true,
       capacity: 8,
+      autoAdvance: false,
     });
   });
 
@@ -36,9 +44,9 @@ describe('defaults', () => {
     const s = {
       ...defaultSettings(),
       rounds: [
-        { difficulty: 'easy', timerSec: 90, pair, back: 'ikut', banned: [] },
-        { difficulty: 'hard', timerSec: null, pair: null, back: 'ikut', banned: [] },
-        { difficulty: 'hard', timerSec: null, pair: null, back: 'ikut', banned: [] },
+        { difficulty: 'easy', timerSec: 90, pair, back: 'ikut', find: 'boleh', banned: [] },
+        { difficulty: 'hard', timerSec: null, pair: null, back: 'ikut', find: 'boleh', banned: [] },
+        { difficulty: 'hard', timerSec: null, pair: null, back: 'ikut', find: 'boleh', banned: [] },
       ],
     } as SessionSettings;
     expect(effectiveRoundConfig(s, 1)).toEqual({
@@ -46,6 +54,7 @@ describe('defaults', () => {
       timerSec: 90,
       pair: null,
       backAllowed: true,
+      findAllowed: true,
       banned: [],
     });
     expect(effectiveRoundConfig({ ...s, perRound: true }, 0)).toEqual({
@@ -53,6 +62,7 @@ describe('defaults', () => {
       timerSec: 90,
       pair,
       backAllowed: true,
+      findAllowed: true,
       banned: [],
     });
     expect(effectiveRoundConfig({ ...s, perRound: true }, 1)).toEqual({
@@ -60,6 +70,7 @@ describe('defaults', () => {
       timerSec: 240,
       pair: null,
       backAllowed: true,
+      findAllowed: true,
       banned: [],
     });
     expect(effectiveRoundConfig({ ...s, perRound: true, mode: 'estafet' }, 1).timerSec).toBe(360);

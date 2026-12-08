@@ -4,7 +4,7 @@ import { FinalResult } from '../screens/FinalResult';
 import { ArticleColumn, EndRoundButton, NavProblem, useRelayNavigation } from '../screens/Playing';
 import { RoundResult } from '../screens/RoundResult';
 import { ClockIcon } from '../components/icons';
-import { BannedLine } from '../components/reader';
+import { BannedLine, FindLine } from '../components/reader';
 import { Wordmark } from '../components/Logo';
 import { LAST_SECONDS_MS, formatClock, useRemainingMs } from '../state/clock';
 import { useSession } from '../state/store';
@@ -84,6 +84,13 @@ function PresenterIntro({ view, round }: { view: ClientView; round: RoundView })
             </span>
           </p>
         )}
+        {!round.findAllowed && (
+          <p className="p-route-row p-banned p-find">
+            <span className="banned-titles" data-testid="presenter-find">
+              {t.play.findForbidden}
+            </span>
+          </p>
+        )}
         {lastRound && view.settings.roundCount > 1 && view.settings.mode === 'balapan' && (
           <p className="p-hint">{t.intro.doublePoints}</p>
         )}
@@ -130,6 +137,7 @@ function PresenterPlaying({ view, round }: { view: ClientView; round: RoundView 
             {t.presenter.from} {round.pair.start}
           </p>
           <BannedLine banned={round.banned} className="p-from p-banned-line" />
+          <FindLine allowed={round.findAllowed} className="p-from p-banned-line" />
         </div>
         {round.endsAt !== null && <PresenterTimer endsAt={round.endsAt} />}
       </div>
@@ -186,6 +194,7 @@ function PresenterTeamRelayRound({
             {t.presenter.from} {round.pair.start}
           </p>
           <BannedLine banned={round.banned} className="p-from p-banned-line" />
+          <FindLine allowed={round.findAllowed} className="p-from p-banned-line" />
         </div>
         {round.endsAt !== null && <PresenterTimer endsAt={round.endsAt} />}
       </div>
@@ -234,6 +243,7 @@ function PresenterRelay({
             </span>
           </p>
           <BannedLine banned={round.banned} className="p-from p-banned-line" />
+          <FindLine allowed={round.findAllowed} className="p-from p-banned-line" />
         </div>
         <div className="p-relay-stats">
           {round.endsAt !== null && <PresenterTimer endsAt={round.endsAt} />}

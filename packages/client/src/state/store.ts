@@ -50,12 +50,13 @@ export type SessionStore = {
   joinRoom(code: string, name: string): Promise<void>;
   /**
    * Sends a room message; a failure shows a notice, worded by `explain` when given, unless
-   * `quiet`, when the caller explains it. A room that is gone sends the player home either way.
+   * `quiet`, when the caller explains it. `explain` answers null for a failure that needs no
+   * words. A room that is gone sends the player home either way.
    */
   send(
     name: ClientMessageName,
     payload: unknown,
-    opts?: { quiet?: boolean; explain?: (reason: FailureReason) => string },
+    opts?: { quiet?: boolean; explain?: (reason: FailureReason) => string | null },
   ): Promise<ClientAck>;
   /**
    * Asks for one player's journey through the round whose result is showing; null when it

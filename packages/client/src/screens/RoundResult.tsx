@@ -10,9 +10,10 @@ import { ScreenList, ScreenToggle, canSetScreen } from '../components/ScreenTogg
 import { TEAMS, TeamHead, TeamMarker } from '../components/Team';
 import { WatchToggle, canSetWatching } from '../components/WatchToggle';
 import { useScrollClearance } from '../components/scroll-clearance';
-import { formatClock } from '../state/clock';
+import { formatClock, useRemainingMs } from '../state/clock';
+import type { FailureReason } from '../state/connection';
 import { useSession } from '../state/store';
-import { t } from '../text/id';
+import { noticeText, t } from '../text/id';
 import { StandingsTable, TeamScore } from './FinalResult';
 import { SettingsPanel } from './lobby/SettingsPanel';
 import { TeamColumns, useSetTeam } from './lobby/TeamColumns';
@@ -443,6 +444,60 @@ function FinishSession() {
   );
 }
 
+/** How long until the session moves on by itself, said for what comes next. */
+function AdvanceCountdown({ at, last }: { at: number; last: boolean }) {
+  const clock = formatClock(useRemainingMs(at));
+  return (
+    <p className="auto-advance-line" role="timer" data-testid="auto-countdown">
+      {last ? t.result.autoFinal(clock) : t.result.autoNext(clock)}
+    </p>
+  );
+}
+
+/**
+ * "Lanjut otomatis" at a round's result: the countdown everyone sees, or that it is paused. The
+ * host can pause it and start it afresh, and reads why an automatic start was refused.
+ */
+function AutoAdvance({ view }: { view: ClientView }) {
+  const send = useSession((s) => s.send);
+  const advance = view.advance;
+  if (advance === null) return null;
+  const paused = advance.at === null;
+  return (
+    <div className="auto-advance" data-testid="auto-advance">
+      {advance.at === null ? (
+        <p className="auto-advance-line" data-testid="auto-paused">
+          {t.result.autoPaused}
+        </p>
+      ) : (
+        <AdvanceCountdown at={advance.at} last={view.outcomes.length >= view.settings.roundCount} />
+      )}
+      {view.you.isHost && (
+        <button
+          type="button"
+          className="btn btn-secondary btn-small"
+          onClick={() => void send('host:advance', { paused: !paused })}
+        >
+          {paused ? t.result.autoResume : t.result.autoPause}
+        </button>
+      )}
+      {view.you.isHost && advance.refused !== null && (
+        <p role="alert" className="notice auto-advance-refused" data-testid="auto-refused">
+          {t.lobby.blocked[advance.refused] ?? noticeText(advance.refused)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Why "Ronde berikutnya" was refused. Pressed just as the countdown of "Lanjut otomatis" ran
+ * out, the session has already moved on: that is what the host wanted, so nothing is said.
+ */
+function nextNoticeText(reason: FailureReason): string | null {
+  return reason === 'wrong-phase' ? null : noticeText(reason);
+}
+
 function HostActions({ view }: { view: ClientView }) {
   const send = useSession((s) => s.send);
   if (!view.you.isHost) return <p className="wait-note">{t.result.waitForHost}</p>;
@@ -455,7 +510,7 @@ function HostActions({ view }: { view: ClientView }) {
         className="btn btn-primary sm:min-w-40"
         disabled={blocked !== null}
         aria-describedby={blocked !== null ? 'next-blocked' : undefined}
-        onClick={() => void send('host:next', {})}
+        onClick={() => void send('host:next', {}, { explain: nextNoticeText })}
       >
         {last ? t.result.toFinal : t.result.next}
       </button>
@@ -578,6 +633,7 @@ export function RoundResult({ view }: { view: ClientView }) {
           <p className="text-muted">{endedBy}</p>
         </div>
         {presenting && <HostActions view={view} />}
+        <AutoAdvance view={view} />
       </div>
       <div className="panel panel-tail result-pair">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-2">

@@ -3,6 +3,7 @@ import type { Server, Socket } from 'socket.io';
 import type { z } from 'zod';
 import {
   WATCH_SCROLL,
+  advanceDue,
   applyMove,
   canSeeArticleOf,
   clientMessages,
@@ -13,7 +14,10 @@ import {
   isEndpoint,
   isRacing,
   moveIsCurrent,
+  pauseAdvance,
   playAgain,
+  refuseAdvance,
+  restartAdvance,
   scrollSchema,
   selectView,
   setConnected,
@@ -94,8 +98,16 @@ type RoomMessage = Exclude<
   'room:create' | 'room:join' | 'room:resume' | 'replay:journey' | 'watch:follow'
 >;
 type Binding = { code: string; playerId: PlayerId };
-/** What a room message came to: the engine's answer, or a refusal only the server can give. */
-type RoomResult = EngineResult | { ok: false; reason: AckReason };
+/**
+ * What the host does to arrange the next round. At a round's result each of them starts the
+ * countdown of "Lanjut otomatis" afresh, so the round does not start while the host is at it.
+ */
+const ARRANGING: readonly RoomMessage[] = [
+  'host:settings',
+  'host:presenter',
+  'team:set',
+  'player:watch',
+];
 
 export type TransportDeps = {
   rooms: RoomStore;
@@ -114,6 +126,11 @@ export type TransportDeps = {
 export type Transport = {
   /** Sends the rooms a tick changed and every view a burst or a slow reader left owed. */
   flush(changed: Iterable<string>, failed: (code: string, error: unknown) => void): void;
+  /**
+   * Moves on every room whose "Lanjut otomatis" countdown has run out, as the host's "Ronde
+   * berikutnya" would, and returns the rooms it changed for `flush` to send.
+   */
+  advance(failed: (code: string, error: unknown) => void): string[];
   closeRoom(code: string): void;
 };
 
@@ -291,7 +308,7 @@ export function attachTransport(
     name: RoomMessage,
     data: unknown,
     state: SessionState,
-  ): RoomResult {
+  ): EngineResult {
     const actor = binding.playerId;
     switch (name) {
       case 'player:watch':
@@ -323,6 +340,8 @@ export function attachTransport(
         return finishSession(state, actor);
       case 'host:again':
         return playAgain(state, actor);
+      case 'host:advance':
+        return pauseAdvance(state, actor, (data as Data<'host:advance'>).paused, now());
       case 'move':
         return applyMove(state, actor, engineMove(data as Data<'move'>), now());
       case 'hint:request':
@@ -340,7 +359,7 @@ export function attachTransport(
     state: SessionState,
     actorId: PlayerId,
     settings: Data<'host:settings'>['settings'],
-  ): RoomResult {
+  ): EngineResult {
     const result = updateSettings(state, actorId, settings, rng, (id) => themes.get(id));
     const kept = settings.theme !== null && settings.theme === state.settings.theme;
     return !result.ok &&
@@ -351,7 +370,11 @@ export function attachTransport(
       : result;
   }
 
-  function startNextRound(state: SessionState, actorId: PlayerId): RoomResult {
+  /**
+   * "Ronde berikutnya", the one way a session moves on from the lobby or a round's result: the
+   * host's button and the automatic advance both come through here.
+   */
+  function startNextRound(state: SessionState, actorId: PlayerId): EngineResult {
     if (actorId !== state.hostId) return { ok: false, reason: 'not-host' };
     if (state.phase === 'round-result' && state.history.length >= state.settings.roundCount)
       return finishSession(state, actorId);
@@ -434,6 +457,26 @@ export function attachTransport(
       log.moved(binding.playerId, atMs, (data as Data<'move'>).via === 'back');
   }
 
+  /**
+   * Runs a room message against the room as it is and keeps what it came to: the state, the
+   * journey log and the history. Sending the views is left to the caller.
+   */
+  function applyInRoom(
+    binding: Binding,
+    name: RoomMessage,
+    data: unknown,
+    state: SessionState,
+  ): EngineResult {
+    const result = runInRoom(binding, name, data, state);
+    if (!result.ok) return result;
+    const arranged = ARRANGING.includes(name) && binding.playerId === result.state.hostId;
+    const next = arranged ? restartAdvance(result.state, now()) : result.state;
+    rooms.update(binding.code, () => next);
+    logJourney(binding, name, data, state, next);
+    recordHistory(binding.code);
+    return { ok: true, state: next };
+  }
+
   function handleRoomMessage(socket: GameSocket, name: RoomMessage, data: unknown): Ack {
     const room = roomOf(socket);
     if (!room.ok) return room;
@@ -444,15 +487,35 @@ export function attachTransport(
       if (!moveIsCurrent(state, binding.playerId, round, step))
         return { ok: false, reason: 'stale-move' };
     }
-    const result = runInRoom(binding, name, data, state);
+    const result = applyInRoom(binding, name, data, state);
     if (!result.ok) return { ok: false, reason: result.reason };
-    rooms.update(binding.code, () => result.state);
-    logJourney(binding, name, data, state, result.state);
-    recordHistory(binding.code);
     // A new phase is news for the whole room at once; anything else can wait for the room's gap.
     if (result.state.phase !== state.phase) broadcast(binding.code);
     else broadcastSoon(binding.code, socket);
     return { ok: true };
+  }
+
+  /**
+   * The automatic advance: for each room whose countdown has run out, the host's `host:next`,
+   * sent by nobody. It runs whether or not the host is connected. A start that is refused, or
+   * that fails, stops the countdown with the reason, so it is not tried again tick after tick.
+   */
+  function advance(failed: (code: string, error: unknown) => void): string[] {
+    const moved: string[] = [];
+    for (const code of rooms.codes()) {
+      const state = rooms.get(code);
+      if (state === undefined || !advanceDue(state, now())) continue;
+      moved.push(code);
+      try {
+        const host = { code, playerId: state.hostId };
+        const result = applyInRoom(host, 'host:next', {}, state);
+        if (!result.ok) rooms.update(code, (s) => refuseAdvance(s, result.reason));
+      } catch (error) {
+        rooms.update(code, (s) => refuseAdvance(s, null));
+        failed(code, error);
+      }
+    }
+    return moved;
   }
 
   /**
@@ -637,5 +700,5 @@ export function attachTransport(
     socket.on('disconnect', () => guarded('disconnect', () => detach(socket)));
   });
 
-  return { flush, closeRoom };
+  return { flush, advance, closeRoom };
 }

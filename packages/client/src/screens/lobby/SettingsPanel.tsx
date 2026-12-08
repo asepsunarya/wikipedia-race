@@ -95,6 +95,8 @@ type ThemeChooserProps = {
   knownUserThemes: UserThemeSummary[];
   onChange: (theme: string | null) => void;
   onUseUserTheme: (theme: UserThemeSummary) => void;
+  /** The dialog opens: an edit the server does not see until a theme is chosen. */
+  onOpen: () => void;
 };
 
 /** The chosen theme as its card shows it: its tile and a line about what it holds. */
@@ -135,6 +137,7 @@ function ThemeChooser({
   knownUserThemes,
   onChange,
   onUseUserTheme,
+  onOpen,
 }: ThemeChooserProps) {
   const [choosing, setChoosing] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -176,7 +179,10 @@ function ThemeChooser({
           ref={trigger}
           className="btn btn-secondary btn-small"
           aria-haspopup="dialog"
-          onClick={() => setChoosing(true)}
+          onClick={() => {
+            onOpen();
+            setChoosing(true);
+          }}
         >
           {t.settings.themeChange}
         </button>
@@ -306,6 +312,16 @@ function SettingsForm({ view }: { view: ClientView }) {
     setNotice(settingsNoticeText(ack.reason, seatedRef.current));
   }
 
+  /**
+   * A picker or the theme dialog opens at a round's result while "Lanjut otomatis" counts down.
+   * The server cannot see a dialog, so the countdown is paused as "Jeda" would: no round starts
+   * while the host is still choosing, and the host resumes it when done.
+   */
+  function holdAdvance(): void {
+    if (view.advance != null && view.advance.at !== null)
+      void send('host:advance', { paused: true }, { quiet: true });
+  }
+
   const settings = draft === null ? view.settings : previewView(draft, [...themes, ...picked]);
   // A room past 20 has no relay to offer; a line under the modes says why.
   const crowded = !capacityAllowed({ mode: 'estafet', teamPlay: 'serentak' }, settings.capacity);
@@ -377,6 +393,7 @@ function SettingsForm({ view }: { view: ClientView }) {
           userThemes={userThemes}
           signedIn={signedIn}
           knownUserThemes={picked}
+          onOpen={holdAdvance}
           onChange={(theme) => void change((s) => ({ ...s, theme }))}
           onUseUserTheme={(theme) => {
             setPicked((before) => [...before.filter((other) => other.id !== theme.id), theme]);
@@ -479,6 +496,19 @@ function SettingsForm({ view }: { view: ClientView }) {
             <p className="hint mt-1">{t.settings.hintsHint[settings.hints ? 'on' : 'off']}</p>
           </div>
         )}
+        <div data-testid="auto-advance-setting">
+          <Segmented
+            legend={t.settings.autoAdvance}
+            name={`${id}-auto-advance`}
+            value={settings.autoAdvance ? 'on' : 'off'}
+            options={[
+              { value: 'off', label: t.settings.autoAdvanceOff },
+              { value: 'on', label: t.settings.autoAdvanceOn },
+            ]}
+            onChange={(value) => void change((s) => ({ ...s, autoAdvance: value === 'on' }))}
+          />
+          <p className="hint mt-1">{t.settings.autoAdvanceHint}</p>
+        </div>
       </div>
       <div className="mt-6">
         <RoundTable
@@ -488,6 +518,7 @@ function SettingsForm({ view }: { view: ClientView }) {
           onRound={(index, patch: Partial<RoundConfig>) =>
             void change((s) => withRound(s, index, patch, played))
           }
+          onPicker={holdAdvance}
         />
       </div>
     </section>

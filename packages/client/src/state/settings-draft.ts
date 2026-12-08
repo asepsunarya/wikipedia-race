@@ -38,11 +38,13 @@ export function toSettings(view: SettingsView): SessionSettings {
     theme: view.theme?.id ?? null,
     hints: view.hints,
     capacity: view.capacity,
+    autoAdvance: view.autoAdvance,
     rounds: view.rounds.map((round) => ({
       difficulty: round.difficulty,
       timerSec: round.timerSec,
       pair: round.pair,
       back: round.back,
+      find: round.find,
       banned: round.banned,
     })),
   };
@@ -66,6 +68,7 @@ export function previewView(
     theme: s.theme === null ? null : { id: s.theme, name: theme?.name ?? s.theme },
     hints: s.hints,
     capacity: s.capacity,
+    autoAdvance: s.autoAdvance,
     rounds: s.rounds.map((round) => ({
       difficulty: round.difficulty,
       timerSec: round.timerSec,
@@ -74,6 +77,7 @@ export function previewView(
       pair: round.pair,
       back: round.back,
       backAllowed: backAllowedBy(round),
+      find: round.find,
       bannedCount: round.banned.length,
       banned: round.banned,
     })),
@@ -90,6 +94,7 @@ export function sameSettings(a: SessionSettings, b: SessionSettings): boolean {
     a.theme === b.theme &&
     a.hints === b.hints &&
     a.capacity === b.capacity &&
+    a.autoAdvance === b.autoAdvance &&
     a.rounds.length === b.rounds.length &&
     a.rounds.every((round, i) => {
       const other = b.rounds[i]!;
@@ -99,6 +104,7 @@ export function sameSettings(a: SessionSettings, b: SessionSettings): boolean {
         round.pair?.start === other.pair?.start &&
         round.pair?.target === other.pair?.target &&
         round.back === other.back &&
+        round.find === other.find &&
         round.banned.length === other.banned.length &&
         round.banned.every((title, at) => title === other.banned[at])
       );
@@ -146,7 +152,12 @@ export function withPerRound(
 ): SessionSettings {
   const source = s.rounds[perRound ? 0 : firstEditable];
   if (source === undefined) return { ...s, perRound };
-  const shared = { difficulty: source.difficulty, timerSec: source.timerSec, back: source.back };
+  const shared = {
+    difficulty: source.difficulty,
+    timerSec: source.timerSec,
+    back: source.back,
+    find: source.find,
+  };
   const bansFor = (round: RoundConfig): string[] =>
     perRound && round.pair !== null ? effectiveBans(source.banned, round.pair) : source.banned;
   return {

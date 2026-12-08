@@ -278,7 +278,14 @@ describe('Estafet', () => {
         mode: 'estafet',
         roundCount: 1,
         rounds: [
-          { difficulty: 'professional', timerSec: null, pair: null, back: 'ikut', banned: [] },
+          {
+            difficulty: 'professional',
+            timerSec: null,
+            pair: null,
+            back: 'ikut',
+            find: 'boleh',
+            banned: [],
+          },
         ],
       },
     });

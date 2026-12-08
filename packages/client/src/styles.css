@@ -3197,6 +3197,24 @@
     background: var(--color-paper);
   }
 
+  /* "Lanjut otomatis" under the heading: the countdown, and the host's pause beside it. */
+  .auto-advance {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+  }
+
+  .auto-advance-line {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .auto-advance-refused {
+    flex-basis: 100%;
+  }
+
   .verdict-line {
     display: flex;
     flex-wrap: wrap;
@@ -3566,6 +3584,15 @@
 
   .p-banned {
     border-top: 3px dotted var(--color-line);
+  }
+
+  .p-find > * {
+    grid-column: 1 / -1;
+  }
+
+  .presenter .auto-advance-line {
+    font-size: var(--p-name);
+    line-height: 1.3;
   }
 
   .p-list-head,

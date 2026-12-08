@@ -130,7 +130,14 @@ describe('round lifecycle', () => {
     const pro = playing(['A', 'B'], {
       settings: {
         rounds: [
-          { difficulty: 'professional', timerSec: null, pair: null, back: 'ikut', banned: [] },
+          {
+            difficulty: 'professional',
+            timerSec: null,
+            pair: null,
+            back: 'ikut',
+            find: 'boleh',
+            banned: [],
+          },
         ],
         roundCount: 1,
       },

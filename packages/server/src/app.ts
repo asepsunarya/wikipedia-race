@@ -156,7 +156,9 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     tick: () => {
       const failed = (code: string, error: unknown): void =>
         fastify.log.error({ err: error, code }, 'tick.failed');
-      transport.flush(rooms.tickAll(failed), failed);
+      const ticked = rooms.tickAll(failed);
+      // A round that ended in this tick starts its countdown; one that has run out moves on.
+      transport.flush([...ticked, ...transport.advance(failed)], failed);
     },
     sweep: () => {
       for (const code of rooms.sweep()) transport.closeRoom(code);

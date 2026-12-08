@@ -11,6 +11,7 @@ import { PresenterScreen } from './presenter/PresenterScreen';
 import { Backdrop } from './components/Backdrop';
 import type { BackdropKind } from './components/Backdrop';
 import { Wordmark } from './components/Logo';
+import { useFindBlock } from './components/find-block';
 import { useSession } from './state/store';
 import { t } from './text/id';
 
@@ -95,6 +96,8 @@ export function App() {
   const inRoom = status === 'in-room' && view !== null;
   const presenting = inRoom && view.you.role === 'presenter';
   const phase = inRoom ? view.phase : null;
+  // Every screen of a round that forbids finding in the page, while that round is played.
+  useFindBlock(inRoom && view.phase === 'playing' && view.round?.findAllowed === false);
   // Every screen opens at its top, not where the one before it was scrolled to.
   useEffect(() => {
     window.scrollTo({ top: 0 });

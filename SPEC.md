@@ -604,10 +604,12 @@ ronde yang belum dimainkan).
 | Timer ronde (per ronde) | 1:00 sampai 10:00, kelipatan 0:30 | Mengikuti kesulitan |
 | Artikel (per ronde) | Acak dari daftar kesulitan (atau dari tema, bila tema dipilih), atau pilihan host | Acak |
 | Tombol Kembali (per ronde) | Ikut kesulitan, Boleh, Tidak | Ikut kesulitan |
+| Cari di halaman (per ronde) | Boleh, Tidak | Boleh |
 | Artikel terlarang (per ronde) | 0 sampai 3 judul artikel | Tidak ada |
 | Cara main tim (Tim Lawan Tim) | Serentak, Estafet | Serentak |
 | Waktu per giliran (Estafet, dan Tim Lawan Tim dengan cara main Estafet) | 10, 15, 20, atau 30 detik | 20 detik |
 | Petunjuk (Balapan) | Boleh, Tidak | Boleh |
+| Lanjut otomatis (satu untuk seluruh sesi) | Mati, Nyala | Mati |
 
 Timer bawaan:
 
@@ -662,6 +664,33 @@ kesulitan" dan tanpa artikel terlarang.
   jadi tautan yang mengalihkan ke artikel terlarang tetap dihentikan server
   walau teks tautannya berbeda. Pemain membaca "Artikel itu dilarang di ronde
   ini.", tetap di artikel semula, dan langkahnya tidak dihitung.
+
+**Cari di halaman** juga bagian pengaturan per ronde, di sebelah Tombol
+Kembali di formulir "Sama untuk semua ronde" maupun di tabel "Atur per ronde",
+dan berlaku di keempat mode. Pengaturan yang dikirim tanpa nilai ini dianggap
+"Boleh".
+
+- **Yang dilakukan.** Di ronde dengan "Tidak", selama ronde itu dimainkan,
+  layar di ruang itu (pemain, penonton, layar presenter) menahan pintasan cari
+  bawaan browser: Ctrl+F dan Cmd+F, F3 dan Shift+F3, Ctrl+G, Cmd+G, dan
+  Cmd+Shift+G, serta cari cepat "/" dan "'" (Firefox) bila fokus tidak sedang
+  di kolom isian. Pemain membaca "Mencari di halaman dilarang di ronde ini.",
+  paling sering sekali tiap 2 detik; pemberitahuan itu hilang sendiri setelah
+  beberapa detik.
+- **Kapan tidak.** Pintasan tidak pernah ditahan di luar fase bermain (lobi,
+  pembukaan, hasil ronde, hasil akhir, beranda) atau di ronde yang
+  membolehkannya, dan "/" serta "'" selalu bisa diketik di kolom isian.
+  Pendengar tombol hanya terpasang selama ronde seperti itu dimainkan.
+- **Ini aturan main, bukan pengaman.** Menu cari bawaan browser dan "Cari di
+  halaman" di ponsel tidak bisa dikunci dari sebuah halaman web, jadi pemain
+  yang berniat tetap bisa mencari. Server tidak memeriksa, tidak mencatat, dan
+  tidak melaporkan apa pun soal ini. Di bawah pilihan "Tidak" tertulis:
+  "Pintasan Ctrl+F / Cmd+F dimatikan. Menu cari bawaan browser tidak bisa
+  dikunci."
+- **Yang terlihat.** Ronde yang melarang diberi tanda "Cari: tidak" di tabel
+  per ronde dan di ringkasan tamu. Di layar pembukaan dan selama bermain, di
+  dekat tujuan, semua orang membaca "Cari di halaman dilarang" (di layar
+  presenter minimal 28 px).
 
 Mode dan cara main tim hanya bisa diganti di lobi sebelum ronde pertama atau
 setelah sesi selesai. Cara main tim hanya berlaku di Tim Lawan Tim; di mode
@@ -881,6 +910,56 @@ lobi → pembukaan ronde → bermain → hasil ronde → (ronde berikutnya) → 
   dengan skor yang sudah terkumpul.
 - **Hasil akhir:** pemenang atau skor tim. "Main lagi" membawa semua pemain ke
   lobi dengan pengaturan yang sama dan skor kosong.
+
+#### Lanjut otomatis
+
+Pengaturan sesi **Lanjut otomatis** (Mati atau Nyala, bawaan Mati) membuat
+hasil ronde berjalan sendiri tanpa host menekan apa pun: "Ronde berikutnya
+mulai sendiri 20 detik setelah hasil tampil." Bisa diubah di lobi dan di antara
+ronde. Pengaturan yang dikirim tanpa nilai ini dianggap Mati.
+
+- **Hitung mundur.** Saat hasil ronde tampil dan pengaturan ini Nyala, server
+  mencatat kapan sesi akan lanjut (20 detik kemudian). Semua orang melihatnya
+  di kepala layar hasil, di ponsel dan di layar presenter (minimal 28 px):
+  "Ronde berikutnya dalam 0:17", atau "Hasil akhir dalam 0:17" setelah ronde
+  terakhir.
+- **Saat waktunya habis** server melakukan persis yang dilakukan tombol host:
+  ronde berikutnya bila masih ada (pasangan diundi dengan cara yang sama),
+  kalau tidak hasil akhir. Tombol dan hitung mundur melewati satu jalur yang
+  sama di server, jadi riwayat, skor, dan semua yang lain sama dengan lanjut
+  manual, dan ronde tidak pernah dimulai dua kali: yang datang kedua mendapati
+  sesi sudah pindah fase. Pergantian fase ini langsung disiarkan ke semua
+  anggota, juga di ruang besar.
+- **Kendali host.** "Ronde berikutnya", "Lihat hasil akhir", dan "Akhiri sesi"
+  tetap bekerja seketika. **Jeda** menghentikan hitung mundur; layar menulis
+  "Lanjut otomatis dijeda" dan host mendapat **Lanjutkan hitung mundur**, yang
+  memulai lagi 20 detik penuh. Hanya host yang bisa menjeda dan melanjutkan
+  (`not-host` untuk yang lain).
+- **Host sedang mengatur.** Tiap perubahan host di hasil ronde memulai lagi 20
+  detik penuh: mengubah pengaturan, memindahkan pemain antar-tim, menandai
+  pemain menonton, dan menjadikan atau mengembalikan layar presenter. Pemilih
+  artikel, pemilih artikel terlarang, dan dialog tema baru terlihat server
+  setelah dipakai, jadi membuka salah satunya menjeda hitung mundur seperti
+  menekan Jeda; host menekan "Lanjutkan hitung mundur" bila sudah selesai.
+  Hitung mundur yang sedang dijeda tetap dijeda apa pun yang diubah host.
+- **Menyalakan dan mematikan di hasil ronde.** Dinyalakan saat hasil ronde
+  tampil, hitung mundur mulai saat itu; dimatikan, hitung mundur hilang.
+- **Bila mulai otomatis ditolak.** Semua yang bisa menolak tombol juga bisa
+  menolak mulai otomatis: belum ada pemain yang ikut main, satu tim kosong,
+  tema sesi sudah tidak tersedia. Hitung mundur lalu berhenti (dijeda), host
+  membaca alasannya dengan kata-kata yang sama dengan tombol, dan server tidak
+  mencoba lagi sendiri; host membereskannya lalu menekan "Ronde berikutnya"
+  atau "Lanjutkan hitung mundur".
+- **Host terputus.** Hitung mundur tetap berjalan dan sesi tetap lanjut; itu
+  gunanya. Host yang terputus tidak ikut ronde berikutnya, seperti pemain lain
+  yang terputus.
+- **Yang tidak otomatis.** "Main lagi" di hasil akhir tidak pernah otomatis,
+  dan pembukaan ronde tidak berubah.
+- **Tayangan ulang tidak menahan.** "Tonton perjalanan" dan tayangan ulang
+  rute di layar presenter berjalan di layar itu saja dan tidak menahan hitung
+  mundur: ronde berikutnya bisa mulai saat tayangan masih berjalan. Host yang
+  ingin menonton sampai habis menekan Jeda dulu. Penahan lintas perangkat
+  tidak dibuat.
 
 ### Pemain, ruang, dan koneksi
 
@@ -1381,6 +1460,19 @@ pemain 2–8, `durationMinutes` 10, tag `wikipedia`, `multiplayer`, `online`,
     host di ponsel 390 px dan layar tamu 1280×720).
 17. **Kode QR** di lobi memuat tautan undangan ruang yang sama dengan tombol
     Salin tautan.
+17a. **Cari di halaman:** di ronde yang melarang, selama bermain, Ctrl+F,
+    Cmd+F, F3, Shift+F3, Ctrl+G, Cmd+G, Cmd+Shift+G, dan "/" serta "'" di luar
+    kolom isian ditahan dan pemberitahuannya tampil paling sering sekali tiap
+    2 detik; di ronde yang membolehkan dan di luar fase bermain tidak ada yang
+    ditahan dan tidak ada pendengar tombol yang terpasang (uji komponen, dan
+    satu alur dengan Control+F).
+17b. **Lanjut otomatis:** dengan pengaturan Nyala, sesi 2 ronde berjalan dari
+    Mulai sampai hasil akhir tanpa host menekan apa pun di hasil ronde; Jeda
+    menahannya; tombol yang ditekan pada tik yang sama dengan habisnya hitung
+    mundur tidak memulai ronde dua kali; mulai otomatis yang ditolak menjeda
+    dengan alasannya dan tidak diulang; host yang terputus tidak menahannya;
+    di ruang berisi lebih dari 20 anggota semua menerima pembukaan ronde
+    seketika (uji mesin, server dengan jam palsu, dan satu alur).
 18. `npm test`, `npm run test:e2e`, `npm run lint`, dan `npm run typecheck`
     semuanya lulus.
 

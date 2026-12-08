@@ -4,10 +4,12 @@ import { sessionResult } from './scoring.js';
 import { canSeeArticleOf, sharesArticleWith } from './visibility.js';
 import type { SessionResult } from './scoring.js';
 import type {
+  AdvanceState,
   ArticlePair,
   BackRule,
   Capacity,
   Difficulty,
+  FindRule,
   Mode,
   Phase,
   PlayerId,
@@ -41,6 +43,7 @@ export type RoundConfigView = {
   back: BackRule;
   /** What `back` comes to at this difficulty. */
   backAllowed: boolean;
+  find: FindRule;
   /** How many articles the round forbids; which ones is the host's to see until the round starts. */
   bannedCount: number;
   banned: string[];
@@ -58,6 +61,8 @@ export type SettingsView = {
   hints: boolean;
   /** How many players the room seats. */
   capacity: Capacity;
+  /** Whether a round's result moves on by itself. */
+  autoAdvance: boolean;
 };
 export type BoardRow = {
   playerId: PlayerId;
@@ -105,6 +110,8 @@ export type RoundView = {
   timerSec: number;
   pair: ArticlePair;
   backAllowed: boolean;
+  /** False when the round forbids the browser's find-in-page; the screens switch its shortcuts off. */
+  findAllowed: boolean;
   /** The articles nobody may open this round, the same list for every viewer. */
   banned: string[];
   /** Whether this round offers the hint: Balapan, with the host's setting on. */
@@ -135,6 +142,8 @@ export type ClientView = {
   /** Route titles only for the round on the result screen; see `outcomesView`. */
   outcomes: RoundOutcome[];
   session: SessionResult;
+  /** The countdown of "Lanjut otomatis" at a round's result, the same for every viewer. */
+  advance: AdvanceState | null;
 };
 
 const ROUND_PHASES: readonly Phase[] = ['intro', 'playing'];
@@ -224,6 +233,7 @@ export function selectView(state: SessionState, viewerId: PlayerId, now: number)
     round: round === null ? null : roundView(state, round, viewerId),
     outcomes: shared.outcomes,
     session: shared.session,
+    advance: state.phase === 'round-result' ? state.advance : null,
   };
 }
 
@@ -238,6 +248,7 @@ function settingsView(state: SessionState, isHost: boolean): SettingsView {
     pair: isHost ? config.pair : null,
     back: config.back,
     backAllowed: backAllowedBy(config),
+    find: config.find,
     bannedCount: config.banned.length,
     banned: isHost ? config.banned : [],
   });
@@ -251,6 +262,7 @@ function settingsView(state: SessionState, isHost: boolean): SettingsView {
     theme: theme === null ? null : { id: theme, name: state.themeName ?? theme },
     hints,
     capacity,
+    autoAdvance: state.settings.autoAdvance,
   };
 }
 
@@ -264,6 +276,7 @@ function roundView(state: SessionState, round: RoundState, viewerId: PlayerId): 
     timerSec: round.timerSec,
     pair: round.pair,
     backAllowed: round.backAllowed,
+    findAllowed: round.findAllowed,
     banned: round.banned,
     hints: hintsAllowed(state),
     introEndsAt: round.introEndsAt,

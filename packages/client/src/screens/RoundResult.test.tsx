@@ -1,12 +1,15 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { ReactNode } from 'react';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { SessionSettings, SessionState } from '@wiki-sprint/shared';
 import {
+  AUTO_ADVANCE_MS,
   INTRO_MS,
   defaultSettings,
   endRoundNow,
+  pauseAdvance,
+  refuseAdvance,
   selectView,
   setConnected,
   setPresenter,
@@ -27,6 +30,9 @@ import {
   teamHolder,
   teamRelayPlaying,
 } from '@wiki-sprint/shared/testkit';
+import { PresenterScreen } from '../presenter/PresenterScreen';
+import type { ClientAck } from '../state/connection';
+import { useSession } from '../state/store';
 import { t } from '../text/id';
 import { RoundResult } from './RoundResult';
 
@@ -261,6 +267,158 @@ describe('RoundResult', () => {
       expect(page.querySelector('[data-testid="team-arrival-b"]')?.textContent).toBe(
         t.result.notArrived,
       );
+    });
+  });
+
+  describe('the automatic advance', () => {
+    const SEEN_MS = 3_000;
+
+    /** Records what the screen sends; every message is answered with `ack`. */
+    function fakeServer(ack: ClientAck = { ok: true }) {
+      const sent: { name: string; payload: unknown }[] = [];
+      const original = useSession.getState().send;
+      useSession.setState({
+        send: (async (name: string, payload: unknown) => {
+          sent.push({ name, payload });
+          return ack;
+        }) as typeof original,
+      });
+      mounted.push(() => useSession.setState({ send: original, notice: null }));
+      return sent;
+    }
+
+    /** A round's result reached at NOW in a room of A (host) and B, three seconds ago. */
+    function result(settings: Partial<SessionSettings> = {}): SessionState {
+      vi.useFakeTimers({ now: 5_000_000, toFake: ['Date'] });
+      mounted.push(() => vi.useRealTimers());
+      useSession.setState({ clockOffsetMs: NOW + SEEN_MS - Date.now() });
+      mounted.push(() => useSession.setState({ clockOffsetMs: 0 }));
+      const state = playing(['A', 'B'], {
+        settings: { roundCount: 2, autoAdvance: true, ...settings },
+      });
+      return ok(endRoundNow(state, 'a', NOW)).state;
+    }
+
+    const page = (state: SessionState, viewer: string) =>
+      render(<RoundResult view={selectView(state, viewer, NOW + SEEN_MS)} />);
+    const strip = (container: HTMLElement) =>
+      container.querySelector<HTMLElement>('[data-testid="auto-advance"]');
+    const buttons = (container: HTMLElement) =>
+      [...container.querySelectorAll('button')].map((button) => button.textContent);
+    const press = (container: HTMLElement, label: string) =>
+      act(async () =>
+        [...container.querySelectorAll('button')].find((b) => b.textContent === label)!.click(),
+      );
+
+    it('counts down to the next round for the host, with Jeda beside the usual buttons', () => {
+      const container = page(result(), 'a');
+      expect(AUTO_ADVANCE_MS).toBe(20_000);
+      expect(container.querySelector('[data-testid="auto-countdown"]')?.textContent).toBe(
+        'Ronde berikutnya dalam 0:17',
+      );
+      expect(buttons(strip(container)!)).toEqual(['Jeda']);
+      expect(buttons(container)).toEqual(
+        expect.arrayContaining(['Ronde berikutnya', 'Akhiri sesi']),
+      );
+    });
+
+    it('counts down to the final result after the last round', () => {
+      const container = page(result({ roundCount: 1 }), 'a');
+      expect(container.querySelector('[data-testid="auto-countdown"]')?.textContent).toBe(
+        'Hasil akhir dalam 0:17',
+      );
+      expect(buttons(container)).toContain('Lihat hasil akhir');
+    });
+
+    it('shows a guest the countdown and no button for it', () => {
+      const container = page(result(), 'b');
+      expect(strip(container)!.textContent).toBe('Ronde berikutnya dalam 0:17');
+      expect(buttons(strip(container)!)).toEqual([]);
+      expect(buttons(container)).not.toContain('Jeda');
+      expect(container.textContent).toContain(t.result.waitForHost);
+    });
+
+    it('shows it on the big screen too, the host’s and a guest’s', () => {
+      const state = result();
+      const hostScreen = ok(setPresenter(state, 'a', true, seqRng())).state;
+      const big = render(<PresenterScreen view={selectView(hostScreen, 'a', NOW + SEEN_MS)} />);
+      expect(big.querySelector('[data-testid="auto-countdown"]')?.textContent).toBe(
+        'Ronde berikutnya dalam 0:17',
+      );
+      expect(buttons(strip(big)!)).toEqual(['Jeda']);
+      const guestScreen: SessionState = {
+        ...state,
+        players: state.players.map((p) => (p.id === 'b' ? { ...p, role: 'presenter' } : p)),
+      };
+      const other = render(<PresenterScreen view={selectView(guestScreen, 'b', NOW + SEEN_MS)} />);
+      expect(strip(other)!.textContent).toBe('Ronde berikutnya dalam 0:17');
+    });
+
+    it('pauses on Jeda', async () => {
+      const sent = fakeServer();
+      const container = page(result(), 'a');
+      await press(container, 'Jeda');
+      expect(sent).toEqual([{ name: 'host:advance', payload: { paused: true } }]);
+    });
+
+    it('says it is paused, and offers the host to start the countdown again', async () => {
+      const sent = fakeServer();
+      const paused = ok(pauseAdvance(result(), 'a', true, NOW)).state;
+      const container = page(paused, 'a');
+      expect(container.querySelector('[data-testid="auto-paused"]')?.textContent).toBe(
+        'Lanjut otomatis dijeda',
+      );
+      expect(container.querySelector('[data-testid="auto-countdown"]')).toBeNull();
+      expect(buttons(strip(container)!)).toEqual(['Lanjutkan hitung mundur']);
+      await press(container, 'Lanjutkan hitung mundur');
+      expect(sent).toEqual([{ name: 'host:advance', payload: { paused: false } }]);
+      const guest = page(paused, 'b');
+      expect(strip(guest)!.textContent).toBe('Lanjut otomatis dijeda');
+      expect(buttons(strip(guest)!)).toEqual([]);
+    });
+
+    it('tells the host why an automatic start was refused, in the words of the button', () => {
+      const refused = refuseAdvance(result(), 'no-players');
+      const container = page(refused, 'a');
+      expect(container.querySelector('[data-testid="auto-refused"]')?.textContent).toBe(
+        t.lobby.blocked['no-players'],
+      );
+      expect(strip(container)!.textContent).toContain('Lanjut otomatis dijeda');
+      expect(buttons(strip(container)!)).toEqual(['Lanjutkan hitung mundur']);
+      const gone = page(refuseAdvance(result(), 'theme-unavailable'), 'a');
+      expect(gone.querySelector('[data-testid="auto-refused"]')?.textContent).toBe(
+        t.settings.themeGone,
+      );
+      const guest = page(refused, 'b');
+      expect(guest.querySelector('[data-testid="auto-refused"]')).toBeNull();
+    });
+
+    it('shows nothing of it with the setting off', () => {
+      const container = page(result({ autoAdvance: false }), 'a');
+      expect(strip(container)).toBeNull();
+      expect(container.textContent).not.toContain('Jeda');
+    });
+
+    it('keeps Ronde berikutnya working at once', async () => {
+      const sent = fakeServer();
+      const container = page(result(), 'a');
+      await press(container, 'Ronde berikutnya');
+      expect(sent).toEqual([{ name: 'host:next', payload: {} }]);
+    });
+
+    it('says nothing when the button loses the race with the countdown', async () => {
+      const original = useSession.getState().send;
+      const asked: unknown[] = [];
+      useSession.setState({
+        send: (async (_name, _payload, opts) => {
+          asked.push(opts?.explain?.('wrong-phase'), opts?.explain?.('no-players'));
+          return { ok: false, reason: 'wrong-phase' };
+        }) as typeof original,
+      });
+      mounted.push(() => useSession.setState({ send: original }));
+      const container = page(result(), 'a');
+      await press(container, 'Ronde berikutnya');
+      expect(asked).toEqual([null, t.notice.generic]);
     });
   });
 });

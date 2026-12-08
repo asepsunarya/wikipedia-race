@@ -83,7 +83,9 @@ describe('session', () => {
     const next = {
       ...defaultSettings(),
       roundCount: 1,
-      rounds: [{ difficulty: 'easy', timerSec: 60, pair: null, back: 'ikut', banned: [] }],
+      rounds: [
+        { difficulty: 'easy', timerSec: 60, pair: null, back: 'ikut', find: 'boleh', banned: [] },
+      ],
     } as SessionSettings;
     expect(ok(updateSettings(s, 'a', next, seqRng())).state.settings).toEqual(next);
     expect(updateSettings(s, 'b', next, seqRng())).toEqual({ ok: false, reason: 'not-host' });
@@ -116,6 +118,7 @@ describe('session', () => {
       timerSec: null,
       pair: null,
       back: 'ikut' as const,
+      find: 'boleh' as const,
       banned: [],
     });
     const before = {

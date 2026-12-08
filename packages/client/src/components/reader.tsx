@@ -76,6 +76,16 @@ export function BannedLine({ banned, className }: { banned: string[]; className:
   );
 }
 
+/** Said near the target when the round forbids the browser's find-in-page; nothing otherwise. */
+export function FindLine({ allowed, className }: { allowed: boolean; className: string }) {
+  if (allowed) return null;
+  return (
+    <p className={className} data-testid="find-rule">
+      {t.play.findForbidden}
+    </p>
+  );
+}
+
 function Attribution() {
   return <p className="attribution">{t.attribution}</p>;
 }

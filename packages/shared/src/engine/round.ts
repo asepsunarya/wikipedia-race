@@ -1,5 +1,6 @@
 import { normalizeTitle, sameTitle } from '../titles/titles.js';
 import {
+  AUTO_ADVANCE_MS,
   GRACE_MS,
   INTRO_MS,
   effectiveBans,
@@ -98,6 +99,7 @@ export function startRound(
         timerSec: config.timerSec,
         pair,
         backAllowed: config.backAllowed,
+        findAllowed: config.findAllowed,
         banned: effectiveBans(config.banned, pair),
         introEndsAt: now + INTRO_MS,
         startedAt: null,
@@ -111,6 +113,7 @@ export function startRound(
         teamRelays: teamPlan.teamRelays,
       },
       usedPairs: state.usedPairs.includes(key) ? state.usedPairs : [...state.usedPairs, key],
+      advance: null,
     },
   };
 }
@@ -308,7 +311,12 @@ function finishRound(
     outcome.winner =
       round.teamRelays === null ? roundWinner(round, outcome.teams) : relayWinner(round.teamRelays);
   }
-  return { ...state, phase: 'round-result', history: [...state.history, outcome] };
+  return {
+    ...state,
+    phase: 'round-result',
+    history: [...state.history, outcome],
+    advance: state.settings.autoAdvance ? { at: now + AUTO_ADVANCE_MS, refused: null } : null,
+  };
 }
 
 export function endRoundNow(state: SessionState, actorId: PlayerId, now: number): EngineResult {
@@ -320,7 +328,51 @@ export function endRoundNow(state: SessionState, actorId: PlayerId, now: number)
 export function finishSession(state: SessionState, actorId: PlayerId): EngineResult {
   if (actorId !== state.hostId) return { ok: false, reason: 'not-host' };
   if (state.phase !== 'round-result') return { ok: false, reason: 'wrong-phase' };
-  return { ok: true, state: { ...state, phase: 'final' } };
+  return { ok: true, state: { ...state, phase: 'final', advance: null } };
+}
+
+/**
+ * Whether the countdown of "Lanjut otomatis" has run out. The engine cannot move on by itself,
+ * because the next round needs a pair only the server can draw: whoever ticks the room asks
+ * this and then does what the host's "Ronde berikutnya" does.
+ */
+export function advanceDue(state: SessionState, now: number): boolean {
+  const at = state.phase === 'round-result' ? (state.advance?.at ?? null) : null;
+  return state.settings.autoAdvance && at !== null && now >= at;
+}
+
+/**
+ * The countdown after the host arranged something at a round's result: it runs afresh, so no
+ * round starts under a host who is still changing settings, teams, watchers or screens. A paused
+ * countdown stays paused. Without "Lanjut otomatis", or outside a round's result, there is none.
+ */
+export function restartAdvance(state: SessionState, now: number): SessionState {
+  if (state.phase !== 'round-result' || !state.settings.autoAdvance)
+    return state.advance === null ? state : { ...state, advance: null };
+  if (state.advance !== null && state.advance.at === null) return state;
+  return { ...state, advance: { at: now + AUTO_ADVANCE_MS, refused: null } };
+}
+
+/** The host's "Jeda", and "Lanjutkan hitung mundur", which starts the full countdown again. */
+export function pauseAdvance(
+  state: SessionState,
+  actorId: PlayerId,
+  paused: boolean,
+  now: number,
+): EngineResult {
+  if (actorId !== state.hostId) return { ok: false, reason: 'not-host' };
+  if (state.phase !== 'round-result' || !state.settings.autoAdvance)
+    return { ok: false, reason: 'wrong-phase' };
+  const advance = { at: paused ? null : now + AUTO_ADVANCE_MS, refused: null };
+  return { ok: true, state: { ...state, advance } };
+}
+
+/**
+ * The automatic start was refused: the countdown stops, with the reason for the host to read,
+ * and is not tried again until the host resumes it. Null when nobody can say why.
+ */
+export function refuseAdvance(state: SessionState, reason: RejectReason | null): SessionState {
+  return state.advance === null ? state : { ...state, advance: { at: null, refused: reason } };
 }
 
 export function playAgain(state: SessionState, actorId: PlayerId): EngineResult {

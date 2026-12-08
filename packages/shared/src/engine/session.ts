@@ -36,6 +36,7 @@ export function createSession(
     history: [],
     relayOrder: [],
     usedPairs: [],
+    advance: null,
   };
 }
 
@@ -181,7 +182,9 @@ export function updateSettings(
     return { ok: false, reason: 'capacity-below-players' };
   if (!capacityAllowed(settings, settings.capacity))
     return { ok: false, reason: 'capacity-mode-limit' };
-  const themed = { ...state, themeName: theme?.name ?? null };
+  // Switched off, the countdown goes at once; switched on, `restartAdvance` starts it.
+  const advance = settings.autoAdvance ? state.advance : null;
+  const themed = { ...state, themeName: theme?.name ?? null, advance };
   return applySettings(themed, settings, rng);
 }
 

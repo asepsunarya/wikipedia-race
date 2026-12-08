@@ -178,6 +178,7 @@ describe('message schemas', () => {
   it('lists every client message', () => {
     expect(Object.keys(clientMessages).sort()).toEqual([
       'hint:request',
+      'host:advance',
       'host:again',
       'host:endRound',
       'host:finish',

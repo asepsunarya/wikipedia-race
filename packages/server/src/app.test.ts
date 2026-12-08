@@ -79,6 +79,7 @@ function settingsWith(timerSec: number | null, roundCount = 3): SessionSettings 
       timerSec,
       pair: null,
       back: 'ikut' as const,
+      find: 'boleh' as const,
       banned: [],
     })),
     turnSec: 20,
@@ -86,6 +87,7 @@ function settingsWith(timerSec: number | null, roundCount = 3): SessionSettings 
     theme: null,
     hints: true,
     capacity: 8,
+    autoAdvance: false,
   };
 }
 

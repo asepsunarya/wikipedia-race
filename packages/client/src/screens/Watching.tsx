@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { ClientView, PlayerId, RoundView } from '@wiki-sprint/shared';
 import { Avatar } from '../components/Avatar';
 import { SCREEN_ROWS } from '../components/Crowd';
-import { BannedLine } from '../components/reader';
+import { BannedLine, FindLine } from '../components/reader';
 import { useSession } from '../state/store';
 import { t } from '../text/id';
 import { WatchPane } from '../watch/WatchPane';
@@ -126,6 +126,7 @@ export function Watching({
           </ol>
           <p className="hint mt-3">{t.watch.readOnly}</p>
           <BannedLine banned={round.banned} className="banned-line mt-3" />
+          <FindLine allowed={round.findAllowed} className="banned-line mt-3" />
         </div>
         {children}
       </div>

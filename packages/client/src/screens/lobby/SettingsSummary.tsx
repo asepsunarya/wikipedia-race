@@ -42,6 +42,12 @@ export function SettingsSummary({ settings }: { settings: SettingsView }) {
             </dd>
           </div>
         )}
+        <div>
+          <dt className="label">{t.settings.autoAdvance}</dt>
+          <dd data-testid="summary-auto-advance">
+            {settings.autoAdvance ? t.settings.autoAdvanceOn : t.settings.autoAdvanceOff}
+          </dd>
+        </div>
         {settings.mode === 'tim-lawan-tim' && (
           <div>
             <dt className="label">{t.settings.teamPlay}</dt>

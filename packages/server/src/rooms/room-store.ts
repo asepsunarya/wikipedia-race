@@ -104,6 +104,10 @@ export class RoomStore {
     return this.rooms.get(code)?.state;
   }
 
+  codes(): string[] {
+    return [...this.rooms.keys()];
+  }
+
   journeys(code: string): JourneyLog | undefined {
     return this.rooms.get(code)?.journeys;
   }

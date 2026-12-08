@@ -69,6 +69,11 @@ export function Intro({ view, round }: { view: ClientView; round: RoundView }) {
             </span>
           </p>
         )}
+        {!round.findAllowed && (
+          <p className="intro-banned banned-titles" data-testid="intro-find">
+            {t.play.findForbidden}
+          </p>
+        )}
         <p className="intro-countdown" role="timer">
           <span className="label">{t.intro.startsIn}</span>
           <span className="num count-badge" data-testid="intro-countdown">

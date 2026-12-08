@@ -4,6 +4,7 @@ import { BANNED_MAX, defaultTimerSec } from '@wiki-sprint/shared';
 import type {
   BackRule,
   Difficulty,
+  FindRule,
   RoundConfig,
   RoundConfigView,
   SettingsView,
@@ -15,12 +16,14 @@ import { PairPicker } from './PairPicker';
 
 const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard', 'professional'];
 const BACK_RULES: BackRule[] = ['ikut', 'boleh', 'tidak'];
+const FIND_RULES: FindRule[] = ['boleh', 'tidak'];
 const TIMERS = timerOptions();
 
-/** What a round changes from the usual, in a few words: a Back rule of its own, and its bans. */
+/** What a round changes from the usual, in a few words: its own Back rule, no finding, its bans. */
 export function roundMarks(round: RoundConfigView): string[] {
   return [
     ...(round.back === 'ikut' ? [] : [t.settings.backTag(round.backAllowed)]),
+    ...(round.find === 'boleh' ? [] : [t.settings.findTag]),
     ...(round.bannedCount === 0 ? [] : [t.settings.bannedTag(round.bannedCount)]),
   ];
 }
@@ -69,13 +72,25 @@ type RowProps = {
   choosable: boolean;
   shared: boolean;
   onChange: (patch: Partial<RoundConfig>) => void;
+  /** A picker opens: an edit the server does not see until it is used. */
+  onPicker: () => void;
 };
 
-function RoundRow({ position, title, round, defaultTimer, choosable, shared, onChange }: RowProps) {
+function RoundRow({
+  position,
+  title,
+  round,
+  defaultTimer,
+  choosable,
+  shared,
+  onChange,
+  onPicker,
+}: RowProps) {
   const headingId = useId();
   const [picking, setPicking] = useState(false);
   const [banning, setBanning] = useState(false);
   const backHintId = useId();
+  const findHintId = useId();
   const full = round.banned.length >= BANNED_MAX;
   return (
     <li className="round-row" data-testid={`round-${position}`}>
@@ -129,10 +144,28 @@ function RoundRow({ position, title, round, defaultTimer, choosable, shared, onC
             </option>
           ))}
         </RowSelect>
+        <RowSelect
+          rowHeadingId={headingId}
+          label={t.settings.find}
+          value={round.find}
+          describedBy={round.find === 'tidak' ? findHintId : undefined}
+          onChange={(value) => onChange({ find: value as FindRule })}
+        >
+          {FIND_RULES.map((rule) => (
+            <option key={rule} value={rule}>
+              {t.settings.findOptions[rule]}
+            </option>
+          ))}
+        </RowSelect>
       </div>
       <p id={backHintId} className="hint" data-testid="back-hint">
         {t.settings.backHint(t.difficulties[round.difficulty], round.backAllowed)}
       </p>
+      {round.find === 'tidak' && (
+        <p id={findHintId} className="hint" data-testid="find-hint">
+          {t.settings.findHint}
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <p className="min-w-0 break-words">
           <span className="label mr-2">{t.settings.article}</span>
@@ -144,7 +177,10 @@ function RoundRow({ position, title, round, defaultTimer, choosable, shared, onC
               type="button"
               className="btn btn-secondary btn-small"
               aria-expanded={picking}
-              onClick={() => setPicking(true)}
+              onClick={() => {
+                onPicker();
+                setPicking(true);
+              }}
             >
               {t.settings.choosePair}
             </button>
@@ -186,7 +222,10 @@ function RoundRow({ position, title, round, defaultTimer, choosable, shared, onC
               type="button"
               className="btn btn-secondary btn-small"
               aria-expanded={banning}
-              onClick={() => setBanning(true)}
+              onClick={() => {
+                onPicker();
+                setBanning(true);
+              }}
             >
               {t.settings.bannedAdd}
             </button>
@@ -227,9 +266,10 @@ type TableProps = {
   /** Drawn on the room's shared screen: a host-made pair is not shown there. */
   shared: boolean;
   onRound: (index: number, patch: Partial<RoundConfig>) => void;
+  onPicker: () => void;
 };
 
-export function RoundTable({ settings, firstRound, shared, onRound }: TableProps) {
+export function RoundTable({ settings, firstRound, shared, onRound, onPicker }: TableProps) {
   const indexes = settings.perRound
     ? settings.rounds.map((_, index) => index).filter((index) => index >= firstRound)
     : [0];
@@ -248,6 +288,7 @@ export function RoundTable({ settings, firstRound, shared, onRound }: TableProps
             choosable={settings.perRound}
             shared={shared}
             onChange={(patch) => onRound(index, patch)}
+            onPicker={onPicker}
           />
         );
       })}
