@@ -4,7 +4,7 @@ import type { ClientView } from '@wiki-sprint/shared';
 import { ArticleView } from '../article/ArticleView';
 import type { LinkMark } from '../article/ArticleView';
 import type { BannedLinks } from '../article/prepare';
-import { fetchArticle, linkingTo } from '../article/api';
+import { fetchArticle, linkedFrom, linkingTo, linksAmong } from '../article/api';
 import { createArticleCache } from '../article/cache';
 import { createHintFinder } from '../article/hint';
 import type { NavError, NavState, Navigator } from '../article/navigator';
@@ -20,10 +20,16 @@ export const articles = createArticleCache((title) =>
 
 // Hints are looked up by the player's own browser, the way it loads the articles themselves.
 // The articles it opens to check a link go through the cache, so following the hint is quick.
+const asking = (signal: AbortSignal) => ({
+  apiContact: useSession.getState().apiContact,
+  random: Math.random,
+  signal,
+});
 export const hints = createHintFinder({
   load: (title) => articles.get(title),
-  linkingTo: (titles, target, signal) =>
-    linkingTo(titles, target, { apiContact: useSession.getState().apiContact, signal }),
+  linkingTo: (titles, target, signal) => linkingTo(titles, target, asking(signal)),
+  linkedFrom: (target, signal) => linkedFrom(target, asking(signal)),
+  linksAmong: (titles, targets, signal) => linksAmong(titles, targets, asking(signal)),
 });
 
 function errorText(error: NavError): string {

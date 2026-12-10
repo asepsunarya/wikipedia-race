@@ -237,7 +237,8 @@ sementara dan hasil akhir hanya menampilkan total.
   bertanya dengan menyebut harganya ("Petunjuk memotong 150 poin ronde ini.
   Pakai?", Ya atau Batal).
 - **Cara mencari**, di browser pemain, lewat API Wikipedia yang sama dengan
-  artikel (lihat ADR-0008), paling lama 3 detik:
+  artikel (lihat ADR-0008 dan ADR-0015), paling lama 8 detik untuk seluruh
+  pencarian:
   1. bila artikel yang dibuka menautkan langsung ke tujuan, petunjuknya
      tujuan itu sendiri;
   2. bila tidak, petunjuknya tautan paling awal di artikel yang artikelnya
@@ -248,10 +249,29 @@ sementara dan hasil akhir hanya menampilkan total.
      tujuan ada di antara tautan yang bisa diklik di sana. Paling banyak 3
      artikel calon dibuka; artikel itu masuk tembolok, jadi klik berikutnya
      langsung tampil;
-  3. bila tidak ada, jawabannya "belum ada petunjuk".
+  3. bila tidak ada, pencarian melihat satu langkah lebih jauh: sebuah tautan
+     di artikel yang artikelnya menautkan ke sebuah **artikel perantara**
+     yang menautkan ke tujuan. Artikel perantara diambil dari daftar artikel
+     yang menautkan ke tujuan menurut Wikipedia (paling banyak 50, yang paling
+     lama ada lebih dulu). Tautan calon dan artikel perantaranya dibuka dan
+     diperiksa seperti di butir 2: perantara harus bisa diklik di artikel
+     calon, dan tujuan harus bisa diklik di artikel perantara. Paling banyak
+     4 artikel dibuka di tahap ini. Di tahap ini calon yang perantaranya
+     paling jarang disebut tautan lain dicoba lebih dulu (perantara yang
+     disebut banyak tautan biasanya berasal dari kotak navigasi), lalu
+     menurut urutan di artikel. Petunjuknya tetap satu tautan di artikel yang
+     sedang dibuka; artikel perantaranya tidak disebut;
+  4. bila tidak ada, jawabannya "belum ada petunjuk".
+- Jadi petunjuk melihat paling jauh tiga langkah ke depan (tautan, artikel
+  perantara, tujuan). Pertanyaan ke Wikipedia dikirim beberapa sekaligus
+  (paling banyak 3 kelompok tautan bersamaan, dan artikel calon dibuka
+  bersamaan dengan perantaranya), tetapi jawabannya selalu dibaca menurut
+  urutan yang sama, jawaban mana pun yang tiba lebih dulu: hasilnya tidak
+  bergantung pada kecepatan jaringan.
 - Yang diperiksa hanya tautan yang memang bisa diklik di tampilan artikel
   (Aturan inti butir 2). Artikel yang baru saja ditinggalkan pemain tidak
-  dijadikan petunjuk, kecuali hanya itu yang memenuhi.
+  dijadikan petunjuk, kecuali hanya itu yang memenuhi. Artikel terlarang
+  tidak pernah dijadikan petunjuk, tautan calon, atau artikel perantara.
 - **Kapan jatah terpakai:** hanya saat sebuah tautan ditemukan dan server
   menerima `hint:request` (ronde dan langkah harus masih yang sekarang;
   yang basi ditolak seperti langkah basi). Server mencatat pemakaiannya dan
@@ -1173,7 +1193,12 @@ untuk tim lawan, dengan tanda sampai.
 - **Petunjuk:** dicari dengan `action=query&prop=links` yang dibatasi
   `pltitles=<tujuan>` untuk paling banyak 50 judul per permintaan, dengan
   `redirects=1`, header dan `origin=*` yang sama. Jawabannya: judul mana yang
-  menautkan ke tujuan.
+  menautkan ke tujuan. Untuk langkah yang lebih jauh: `prop=linkshere` pada
+  tujuan (`lhnamespace=0`, `lhshow=!redirect`, `lhlimit=max`) memberi artikel
+  perantara, lalu `prop=links` yang sama dengan `pltitles` berisi paling
+  banyak 50 artikel perantara menjawab judul mana menautkan ke perantara
+  mana; jawaban yang terpotong dibaca satu bagian lagi (`plcontinue`).
+  Pembatalan pencarian juga memutus jeda sebelum percobaan ulang.
 - **Tembolok:** artikel yang sudah dibuka disimpan selama sesi, supaya Kembali
   dan pemulihan setelah muat ulang terasa cepat.
 - **Atribusi:** tampilan artikel selalu memuat sumber dan lisensi (Wikipedia
@@ -1377,8 +1402,9 @@ pemain 2–8, `durationMinutes` 10, tag `wikipedia`, `multiplayer`, `online`,
     sudah lewat ditolak sebagai basi; bila host mematikannya, tombol tidak ada
     dan server menolak. Tautan yang ditunjuk selalu tautan yang bisa diklik:
     tujuan itu sendiri bila tertaut langsung, kalau tidak tautan paling awal
-    yang artikelnya menautkan ke tujuan. "Belum ada petunjuk", gagal, dan
-    kehabisan waktu (3 detik) tidak memakai jatah. Pemakaian tampil sebagai
+    yang artikelnya menautkan ke tujuan, kalau tidak sebuah tautan yang
+    artikelnya menautkan ke artikel yang menautkan ke tujuan. "Belum ada
+    petunjuk", gagal, dan kehabisan waktu (8 detik) tidak memakai jatah. Pemakaian tampil sebagai
     tanda "Petunjuk" di papan dan hasil ronde serta memotong 150 poin; judul
     tautannya tidak pernah ada di data yang dikirim server.
 4. **Tim Lawan Waktu:** ronde berhasil hanya jika semua pemain aktif sampai;

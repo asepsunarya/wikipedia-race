@@ -30,21 +30,38 @@ function searchAnswer(prefix: string): unknown {
   return { batchcomplete: true, query: { prefixsearch: hits } };
 }
 
-/** `prop=links` with `pltitles`: each asked page, with the target among its links when it links there. */
-function linksAnswer(titles: string, target: string): unknown {
+/** `prop=links` with `pltitles`: each asked page, with those of the targets it links to among its links. */
+function linksAnswer(titles: string, targets: string[]): unknown {
   const asked = titles.split('|').map(spaced);
   const redirects = asked.flatMap((from) => {
     const to = canonicalTitle(from);
     return to === null || to === from ? [] : [{ from, to }];
   });
-  const pages = [...new Set(asked.map((title) => canonicalTitle(title) ?? title))].map((title) =>
-    (LINKS[title] ?? []).includes(target)
-      ? { ns: 0, title, links: [{ ns: 0, title: target }] }
-      : title in LINKS
-        ? { ns: 0, title }
-        : { ns: 0, title, missing: true },
-  );
+  const pages = [...new Set(asked.map((title) => canonicalTitle(title) ?? title))].map((title) => {
+    if (!(title in LINKS)) return { ns: 0, title, missing: true };
+    const links = targets.filter((target) => LINKS[title]!.includes(target));
+    return links.length === 0
+      ? { ns: 0, title }
+      : { ns: 0, title, links: links.map((link) => ({ ns: 0, title: link })) };
+  });
   return { batchcomplete: true, query: { redirects, pages } };
+}
+
+/** `prop=linkshere`: the target, with the articles of the graph that link to it. */
+function linksHereAnswer(target: string): unknown {
+  if (!(target in LINKS))
+    return { batchcomplete: true, query: { pages: [{ ns: 0, title: target, missing: true }] } };
+  const linkshere = Object.keys(LINKS)
+    .filter((title) => LINKS[title]!.includes(target))
+    .map((title, index) => ({ pageid: index + 1, ns: 0, title }));
+  return {
+    batchcomplete: true,
+    query: {
+      pages: [
+        linkshere.length === 0 ? { ns: 0, title: target } : { ns: 0, title: target, linkshere },
+      ],
+    },
+  };
 }
 
 /**
@@ -102,7 +119,13 @@ export async function mockWikipedia(
       return;
     }
     if (params.get('prop') === 'links') {
-      const answer = linksAnswer(params.get('titles') ?? '', spaced(params.get('pltitles') ?? ''));
+      const targets = (params.get('pltitles') ?? '').split('|').map(spaced);
+      const answer = linksAnswer(params.get('titles') ?? '', targets);
+      await route.fulfill({ status: 200, headers: CORS_HEADERS, json: answer });
+      return;
+    }
+    if (params.get('prop') === 'linkshere') {
+      const answer = linksHereAnswer(spaced(params.get('titles') ?? ''));
       await route.fulfill({ status: 200, headers: CORS_HEADERS, json: answer });
       return;
     }

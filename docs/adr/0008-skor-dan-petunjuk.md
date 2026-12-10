@@ -2,7 +2,9 @@
 
 ## Status
 
-Diterima. Berlaku di kode sekarang.
+Diterima. Berlaku di kode sekarang, kecuali jangkauan dan batas waktu
+pencarian petunjuk di butir 4, yang diubah ADR-0015 (tiga langkah, 8 detik,
+permintaan bersamaan).
 
 ## Konteks
 

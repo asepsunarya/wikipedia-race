@@ -4,7 +4,9 @@ import {
   START_JITTER_MAX_MS,
   START_JITTER_MIN_PLAYERS,
   fetchArticle,
+  linkedFrom,
   linkingTo,
+  linksAmong,
   searchTitles,
   startJitterMs,
   type ApiDeps,
@@ -258,6 +260,190 @@ describe('linkingTo', () => {
     await expect(linkingTo(['Beta'], 'Zeta', deps(fetchImpl))).rejects.toMatchObject({
       kind: 'bad-response',
     });
+  });
+});
+
+describe('linkedFrom', () => {
+  it('asks which articles link to the target, redirects left out, and lists them', async () => {
+    const fetchImpl = mockFetch(async () =>
+      json({
+        continue: { lhcontinue: '900', continue: '||' },
+        query: {
+          pages: [
+            {
+              title: 'Zeta',
+              linkshere: [
+                { pageid: 3, ns: 0, title: 'Gama' },
+                { pageid: 8, ns: 0, title: 'Delta' },
+              ],
+            },
+          ],
+        },
+      }),
+    );
+    expect(await linkedFrom('Zeta', deps(fetchImpl))).toEqual(['Gama', 'Delta']);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchImpl.mock.calls[0]!;
+    expect(Object.fromEntries(new URL(url as string).searchParams)).toMatchObject({
+      action: 'query',
+      prop: 'linkshere',
+      titles: 'Zeta',
+      lhprop: 'title',
+      lhnamespace: '0',
+      lhshow: '!redirect',
+      lhlimit: 'max',
+      origin: '*',
+    });
+    expect(new Headers(init!.headers).get('Api-User-Agent')).toBe(
+      'WikiSprint/1.0 (https://booster.id)',
+    );
+  });
+
+  it('lists nothing for a target nothing links to, and reports an API error', async () => {
+    const none = mockFetch(async () => json({ query: { pages: [{ title: 'Zeta' }] } }));
+    expect(await linkedFrom('Zeta', deps(none))).toEqual([]);
+    const failing = mockFetch(async () => json({ error: { code: 'badvalue' } }));
+    await expect(linkedFrom('Zeta', deps(failing))).rejects.toMatchObject({
+      kind: 'bad-response',
+    });
+  });
+});
+
+describe('linksAmong', () => {
+  it('asks which of the targets each title links to, in one query', async () => {
+    const fetchImpl = mockFetch(async () =>
+      json({
+        query: {
+          pages: [
+            { title: 'Beta' },
+            {
+              title: 'Gama',
+              links: [
+                { ns: 0, title: 'Delta' },
+                { ns: 0, title: 'Zeta' },
+              ],
+            },
+            { title: 'Epsilon', links: [{ ns: 0, title: 'Zeta' }] },
+          ],
+        },
+      }),
+    );
+    const linking = await linksAmong(
+      ['Beta', 'Gama', 'Epsilon'],
+      ['Delta', 'Zeta'],
+      deps(fetchImpl),
+    );
+    expect([...linking]).toEqual([
+      ['Gama', ['Delta', 'Zeta']],
+      ['Epsilon', ['Zeta']],
+    ]);
+    const [url] = fetchImpl.mock.calls[0]!;
+    expect(Object.fromEntries(new URL(url as string).searchParams)).toMatchObject({
+      action: 'query',
+      prop: 'links',
+      titles: 'Beta|Gama|Epsilon',
+      pltitles: 'Delta|Zeta',
+      pllimit: 'max',
+      redirects: '1',
+      origin: '*',
+    });
+  });
+
+  it('answers with the titles as they were asked, through normalisation and redirects', async () => {
+    const fetchImpl = mockFetch(async () =>
+      json({
+        query: {
+          normalized: [{ from: 'beta_lama', to: 'Beta lama' }],
+          redirects: [{ from: 'Beta lama', to: 'Beta' }],
+          pages: [{ title: 'Beta', links: [{ ns: 0, title: 'Zeta' }] }, { title: 'Delta' }],
+        },
+      }),
+    );
+    const linking = await linksAmong(['Delta', 'beta_lama'], ['Zeta'], deps(fetchImpl));
+    expect([...linking]).toEqual([['beta_lama', ['Zeta']]]);
+  });
+
+  it('reads on when the answer is cut off, adding the links of the next part', async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        json({
+          continue: { plcontinue: '12|0|Zeta', continue: '||' },
+          query: {
+            pages: [{ title: 'Beta', links: [{ ns: 0, title: 'Delta' }] }, { title: 'Gama' }],
+          },
+        }),
+      )
+      .mockResolvedValueOnce(
+        json({
+          query: {
+            pages: [
+              { title: 'Beta', links: [{ ns: 0, title: 'Zeta' }] },
+              { title: 'Gama', links: [{ ns: 0, title: 'Zeta' }] },
+            ],
+          },
+        }),
+      );
+    const linking = await linksAmong(['Beta', 'Gama'], ['Delta', 'Zeta'], deps(fetchImpl));
+    expect([...linking]).toEqual([
+      ['Beta', ['Delta', 'Zeta']],
+      ['Gama', ['Zeta']],
+    ]);
+    const second = new URL(fetchImpl.mock.calls[1]![0] as string).searchParams;
+    expect(second.get('plcontinue')).toBe('12|0|Zeta');
+    expect(second.get('continue')).toBe('||');
+    expect(second.get('titles')).toBe('Beta|Gama');
+  });
+
+  it('stops reading on after one more part, and answers with what it has', async () => {
+    const part = (link: string) =>
+      json({
+        continue: { plcontinue: '12|0|Zeta', continue: '||' },
+        query: { pages: [{ title: 'Beta', links: [{ ns: 0, title: link }] }] },
+      });
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(part('Delta'))
+      .mockResolvedValueOnce(part('Epsilon'))
+      .mockResolvedValueOnce(part('Zeta'));
+    const linking = await linksAmong(['Beta'], ['Delta', 'Epsilon', 'Zeta'], deps(fetchImpl));
+    expect([...linking]).toEqual([['Beta', ['Delta', 'Epsilon']]]);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks nothing for no titles or no targets, and reports an API error', async () => {
+    const fetchImpl = mockFetch(async () => json({ error: { code: 'toomanyvalues' } }));
+    expect((await linksAmong([], ['Zeta'], deps(fetchImpl))).size).toBe(0);
+    expect((await linksAmong(['Beta'], [], deps(fetchImpl))).size).toBe(0);
+    expect(fetchImpl).not.toHaveBeenCalled();
+    await expect(linksAmong(['Beta'], ['Zeta'], deps(fetchImpl))).rejects.toMatchObject({
+      kind: 'bad-response',
+    });
+  });
+});
+
+describe('aborting while a retry waits', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('cuts the wait before a retry short, and does not ask again', async () => {
+    vi.useFakeTimers();
+    const controller = new AbortController();
+    const fetchImpl = mockFetch(async () => new Response('slow down', { status: 429 }));
+    const asked = linkingTo(['Beta'], 'Zeta', {
+      apiContact: 'https://booster.id',
+      fetchImpl,
+      signal: controller.signal,
+    });
+    const aborted = expect(asked).rejects.toMatchObject({ name: 'AbortError' });
+    await vi.advanceTimersByTimeAsync(500);
+    controller.abort();
+    await vi.advanceTimersByTimeAsync(0);
+    await aborted;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 

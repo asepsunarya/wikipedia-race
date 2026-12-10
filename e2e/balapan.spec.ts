@@ -313,3 +313,40 @@ test('a player takes the hint, follows the marked link, and pays for it in the r
     await expectNoSideScroll(page);
   }
 });
+
+test('the hint looks a step further when the target is three articles away', async ({
+  browser,
+}) => {
+  const [host, guest] = await twoPlayersInLobby(browser);
+  // No link of Alfa leads to Epsilon in two steps. Beta and Gama both link to Delta, which
+  // links there; only Gama links to Zeta, which does too, and the rarer bridge is tried first.
+  await host.getByLabel(t.settings.perRound).check();
+  const first = host.getByTestId('round-1');
+  await first.getByRole('button', { name: t.settings.choosePair }).click();
+  await host.getByLabel(t.settings.startArticle).fill('Alfa');
+  await host.getByLabel(t.settings.targetArticle).fill('Epsilon');
+  await host.getByRole('button', { name: t.settings.usePair }).click();
+  await expect(first).toContainText('Alfa → Epsilon');
+  await startRound(host, guest);
+  await expect(guest.getByTestId('article-title')).toHaveText('Alfa');
+
+  const asked: string[] = [];
+  guest.on('request', (request) => {
+    const prop = new URL(request.url()).searchParams.get('prop');
+    if (request.method() === 'GET' && prop !== null && prop.startsWith('link')) asked.push(prop);
+  });
+  await guest.getByTestId('hint-button').click();
+  await guest.getByRole('button', { name: t.hint.yes }).click();
+  await expect(guest.getByTestId('hint-line')).toHaveText(t.hint.found('Gama'));
+  expect(asked).toEqual(['links', 'linkshere', 'links']);
+  const marked = guest.locator('[data-hint]');
+  await expect(marked).toHaveText('Gama');
+  await expect(guest.getByTestId('hint-button')).toHaveText(t.hint.used);
+
+  // The hinted link is the first step of a way that can be walked to the end.
+  await marked.click();
+  await expect(guest.getByTestId('article-title')).toHaveText('Gama');
+  await articleLink(guest, 'Zeta').click();
+  await articleLink(guest, 'Epsilon').click();
+  await expect(guest.getByTestId('arrived')).toBeVisible();
+});
