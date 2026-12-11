@@ -386,16 +386,38 @@ diganti setelah ronde pertama dimulai.
 |---|---|---|---|---|
 | Jumlah langkah | Ya | Ya | Langkah tim | Ya, semua pemain |
 | Sudah sampai atau belum | Ya | Ya | Tidak berlaku | Ya, semua pemain |
-| Artikel yang sedang dibuka | Tidak, kecuali bagi pemain yang sudah sampai | Ya | Posisi bersama | Hanya rekan setim |
-| Rute pemain yang sudah sampai | Tidak | Ya | Rute bersama | Hanya rekan setim |
+| Artikel yang sedang dibuka | Tidak, kecuali bagi pemain yang sudah sampai dan bagi yang ditandai menonton | Ya | Posisi bersama | Hanya rekan setim; yang ditandai menonton melihat kedua tim |
+| Rute pemain yang sudah sampai | Tidak | Ya | Rute bersama | Hanya rekan setim; yang ditandai menonton melihat kedua tim |
 
 Di Balapan, artikel disembunyikan supaya tidak ada yang meniru rute. Pemain
 yang ikut ronde dan sudah sampai tidak bisa meniru lagi, jadi sejak langkah
 yang membuatnya sampai ia melihat artikel yang sedang dibuka tiap pemain lain
 di papan, diperbarui langsung. Rute pemain lain tetap tidak dikirim. Pemain
-yang belum sampai, pemain yang terputus, dan orang yang tidak ikut ronde tetap
-tidak melihatnya. Di Tim Lawan Tim pemain yang sudah sampai tetap hanya melihat
-rekan setim, karena ia masih bisa membisikkan posisi tim lawan ke timnya.
+yang belum sampai dan peserta ronde yang tersingkir karena terputus melewati
+masa tenggang (juga setelah ia tersambung lagi) tetap tidak melihatnya. Di Tim
+Lawan Tim pemain yang sudah sampai tetap hanya melihat rekan setim, karena ia
+masih bisa membisikkan posisi tim lawan ke timnya.
+
+Anggota berperan pemain yang ditandai "Menonton" sebelum ronde dimulai tidak
+ikut ronde itu dan tidak punya rute sendiri untuk ditiru. Sejak hitung mundur
+ronde ia menerima artikel yang sedang dibuka setiap peserta: di Balapan semua
+pemain, di Tim Lawan Tim (Serentak) kedua tim, punya tim atau tidak. Tanda itu
+hanya bisa diubah di lobi dan di antara ronde, jadi selalu lebih tua daripada
+ronde yang sedang berjalan. Layar presenter bukan penonton semacam ini:
+layarnya dibaca seisi ruangan, jadi tetap tidak menerima judul itu.
+
+Yang masuk setelah ronde dimulai, dan yang sedang terputus saat ronde dimulai
+lalu tersambung lagi, tidak bertanda menonton dan tidak mendapat apa pun dari
+aturan ini: di Balapan hanya jumlah langkah dan status sampai, di Tim Lawan
+Tim hanya rekan setimnya. Masuk ke ruang tidak memerlukan izin siapa pun; kalau
+itu cukup untuk melihat semua artikel, pemain yang sedang berjalan tinggal
+membuka tab kedua dengan kode ruang.
+
+Kompromi yang diterima: penonton melihat rute lawan secara langsung, jadi
+perangkat kedua seorang pemain yang sudah ditandai "Menonton" di lobi (atau
+penonton yang duduk di sebelah pemain) bisa membocorkan rute. Game tidak
+mencoba mencegahnya. Tanda "(menonton)" terlihat semua orang di daftar pemain
+sebelum ronde dimulai, jadi host melihat siapa yang menonton.
 
 #### Menonton langsung
 
@@ -408,9 +430,12 @@ pemain itu ditandai sebentar sebelum artikel berikutnya terbuka.
 - **Siapa yang boleh ditonton** sama persis dengan baris "Artikel yang sedang
   dibuka" di tabel di atas, tidak lebih: di Balapan pemain yang sudah sampai
   menonton siapa pun yang masih berjalan; di Tim Lawan Tim (Serentak) hanya
-  rekan setim; di Tim Lawan Waktu seluruh tim. Penonton dan yang masuk
-  terlambat hanya mendapatkannya di mode yang memang sudah memberi mereka
-  judul itu. Estafet, Estafet antar-tim, dan layar presenter tidak berubah.
+  rekan setim; di Tim Lawan Waktu seluruh tim. Yang ditandai "Menonton"
+  sebelum ronde dimulai menonton sejak ronde dimulai siapa pun yang masih
+  berjalan: di Balapan semua pemain, di Tim Lawan Tim (Serentak) pemain kedua
+  tim. Yang masuk terlambat hanya mendapatkannya di mode yang memang sudah
+  memberinya judul itu (Tim Lawan Waktu, dan rekan setim di Tim Lawan Tim).
+  Estafet, Estafet antar-tim, dan layar presenter tidak berubah.
 - **Tanpa memilih.** Begitu ada yang bisa ditonton, layar langsung menonton
   satu pemain yang dipilih acak. Kalau pemain itu sampai, terputus, atau
   tersingkir dari ronde, layar pindah ke pemain lain secara acak; kalau tidak
@@ -459,14 +484,14 @@ mengirim saran:
 
 | Mode | Yang dilihat orang yang tidak ikut ronde |
 |---|---|
-| Balapan | Jumlah langkah dan status sampai, seperti lawan |
+| Balapan | Yang ditandai menonton: jumlah langkah, status sampai, dan artikel yang sedang dibuka tiap pemain (tanpa rute); layarnya menonton langsung. Yang masuk terlambat atau kembali setelah terputus: hanya jumlah langkah dan status sampai, seperti lawan |
 | Tim Lawan Waktu | Sama dengan pemain aktif (tidak ada rahasia) |
 | Estafet | Artikel bersama, rute, giliran, dan saran, seperti pemain aktif |
-| Tim Lawan Tim | Yang sudah punya tim melihat seperti rekan setimnya; penonton tanpa tim melihat kedua tim seperti lawan |
+| Tim Lawan Tim | Yang ditandai menonton: artikel yang sedang dibuka pemain kedua tim dan rute yang sudah sampai, punya tim atau tidak; layarnya menonton langsung. Yang masuk terlambat atau kembali setelah terputus melihat seperti rekan setimnya |
 | Tim Lawan Tim, Estafet antar-tim | Sama: yang sudah punya tim melihat estafet timnya seperti rekan setim (tanpa giliran); penonton tanpa tim hanya melihat jumlah langkah dan status sampai kedua tim |
 
 Layar presenter (perangkat host maupun perangkat tamu yang ditunjuk host)
-selalu diperlakukan sebagai penonton tanpa tim, dengan satu pengecualian: di Estafet antar-tim layar presenter menerima, untuk kedua tim,
+menerima yang boleh dilihat seisi ruangan (di Balapan dan Tim Lawan Tim: jumlah langkah dan status sampai, tanpa artikel yang diterima penonton), dengan satu pengecualian: di Estafet antar-tim layar presenter menerima, untuk kedua tim,
 judul artikel yang sedang dibuka, judul-judul rute sejauh ini, siapa yang
 bergiliran, sisa waktu giliran, jumlah langkah, dan jumlah saran (bukan isi
 saran). Layar itu terlihat seisi ruangan, jadi lewat layar presenter posisi
@@ -999,7 +1024,8 @@ ronde. Pengaturan yang dikirim tanpa nilai ini dianggap Mati.
   ronde; host juga boleh menandai pemain lain. Penonton tidak dihitung dalam
   syarat ronde maupun skor.
 - **Masuk terlambat:** yang masuk saat ronde berjalan menonton sampai ronde
-  berikutnya. Di Tim Lawan Tim ia masuk ke tim yang lebih sedikit.
+  berikutnya. Ia tidak mendapat layar menonton langsung milik yang ditandai
+  menonton (lihat "Apa yang terlihat selama ronde berjalan"). Di Tim Lawan Tim ia masuk ke tim yang lebih sedikit.
 - **Muat ulang halaman:** pemain kembali ke artikel, rute, dan sisa waktu
   yang sama.
 - **Koneksi putus:** ada masa tenggang 20 detik. Kalau tersambung lagi dalam
@@ -1429,10 +1455,13 @@ pemain 2–8, `durationMinutes` 10, tag `wikipedia`, `multiplayer`, `online`,
 7. **Kerahasiaan:** di Balapan, dan terhadap tim lawan di Tim Lawan Tim, data
    yang dikirim ke seorang pemain tidak pernah memuat artikel yang sedang
    dibuka atau rute pemain lain sebelum ronde berakhir (uji pada `selectView`).
-   Satu pengecualian: di Balapan, pemain yang ikut ronde dan sudah sampai
-   menerima artikel yang sedang dibuka pemain lain, tetapi tidak rutenya.
-   Posisi baca untuk menonton langsung mengikuti aturan yang sama: tidak
-   pernah sampai ke pemain Balapan yang masih berjalan, ke tim lawan, atau ke
+   Dua pengecualian: di Balapan, pemain yang ikut ronde dan sudah sampai
+   menerima artikel yang sedang dibuka pemain lain, tetapi tidak rutenya; dan
+   anggota berperan pemain yang ditandai menonton sebelum ronde dimulai
+   menerima artikel yang sedang dibuka setiap peserta di Balapan dan di kedua
+   tim Tim Lawan Tim; yang masuk setelah ronde dimulai tidak. Posisi baca untuk menonton langsung
+   mengikuti aturan yang sama: tidak pernah sampai ke pemain Balapan yang
+   masih berjalan, ke peserta di tim lawan, ke yang masuk terlambat, ke layar presenter, atau ke
    ruang lain, dan pengirimnya tidak bisa dipalsukan (uji lewat soket).
    Rekaman perjalanan (langkah berwaktu dan posisi baca) hanya diberikan
    lewat `replay:journey` di tahap hasil ronde, kepada anggota ruang itu
@@ -1472,8 +1501,9 @@ pemain 2–8, `durationMinutes` 10, tag `wikipedia`, `multiplayer`, `online`,
 16. **Mode presenter:** host bisa beralih antara Ikut main dan Layar
     presenter di lobi dan di antara ronde; layar presenter tidak dihitung
     sebagai pemain dan tidak menghalangi syarat ronde; data yang dikirim ke
-    layar presenter sama dengan penonton tanpa tim (kecuali di Estafet
-    antar-tim, lihat butir 6a); semua kendali host
+    layar presenter tidak memuat artikel pemain di Balapan dan Tim Lawan
+    Tim, juga yang diterima penonton (di Estafet antar-tim lihat butir 6a);
+    semua kendali host
     berfungsi dari layar presenter; satu sesi penuh bisa dijalankan dengan
     host sebagai presenter (uji alur pada 1280×720).
 16a. **Layar presenter tamu:** host bisa menjadikan anggota lain layar

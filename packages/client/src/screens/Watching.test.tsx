@@ -2,9 +2,18 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyMove, selectView, setConnected } from '@wiki-sprint/shared';
+import {
+  INTRO_MS,
+  addPlayer,
+  applyMove,
+  selectView,
+  setConnected,
+  setWatching,
+  startRound,
+  tick,
+} from '@wiki-sprint/shared';
 import type { SessionState } from '@wiki-sprint/shared';
-import { NOW, link, ok, playing } from '@wiki-sprint/shared/testkit';
+import { NOW, PAIR, T0, link, lobby, ok, playing, seqRng } from '@wiki-sprint/shared/testkit';
 import { ArticleError } from '../article/api';
 import type { Article } from '../article/api';
 import { showView, useSession } from '../state/store';
@@ -218,6 +227,36 @@ describe('live watching', () => {
     expect(alert?.textContent).toContain(t.article.retry);
     expect(find('article')).toBeNull();
     expect(find('board')!.textContent).toContain('Budi');
+  });
+
+  it('opens the first racing player for a member marked as watching, from the start of the round', async () => {
+    const room = ok(setWatching(lobby(['Ana', 'Budi', 'Wati']), 'ana', 'wati', true)).state;
+    const started = tick(ok(startRound(room, 'ana', PAIR, T0, seqRng())).state, T0 + INTRO_MS);
+    await show(started, 'wati');
+    expect(text('watch-name')).toBe('Ana');
+    expect(text('article-title')).toBe('Alfa');
+    expect(switchButton()).toBeDefined();
+    expect(find('arrived')).toBeNull();
+    expect(container.textContent).toContain(t.play.watchingByChoice);
+    await show(link(started, 'ana', 'Beta'), 'wati');
+    expect(marked()).toEqual(['Beta']);
+    expect(text('watch-route')).toBe('AlfaBeta');
+  });
+
+  it('shows a member who joined after the round started the board and no article', async () => {
+    const state = ok(
+      addPlayer(
+        link(playing(['Ana', 'Budi']), 'ana', 'Beta'),
+        { id: 'lia', name: 'Lia' },
+        NOW,
+        seqRng(),
+      ),
+    ).state;
+    await show(state, 'lia');
+    expect(find('watch-pane')).toBeNull();
+    expect(find('article')).toBeNull();
+    expect(find('board')!.textContent).not.toContain('Beta');
+    expect(container.textContent).toContain(t.play.watchingBody);
   });
 
   it('a player still racing is shown no article but their own', async () => {

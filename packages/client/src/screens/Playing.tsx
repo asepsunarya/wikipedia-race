@@ -359,7 +359,10 @@ function Spectator({ view, round }: { view: ClientView; round: RoundView }) {
   const mode = view.settings.mode;
   const watchingByChoice = view.players.some((p) => p.id === view.you.id && p.watching);
   // In Balapan the view gives an arrived player where the others are; the board labels it.
-  const seesOthers = mode === 'balapan' && me !== null && me.arrived;
+  const arrivedSeesOthers = mode === 'balapan' && me !== null && me.arrived;
+  // It gives the same, from the start, to a member who was marked as watching before the round.
+  const seesOthers =
+    arrivedSeesOthers || (mode === 'balapan' && watchingByChoice && !view.you.participating);
   // Whoever has nothing to do and is given the article of someone still racing watches them live.
   const candidates = watchable(round, view.players, view.you.id);
   const [chosen, setChosen] = useState<PlayerId | null>(null);
@@ -381,7 +384,7 @@ function Spectator({ view, round }: { view: ClientView; round: RoundView }) {
             {t.play.arrivedTitle}
           </h1>
           <p className="mt-2 text-muted">{t.play.arrivedBody(me.route.length - 1)}</p>
-          {seesOthers && <p className="hint mt-2">{t.play.watchOthersHint}</p>}
+          {arrivedSeesOthers && <p className="hint mt-2">{t.play.watchOthersHint}</p>}
           <ol className="route mt-4" aria-label={t.play.route}>
             {me.route.map((title, index) => (
               <li key={index}>{title}</li>

@@ -2,7 +2,8 @@
 
 ## Status
 
-Diterima. Berlaku di kode sekarang.
+Diterima. Berlaku di kode sekarang. Siapa yang menerima judul artikel diperluas
+untuk penonton di ADR-0016.
 
 ## Konteks
 

@@ -68,12 +68,27 @@ describe('canSeeArticleOf', () => {
       expectViewAgrees(s);
     });
 
-    it('keeps out a member watching by choice, a late joiner and the presenter', () => {
+    it('opens every participant to a member watching by choice, never to a late joiner', () => {
       let s = ok(setWatching(lobby(['A', 'B', 'W']), 'a', 'w', true)).state;
       s = tick(ok(startRound(s, 'a', PAIR, T0, seqRng())).state, T0 + INTRO_MS);
-      s = link(link(s, 'b', 'Beta'), 'a', 'Epsilon');
-      s = withPresenter(ok(addPlayer(s, { id: 'l', name: 'L' }, NOW, seqRng())).state);
-      expect(allowed(s)).toEqual(['a>b']);
+      s = ok(addPlayer(link(s, 'b', 'Beta'), { id: 'l', name: 'L' }, NOW, seqRng())).state;
+      expect(allowed(s)).toEqual(['w>a', 'w>b']);
+      expectViewAgrees(s);
+      const arrived = link(s, 'a', 'Epsilon');
+      expect(allowed(arrived)).toEqual(['a>b', 'w>a', 'w>b']);
+      expectViewAgrees(arrived);
+    });
+
+    it('opens them to a watcher from the intro on', () => {
+      const marked = ok(setWatching(lobby(['A', 'B', 'W']), 'a', 'w', true)).state;
+      const intro = ok(startRound(marked, 'a', PAIR, T0, seqRng())).state;
+      expect(allowed(intro)).toEqual(['w>a', 'w>b']);
+      expectViewAgrees(intro);
+    });
+
+    it('keeps the presenter out, whose screen the whole room reads', () => {
+      const s = withPresenter(link(link(playing(['A', 'B', 'C']), 'b', 'Beta'), 'a', 'Epsilon'));
+      expect(allowed(s)).toEqual(['a>b', 'a>c']);
       expectViewAgrees(s);
     });
   });
@@ -90,15 +105,17 @@ describe('canSeeArticleOf', () => {
       expectViewAgrees(arrived);
     });
 
-    it('treats a watcher with a team as a team-mate and one without as a rival of both', () => {
+    it('opens both teams to a watcher, with a team or without; a late joiner sees their team', () => {
       let s = ok(
         setWatching(lobby(['A', 'B', 'W', 'X'], { mode: 'tim-lawan-tim' }), 'a', 'w', true),
       ).state;
       s = ok(setWatching(s, 'a', 'x', true)).state;
       const seats: Record<string, TeamId | null> = { a: 'a', b: 'b', w: 'a', x: null };
       s = { ...s, players: s.players.map((p) => ({ ...p, team: seats[p.id]! })) };
-      s = withPresenter(tick(ok(startRound(s, 'a', PAIR, T0, seqRng())).state, T0 + INTRO_MS));
-      expect(allowed(s)).toEqual(['w>a']);
+      s = tick(ok(startRound(s, 'a', PAIR, T0, seqRng())).state, T0 + INTRO_MS);
+      s = withPresenter(ok(addPlayer(s, { id: 'l', name: 'L' }, NOW, seqRng())).state);
+      expect(s.players.find((p) => p.id === 'l')!.team).toBe('b');
+      expect(allowed(s)).toEqual(['w>a', 'w>b', 'x>a', 'x>b', 'l>b']);
       expectViewAgrees(s);
     });
 
@@ -119,6 +136,22 @@ describe('canSeeArticleOf', () => {
   it('Estafet: nothing, the article is the shared one', () => {
     const s = playing(['A', 'B'], { settings: { mode: 'estafet' } });
     expect(allowed(s)).toEqual([]);
+  });
+
+  it('the relays: nothing for a watcher or a late joiner either', () => {
+    for (const settings of [
+      { mode: 'estafet' },
+      { mode: 'tim-lawan-tim', teamPlay: 'estafet' },
+    ] satisfies Partial<SessionSettings>[]) {
+      let s = ok(setWatching(lobby(['A', 'B', 'C', 'D', 'W'], settings), 'a', 'w', true)).state;
+      const seats: Record<string, TeamId> = { a: 'a', b: 'a', c: 'b', d: 'b', w: 'a' };
+      if (settings.mode === 'tim-lawan-tim')
+        s = { ...s, players: s.players.map((p) => ({ ...p, team: seats[p.id]! })) };
+      s = tick(ok(startRound(s, 'a', PAIR, T0, seqRng())).state, T0 + INTRO_MS);
+      s = ok(addPlayer(s, { id: 'l', name: 'L' }, NOW, seqRng())).state;
+      expect(s.round!.participants).toEqual(['a', 'b', 'c', 'd']);
+      expect(allowed(s)).toEqual([]);
+    }
   });
 
   it('answers no outside a round, and for someone who is not in the room', () => {

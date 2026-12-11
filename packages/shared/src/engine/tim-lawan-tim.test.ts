@@ -219,7 +219,7 @@ describe('Tim Lawan Tim', () => {
     });
   });
 
-  it('team-mates share positions; opponents and team-less spectators do not', () => {
+  it('team-mates share positions and opponents do not; a watcher sees both teams', () => {
     let s = ok(
       setPresenter(
         ok(updateSettings(lobby(['H', 'A', 'B', 'C', 'D', 'W']), 'h', TLT, seqRng())).state,
@@ -239,13 +239,19 @@ describe('Tim Lawan Tim', () => {
       route: ['Alfa', 'Epsilon'],
       arrived: true,
     });
-    expect(row('w', 'b')).toMatchObject({ current: 'Beta' });
-    for (const viewer of ['a', 'w', 'h']) {
+    for (const viewer of ['a', 'h']) {
       expect(row(viewer, 'c')).toMatchObject({ current: null, route: null, steps: 1 });
       expect(row(viewer, 'd')).toMatchObject({ current: null, route: null, arrived: true });
       expect(JSON.stringify(selectView(s, viewer, NOW))).not.toContain('Gama');
     }
     expect(row('h', 'b')).toMatchObject({ current: null, route: null });
+    expect(row('w', 'b')).toMatchObject({ current: 'Beta', steps: 1 });
+    expect(row('w', 'c')).toMatchObject({ current: 'Gama', route: null, steps: 1 });
+    expect(row('w', 'd')).toMatchObject({
+      current: 'Epsilon',
+      route: ['Alfa', 'Epsilon'],
+      arrived: true,
+    });
   });
 
   it('a player who has arrived still sees team-mates only, never the opposing team', () => {

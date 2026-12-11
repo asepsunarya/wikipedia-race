@@ -162,23 +162,50 @@ describe('selectView', () => {
       expect(JSON.stringify(v)).not.toContain('Beta');
     });
 
-    it('a member watching by choice sees no article, even with players arrived', () => {
+    it('a member watching by choice sees where every participant is, without their route', () => {
       let s = ok(setWatching(lobby(['A', 'B', 'W']), 'a', 'w', true)).state;
       s = tick(ok(startRound(s, 'a', PAIR, T0, seqRng())).state, T0 + INTRO_MS);
-      s = link(link(s, 'b', 'Beta'), 'a', 'Epsilon');
-      const v = selectView(s, 'w', NOW);
-      expect(v.you.participating).toBe(false);
-      expect(v.round!.board.map((r) => [r.current, r.route])).toEqual([
-        [null, null],
-        [null, null],
+      s = link(s, 'b', 'Beta');
+      const racing = selectView(s, 'w', NOW);
+      expect(racing.you.participating).toBe(false);
+      expect(racing.round!.me).toBeNull();
+      expect(racing.round!.board.map((r) => [r.current, r.route])).toEqual([
+        ['Alfa', null],
+        ['Beta', null],
       ]);
-      expect(JSON.stringify(v)).not.toContain('Beta');
+      const arrived = selectView(link(s, 'a', 'Epsilon'), 'w', NOW);
+      expect(arrived.round!.board.map((r) => [r.current, r.route])).toEqual([
+        ['Epsilon', null],
+        ['Beta', null],
+      ]);
     });
 
     it('a late joiner sees no article, even with players arrived', () => {
       let s = link(link(playing(['A', 'B']), 'b', 'Beta'), 'a', 'Epsilon');
       s = ok(addPlayer(s, { id: 'c', name: 'C' }, NOW, seqRng())).state;
       expect(JSON.stringify(selectView(s, 'c', NOW))).not.toContain('Beta');
+    });
+
+    it('a member who was disconnected when the round started sees no article on coming back', () => {
+      let s = setConnected(lobby(['A', 'B', 'C']), 'c', false, T0);
+      s = tick(ok(startRound(s, 'a', PAIR, T0, seqRng())).state, T0 + INTRO_MS);
+      s = setConnected(link(link(s, 'b', 'Beta'), 'a', 'Epsilon'), 'c', true, NOW);
+      const v = selectView(s, 'c', NOW);
+      expect([v.you.participating, v.round!.me]).toEqual([false, null]);
+      expect(JSON.stringify(v)).not.toContain('Beta');
+    });
+
+    it('the presenter screen sees no article, with a watcher in the room or without', () => {
+      let s = ok(setWatching(lobby(['A', 'B', 'W', 'P']), 'a', 'w', true)).state;
+      s = { ...s, players: s.players.map((p) => (p.id === 'p' ? { ...p, role: 'presenter' } : p)) };
+      s = tick(ok(startRound(s, 'a', PAIR, T0, seqRng())).state, T0 + INTRO_MS);
+      s = link(link(s, 'b', 'Beta'), 'a', 'Epsilon');
+      const v = selectView(s, 'p', NOW);
+      expect(v.round!.board.map((r) => [r.current, r.route])).toEqual([
+        [null, null],
+        [null, null],
+      ]);
+      expect(JSON.stringify(v)).not.toContain('Beta');
     });
   });
 

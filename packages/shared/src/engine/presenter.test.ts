@@ -59,12 +59,17 @@ describe('presenter', () => {
     expect(startRound(s, 'h', { start: 'Beta', target: 'Zeta' }, NOW, seqRng()).ok).toBe(true);
   });
 
-  it('the presenter receives exactly what a spectator without a team receives', () => {
+  it('the presenter receives what a member watching receives, less the articles players are on', () => {
     let s = ok(setPresenter(lobby(['H', 'A', 'B', 'W']), 'h', true, seqRng())).state;
     s = ok(setWatching(s, 'h', 'w', true)).state;
     s = link(tick(ok(startRound(s, 'h', PAIR, T0, seqRng())).state, T0 + INTRO_MS), 'a', 'Beta');
     const view = selectView(s, 'h', NOW);
-    expect(view.round).toEqual(selectView(s, 'w', NOW).round);
+    const watcher = selectView(s, 'w', NOW).round!;
+    expect(watcher.board.map((row) => row.current)).toEqual(['Beta', 'Alfa']);
+    expect(view.round).toEqual({
+      ...watcher,
+      board: watcher.board.map((row) => ({ ...row, current: null })),
+    });
     expect(view.round!.me).toBeNull();
     expect(view.you).toMatchObject({ role: 'presenter', participating: false });
     expect(JSON.stringify(view.round)).not.toContain('Beta');

@@ -84,7 +84,9 @@ describe('Playing', () => {
   it('tells a player who chose to watch how to play again, not that they will', () => {
     const { view, round } = roundWatchedByChoice();
     const page = render(<Playing view={view} round={round} />);
-    const status = page.querySelector('[role="status"]');
+    const status = [...page.querySelectorAll('[role="status"]')].find((el) =>
+      el.textContent?.includes(t.play.watchingTitle),
+    );
     expect(status?.textContent).toContain(t.play.watchingByChoice);
     expect(status?.textContent).not.toContain(t.play.watchingBody);
   });
@@ -125,15 +127,16 @@ describe('Playing', () => {
     expect(page.textContent).not.toContain(LONG_TITLE);
   });
 
-  it('a member watching Balapan by choice gets no article and no hint', () => {
+  it('a member watching Balapan by choice is shown where each player is, without the arrival hint', () => {
     let s = ok(setWatching(lobby(['Ana', 'Budi', 'Wati']), 'ana', 'wati', true)).state;
     s = tick(ok(startRound(s, 'ana', PAIR, T0, seqRng())).state, T0 + INTRO_MS);
     s = link(link(s, 'budi', 'Beta'), 'ana', 'Epsilon');
     const { view, round } = viewOf(s, 'wati');
     const page = render(<Playing view={view} round={round} />);
-    expect(page.querySelector('[data-testid="board-article"]')).toBeNull();
+    const articles = [...page.querySelectorAll('[data-testid="board-article"]')];
+    expect(articles.map((a) => a.textContent)).toEqual([`${t.board.currentlyAt} Beta`]);
+    expect(page.textContent).toContain(t.play.watchingByChoice);
     expect(page.textContent).not.toContain(t.play.watchOthersHint);
-    expect(page.textContent).not.toContain(t.board.currentlyAt);
   });
 
   it('an arrived player in Tim Lawan Tim gets no hint and no label', () => {

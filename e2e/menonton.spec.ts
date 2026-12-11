@@ -94,6 +94,70 @@ test('a player who has arrived watches a racing player live; one still racing se
   await expect(switchPlayer).toHaveCount(0);
 });
 
+test('a member the host marked as watching follows the racing players live from the start', async ({
+  browser,
+}) => {
+  const rani = await newPlayerPage(browser);
+  const bimo = await newPlayerPage(browser);
+  const citra = await newPlayerPage(browser);
+  const citraFrames = receivedFrames(citra);
+  const bimoFrames = receivedFrames(bimo);
+  const { inviteUrl } = await createRoom(rani, 'Rani');
+  await joinRoom(bimo, inviteUrl, 'Bimo');
+  await joinRoom(citra, inviteUrl, 'Citra');
+  const citraRow = rani.getByTestId('player').filter({ hasText: 'Citra' });
+  await citraRow.getByRole('button', { name: t.lobby.watch }).click();
+  await expect(citraRow).toContainText(t.lobby.watchingTag);
+  await rani.getByRole('button', { name: t.lobby.start }).click();
+  for (const page of [rani, bimo, citra]) await waitForPhase(page, 'playing');
+
+  // Citra plays nothing this round: her screen opens the article of a player still racing.
+  const pane = citra.getByTestId('watch-pane');
+  const watchedTitle = pane.getByTestId('article-title');
+  await expect(watchedTitle).toHaveText('Alfa');
+  await expect(citra.getByTestId('watch-who')).toContainText(t.watch.nowWatching);
+  await expect(citra.getByTestId('watch-name')).toHaveText(/^(Rani|Bimo)$/);
+  await expect(citra.getByText(t.play.watchingByChoice)).toBeVisible();
+  await expect(citra.getByTestId('board')).toContainText(`${t.board.currentlyAt} Alfa`);
+  await expect(citra.getByRole('button', { name: t.play.back })).toHaveCount(0);
+
+  // She can switch between the two racing players.
+  const switchPlayer = citra.getByRole('button', { name: t.watch.switch });
+  if ((await citra.getByTestId('watch-name').innerText()) !== 'Rani') await switchPlayer.click();
+  await expect(citra.getByTestId('watch-name')).toHaveText('Rani');
+  await switchPlayer.click();
+  await expect(citra.getByTestId('watch-name')).toHaveText('Bimo');
+
+  // The watched article is read-only for her.
+  await pane.getByRole('link', { name: 'Beta', exact: true }).first().click();
+  await expect(watchedTitle).toHaveText('Alfa');
+
+  // Bimo clicks a link: she sees which one, then the next article, and follows his reading.
+  await articleLink(bimo, 'Beta').click();
+  await expect(pane.locator('[data-watch-click]')).toHaveText('Beta');
+  await expect(watchedTitle).toHaveText('Beta');
+  await expect(citra.getByTestId('watch-steps')).toHaveText('1');
+  await expect(citra.getByTestId('watch-route')).toHaveText('AlfaBeta');
+  await expect(bimo.getByTestId('article-title')).toHaveText('Beta');
+  await expect(paragraph(pane, 30)).not.toBeInViewport();
+  await paragraph(bimo, 30).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await expect(paragraph(pane, 30)).toBeInViewport();
+  expect(citraFrames.some((frame) => frame.includes(WATCH_EVENT))).toBe(true);
+
+  // Rani is still on the start article, one switch away.
+  await switchPlayer.click();
+  await expect(citra.getByTestId('watch-name')).toHaveText('Rani');
+  await expect(watchedTitle).toHaveText('Alfa');
+
+  // The players still racing are shown nobody and were never sent a position.
+  for (const racer of [rani, bimo]) {
+    await expect(racer.getByTestId('watch-pane')).toHaveCount(0);
+    await expect(racer.getByTestId('board')).not.toContainText(t.board.currentlyAt);
+  }
+  expect(bimoFrames.some((frame) => frame.includes('"view"'))).toBe(true);
+  expect(bimoFrames.filter((frame) => frame.includes(WATCH_EVENT))).toEqual([]);
+});
+
 test('on a phone the watched article sits between who is watched and the board', async ({
   browser,
 }) => {

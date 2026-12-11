@@ -11,9 +11,29 @@ function teamOf(state: SessionState, id: PlayerId): TeamId | null {
 }
 
 /**
+ * Whether the viewer sits the round under way out by a choice the room saw: a seated player
+ * marked as watching, which is only done in the lobby and between rounds, so the mark is older
+ * than the round and they are not one of its participants. They have no race of their own to
+ * copy a route into, so the round is open to them. Someone who joins or comes back once the
+ * round is on is not marked and stays outside: joining takes no one's consent, and a racing
+ * player could do it on a second device. A presenter screen is read by the whole room and is
+ * not one of them; neither is a participant who dropped.
+ */
+function sitsOut(state: SessionState, viewerId: PlayerId): boolean {
+  const viewer = state.players.find((p) => p.id === viewerId);
+  return (
+    state.round !== null &&
+    viewer?.role === 'player' &&
+    viewer.watching &&
+    !state.round.participants.includes(viewerId)
+  );
+}
+
+/**
  * Whether the viewer reads along with the target from the start of the round. Tim Lawan Waktu
  * works together: every article is open to everyone. In Tim Lawan Tim that holds for team-mates
- * only; a viewer without a team sees both teams as opponents.
+ * and for whoever was marked as watching it, who reads along with both teams; a participant sees the
+ * other team as opponents, and so does a presenter screen.
  */
 export function sharesArticleWith(
   state: SessionState,
@@ -23,13 +43,15 @@ export function sharesArticleWith(
   const mode = state.settings.mode;
   if (mode === 'tim-lawan-waktu') return true;
   if (mode !== 'tim-lawan-tim') return false;
+  if (sitsOut(state, viewerId)) return true;
   const viewerTeam = teamOf(state, viewerId);
   return viewerTeam !== null && teamOf(state, targetId) === viewerTeam;
 }
 
 /**
  * In Balapan the articles stay hidden so nobody copies a route; a participant who has already
- * arrived can no longer copy anything, so they may watch where the others are.
+ * arrived can no longer copy anything, so they may watch where the others are. Whoever sits the
+ * round out may too, from its start.
  */
 function arrivedInBalapan(state: SessionState, round: RoundState, viewerId: PlayerId): boolean {
   return (
@@ -55,7 +77,8 @@ export function canSeeArticleOf(
   return (
     viewerId === targetId ||
     sharesArticleWith(state, viewerId, targetId) ||
-    arrivedInBalapan(state, round, viewerId)
+    arrivedInBalapan(state, round, viewerId) ||
+    sitsOut(state, viewerId)
   );
 }
 

@@ -132,7 +132,13 @@ test('a player marks themselves as watching between rounds and sits out the next
   await host.getByRole('button', { name: t.result.next }).click();
   await waitForPhase(guest, 'playing');
   await expect(guest.getByText(t.play.watchingTitle)).toBeVisible();
-  await expect(guest.getByTestId('article-title')).toHaveCount(0);
+  // He has no article of his own to move through: the only one on his screen is the host's,
+  // watched live and read-only.
+  await expect(guest.getByTestId('watch-name')).toHaveText('Rani');
+  await expect(guest.getByTestId('watch-pane').getByTestId('article-title')).toBeVisible();
+  await expect(guest.getByTestId('article-title')).toHaveCount(1);
+  await expect(guest.getByTestId('steps')).toHaveCount(0);
+  await expect(host.getByTestId('watch-pane')).toHaveCount(0);
 });
 
 test('a guest cannot mark another player and sees who runs the room', async ({ browser }) => {

@@ -27,13 +27,18 @@ function usePrefetchedStart(title: string, players: number, reads: boolean): voi
   }, [title, reads]);
 }
 
+/** Whoever sits the round out and is given the players' articles opens the start article too. */
+function watchesFromStart(view: ClientView, round: RoundView): boolean {
+  return view.you.role === 'player' && round.board.some((row) => row.current !== null);
+}
+
 export function Intro({ view, round }: { view: ClientView; round: RoundView }) {
   const left = Math.ceil(useRemainingMs(round.introEndsAt) / 1000);
   const setTeam = useSetTeam();
   usePrefetchedStart(
     round.pair.start,
     view.players.length,
-    view.you.participating || round.relay !== null,
+    view.you.participating || round.relay !== null || watchesFromStart(view, round),
   );
   const lastRound = round.index === view.settings.roundCount - 1;
   return (

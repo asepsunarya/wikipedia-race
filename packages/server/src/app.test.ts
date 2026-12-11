@@ -1702,6 +1702,45 @@ describe('app', () => {
       expect([scrolls(host), scrolls(third)]).toEqual([[], []]);
     });
 
+    it('passes it on to a member marked as watching from the start of a Balapan round, never to one racing or to a presenter screen', async () => {
+      const screen = await connect();
+      const seat = (await screen.emit('room:join', { code, name: 'Layar' })) as JoinAck & {
+        ok: true;
+      };
+      expect(await screen.emit('watch:follow', { playerId: guestId })).toEqual({ ok: true });
+      expect(await host.emit('host:presenter', { on: true, targetId: seat.playerId })).toEqual({
+        ok: true,
+      });
+      expect(await host.emit('player:watch', { targetId: thirdId, watching: true })).toEqual({
+        ok: true,
+      });
+      const view = await play();
+      expect([view.you.participating, view.round!.board.map((row) => row.current)]).toEqual([
+        false,
+        [view.round!.pair.start, view.round!.pair.start],
+      ]);
+      guest.send(WATCH_SCROLL, AT);
+      expect(await third.next(WATCH_SCROLL)).toEqual({ ...AT, playerId: guestId });
+      await settled();
+      expect([scrolls(host), scrolls(screen), scrolls(guest)]).toEqual([[], [], []]);
+    });
+
+    it('passes nothing on to a member who joined after the Balapan round started', async () => {
+      await play();
+      const late = await connect();
+      expect(await late.emit('room:join', { code, name: 'Dewi' })).toMatchObject({ ok: true });
+      expect(await late.emit('watch:follow', { playerId: guestId })).toEqual({ ok: true });
+      const view = await late.viewWhere((v) => v.phase === 'playing');
+      expect(view.round!.board.map((row) => row.current)).toEqual([null, null, null]);
+      expect(await late.emit('player:watch', { targetId: view.you.id, watching: true })).toEqual({
+        ok: false,
+        reason: 'wrong-phase',
+      });
+      guest.send(WATCH_SCROLL, AT);
+      await settled();
+      expect([scrolls(late), scrolls(host), scrolls(third)]).toEqual([[], [], []]);
+    });
+
     it('keeps a reading position inside its room', async () => {
       const other = (await stranger.emit('room:create', { name: 'Dewi' })) as JoinAck & {
         ok: true;
